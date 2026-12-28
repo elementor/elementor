@@ -6,6 +6,7 @@ use Elementor\Core\Documents_Manager;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Prop_Type;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Heading\Atomic_Heading;
+use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Adapters\V3_Control_Adapter_Registry;
@@ -437,7 +438,10 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		// Assert
 		$node = $result['elements'][0];
 		$this->assertSame(
-			[ 'classes' => [ 'g-abc' ] ],
+			[
+				'classes' => [ 'g-abc' ],
+				'title' => 'This is a title',
+			],
 			$node['settings']
 		);
 		$this->assertSame( [ 'css' => '' ], $node['styles'] );
@@ -912,9 +916,11 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$this->assertSame( 'list-1', $settings['test_list_id'] );
 		$this->assertSame( 'h3', $settings['tag'] );
 		$this->assertStringNotContainsString( 'secret-key', wp_json_encode( $node ) );
+		$this->assertArrayNotHasKey( 'test_secret_text', $settings );
+		$this->assertStringNotContainsString( 'secret-default', wp_json_encode( $node ) );
 	}
 
-	public function test_execute__returns_empty_settings_when_only_sensitive_props_are_set() {
+	public function test_execute__returns_only_default_text_when_only_sensitive_props_are_set() {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->factory()->post->create();
@@ -930,7 +936,68 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$node = $this->read_node_with_content( $post_id, 'heading1' );
 
 		// Assert
+		$this->assertSame(
+			[ 'title' => 'This is a title' ],
+			$node['settings']
+		);
+	}
+
+	public function test_execute__returns_default_text_when_unset() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+
+		$this->mock_document_with_elements( $post_id, [
+			$this->make_atomic_widget( 'heading1', 'e-heading', [
+				'tag' => String_Prop_Type::generate( 'h1' ),
+			] ),
+		] );
+
+		// Act
+		$node = $this->read_node_with_content( $post_id, 'heading1' );
+
+		// Assert
+		$this->assertSame(
+			[
+				'tag' => 'h1',
+				'title' => 'This is a title',
+			],
+			$node['settings']
+		);
+	}
+
+	public function test_execute__omits_non_text_defaults() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+
+		$this->mock_document_with_elements( $post_id, [
+			$this->make_atomic_widget( 'block1', 'e-div-block', [], 'e-div-block' ),
+		] );
+
+		// Act
+		$node = $this->read_node_with_content( $post_id, 'block1' );
+
+		// Assert
 		$this->assertEquals( (object) [], $node['settings'] );
+	}
+
+	public function test_execute__keeps_cleared_text_empty() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+
+		$this->mock_document_with_elements( $post_id, [
+			$this->make_atomic_widget( 'heading1', 'e-heading', [
+				'title' => [ '$$type' => 'escaped-html', 'value' => '' ],
+			] ),
+		] );
+
+		// Act
+		$node = $this->read_node_with_content( $post_id, 'heading1' );
+
+		// Assert
+		$this->assertSame( '', $node['settings']['title'] );
 	}
 
 	public function test_execute__returns_link_in_writable_shape_and_keeps_rendered_tag() {
@@ -1473,6 +1540,9 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 	public function add_sensitive_props( array $schema ): array {
 		$schema['test_api_key'] = String_Prop_Type::make()->meta( Prop_Sensitivity::sensitive() );
 		$schema['test_list_id'] = String_Prop_Type::make()->meta( Prop_Sensitivity::not_exportable() );
+		$schema['test_secret_text'] = Escaped_Html_Prop_Type::make()
+			->default( 'secret-default' )
+			->meta( Prop_Sensitivity::sensitive() );
 
 		return $schema;
 	}
