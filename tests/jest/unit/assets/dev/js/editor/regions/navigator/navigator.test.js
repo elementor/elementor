@@ -2,7 +2,7 @@ jest.mock( 'elementor-regions/base', () => class {}, { virtual: true } );
 jest.mock( 'elementor/assets/dev/js/editor/regions/navigator/component', () => class {}, { virtual: true } );
 jest.mock( 'elementor/assets/dev/js/editor/regions/navigator/layout', () => class {}, { virtual: true } );
 
-describe( 'Navigator edge crossings', () => {
+describe( 'Navigator dragging', () => {
 	const PANEL_WIDTH = 200;
 	const DOCKED_WIDTH = 300;
 
@@ -53,5 +53,16 @@ describe( 'Navigator edge crossings', () => {
 		// Assert.
 		expect( ltr.isOutOfDockEdge ).toBe( false );
 		expect( rtl.isOutOfDockEdge ).toBe( false );
+	} );
+
+	it( 'does not scroll the editor page while dragging', () => {
+		// Act.
+		const options = Navigator.prototype.getDraggableOptions.call( {
+			onDrag: jest.fn(),
+			onDragStop: jest.fn(),
+		} );
+
+		// Assert.
+		expect( options.scroll ).toBe( false );
 	} );
 } );

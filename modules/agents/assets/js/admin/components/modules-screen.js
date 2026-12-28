@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ArrowRightIcon } from '@elementor/icons';
 import Alert from '@elementor/ui/Alert';
 import Button from '@elementor/ui/Button';
-import Container from '@elementor/ui/Container';
 import Divider from '@elementor/ui/Divider';
 import Stack from '@elementor/ui/Stack';
 import { __ } from '@wordpress/i18n';
@@ -32,6 +31,7 @@ import { useBrowserToolsSettings } from '../hooks/use-browser-tools-settings';
 import { useLlmsSettings } from '../hooks/use-llms-settings';
 import { useMarkdownSettings } from '../hooks/use-markdown-settings';
 import { AgentDiscoveryPanel } from './agent-discovery/agent-discovery-panel';
+import { AgentReadyPageContainer } from './agent-ready-page-container';
 import { AllModulesControl } from './all-modules-control';
 import { BotAccessPanel } from './bot-access/bot-access-panel';
 import { BrowserToolsPanel } from './browser-tools/browser-tools-panel';
@@ -185,7 +185,7 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 	};
 
 	return (
-		<Container disableGutters maxWidth="lg" sx={ { width: '100%', minWidth: 0 } }>
+		<AgentReadyPageContainer>
 			<Stack spacing={ 5 } width="100%" minWidth={ 0 }>
 				<Stack direction="row" alignItems="center" justifyContent="space-between">
 					<PageTitle textAlign="left" />
@@ -222,7 +222,7 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 				<Divider />
 				<AllModulesControl isAnyEnabled={ allModules.isAnyEnabled } isDisabled={ allModules.isDisabled } onToggleAll={ allModules.toggleAll } />
 			</Stack>
-		</Container>
+		</AgentReadyPageContainer>
 	);
 };
 

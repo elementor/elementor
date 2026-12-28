@@ -1,3 +1,5 @@
+import { type Element } from '@elementor/editor-elements';
+
 import { useElement } from '../contexts/element-context';
 
 type Defaults = {
@@ -5,7 +7,10 @@ type Defaults = {
 	defaultTab: string;
 };
 
-export type { Defaults as ElementPanelDefaults };
+// Matches elements that need their own defaults where the type alone can't tell, e.g. a composite widget whose root is a container.
+type ElementCondition = ( element: Element ) => boolean;
+
+export type { Defaults as ElementPanelDefaults, ElementCondition as ElementPanelDefaultsCondition };
 
 const fallbackEditorSettings: Defaults = {
 	defaultSectionsExpanded: {
@@ -60,11 +65,23 @@ const elementPanelDefaults: Record< string, Defaults > = {
 	},
 };
 
-export function registerElementPanelDefaults( type: string, defaults: Defaults ): void {
-	elementPanelDefaults[ type ] = defaults;
+const conditionalDefaults: Array< { condition: ElementCondition; defaults: Defaults } > = [];
+
+// Registers defaults by element type, or by a condition on the element. Conditions are checked first.
+export function registerElementPanelDefaults( match: string | ElementCondition, defaults: Defaults ): void {
+	if ( typeof match === 'string' ) {
+		elementPanelDefaults[ match ] = defaults;
+
+		return;
+	}
+
+	conditionalDefaults.push( { condition: match, defaults } );
 }
+
+const getConditionalDefaults = ( element: Element ): Defaults | undefined =>
+	conditionalDefaults.find( ( { condition } ) => condition( element ) )?.defaults;
 
 export const useDefaultPanelSettings = () => {
 	const { element } = useElement();
-	return elementPanelDefaults[ element.type ] ?? fallbackEditorSettings;
+	return getConditionalDefaults( element ) ?? elementPanelDefaults[ element.type ] ?? fallbackEditorSettings;
 };
