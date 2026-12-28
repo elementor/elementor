@@ -43,6 +43,7 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 	public function tearDown(): void {
 		remove_all_filters( self::MCP_CARD_FILTER );
 		remove_all_filters( self::OAUTH_SERVER_FILTER );
+		remove_all_filters( 'elementor/agents/oauth/authorization_servers' );
 		remove_all_filters( 'get_site_icon_url' );
 
 		$this->remove_physical_file();
@@ -96,18 +97,32 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Json::REASON_OWN_FILE, $this->poppy_json->get_blocking_reason() );
 	}
 
+	public function test_get_blocking_reason__no_oauth_conflict_when_authorization_servers_empty() {
+		// Arrange
+		add_filter( self::MCP_CARD_FILTER, '__return_true' );
+
+		// Act & Assert
+		$this->assertNull( $this->poppy_json->get_blocking_reason() );
+	}
+
 	public function test_get_blocking_reason__oauth_conflict_when_the_protected_resource_is_published() {
 		// Arrange
 		add_filter( self::MCP_CARD_FILTER, '__return_true' );
+		add_filter( self::OAUTH_SERVER_FILTER, '__return_true' );
 
 		// Act & Assert
 		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
 	}
 
-	public function test_get_blocking_reason__oauth_conflict_even_when_the_issuer_metadata_is_served() {
+	public function test_get_blocking_reason__oauth_conflict_when_a_third_party_issuer_is_hooked() {
 		// Arrange
 		add_filter( self::MCP_CARD_FILTER, '__return_true' );
-		add_filter( self::OAUTH_SERVER_FILTER, '__return_true' );
+		add_filter(
+			'elementor/agents/oauth/authorization_servers',
+			static function () {
+				return [ 'https://idp.example/' ];
+			}
+		);
 
 		// Act & Assert
 		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );

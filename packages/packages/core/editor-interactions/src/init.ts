@@ -10,6 +10,7 @@ import { Replay } from './components/controls/replay';
 import { Trigger } from './components/controls/trigger';
 import { initWarnOnDeleteEventEmitters } from './hooks/on-delete';
 import { initCleanInteractionIdsOnDuplicate } from './hooks/on-duplicate';
+import { initWarnOnCodeEffectsStripped } from './hooks/on-save';
 import { registerInteractionsControl } from './interactions-controls-registry';
 import { interactionsRepository } from './interactions-repository';
 import {
@@ -25,6 +26,7 @@ export function init() {
 
 		initCleanInteractionIdsOnDuplicate();
 		initPasteInteractionsCommand();
+		initWarnOnCodeEffectsStripped();
 		initWarnOnDeleteEventEmitters();
 
 		registerInteractionsControl( {

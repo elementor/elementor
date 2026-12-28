@@ -143,7 +143,7 @@ class Conversion_Banner {
 	}
 
 	private function enqueue_assets( array $placement ): void {
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			self::SCRIPT_HANDLE,

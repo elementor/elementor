@@ -103,6 +103,7 @@ jobs:
         env:
           MIXPANEL_TOKEN: ${{ secrets.MIXPANEL_TOKEN }}
           GA4_API_SECRET: ${{ secrets.GA4_API_SECRET }}
+          ELEMENTOR_MINIFIED_ONLY: ${{ !inputs.prerelease && (inputs.channel == 'beta' || inputs.channel == 'stable') }}
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

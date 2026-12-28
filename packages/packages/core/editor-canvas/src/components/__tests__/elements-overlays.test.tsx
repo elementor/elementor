@@ -1,13 +1,19 @@
 import * as React from 'react';
 import { createDOMElement, createMockElement, createMockElementType, renderWithTheme } from 'test-utils';
-import { getElements, useSelectedElement } from '@elementor/editor-elements';
+import {
+	getElements,
+	isInsideStructureLock,
+	STRUCTURE_LOCK_CHANGE_EVENT,
+	useSelectedElement,
+} from '@elementor/editor-elements';
 import {
 	__privateUseIsRouteActive as useIsRouteActive,
 	isExperimentActive,
 	useEditMode,
 } from '@elementor/editor-v1-adapters';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 
+import { highlightElement } from '../../sync/highlight-element';
 import { ElementsOverlays } from '../elements-overlays';
 import { CANVAS_WRAPPER_ID } from '../outline-overlay';
 
@@ -36,6 +42,7 @@ describe( '<ElementsOverlays />', () => {
 		jest.mocked( useEditMode ).mockReturnValue( 'edit' );
 		jest.mocked( useIsRouteActive ).mockReturnValue( false );
 		jest.mocked( isExperimentActive ).mockReturnValue( true );
+		jest.mocked( isInsideStructureLock ).mockReturnValue( false );
 
 		jest.mocked( getElements ).mockReturnValue( [
 			createMockElement( {
@@ -189,5 +196,48 @@ describe( '<ElementsOverlays />', () => {
 		const overlay = await screen.findByRole( 'presentation' );
 		expect( overlay ).toBeInTheDocument();
 		expect( overlay ).toHaveAttribute( 'data-element-overlay', 'atomic1' );
+	} );
+
+	it( 'should not render overlays for elements inside a structure lock until it is unlocked', async () => {
+		// Arrange
+		jest.mocked( isInsideStructureLock ).mockImplementation( ( element ) => element?.id === 'atomic1' );
+		jest.mocked( useSelectedElement ).mockReturnValue( {
+			element: { id: 'atomic1', type: 'widget' },
+			elementType: createMockElementType(),
+		} );
+
+		// Act
+		renderWithTheme( <ElementsOverlays /> );
+
+		// Assert
+		expect( screen.queryByRole( 'presentation' ) ).not.toBeInTheDocument();
+
+		// Act
+		jest.mocked( isInsideStructureLock ).mockReturnValue( false );
+		act( () => {
+			window.dispatchEvent( new CustomEvent( STRUCTURE_LOCK_CHANGE_EVENT ) );
+		} );
+
+		// Assert
+		const overlay = await screen.findByRole( 'presentation' );
+		expect( overlay ).toHaveAttribute( 'data-element-overlay', 'atomic1' );
+	} );
+
+	it( 'should outline a highlighted element until the highlight is cleared', async () => {
+		// Arrange
+		renderWithTheme( <ElementsOverlays /> );
+
+		// Act
+		act( () => highlightElement( 'atomic1' ) );
+
+		// Assert
+		const overlay = await screen.findByRole( 'presentation' );
+		expect( overlay ).toHaveAttribute( 'data-element-overlay', 'atomic1' );
+
+		// Act
+		act( () => highlightElement( null ) );
+
+		// Assert
+		expect( screen.queryByRole( 'presentation' ) ).not.toBeInTheDocument();
 	} );
 } );

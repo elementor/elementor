@@ -68,7 +68,7 @@ class WelcomeScreen {
 	}
 
 	private function register_package(): void {
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 		$package = self::PACKAGE_NAME;
 
 		$assets_config_provider = ( new Assets_Config_Provider() )

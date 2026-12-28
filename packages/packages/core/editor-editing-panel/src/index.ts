@@ -10,7 +10,13 @@ export { ControlLabel } from './components/control-label';
 export { injectIntoClassSelectorActions } from './components/css-classes/css-class-selector';
 export { CustomCssIndicator } from './components/custom-css-indicator';
 export { injectIntoPanelHeader, injectIntoPanelHeaderTop } from './components/editing-panel';
-export { EditingPanelTabs, injectIntoSettingsTab, injectIntoStyleTabContent } from './components/editing-panel-tabs';
+export {
+	EditingPanelTabs,
+	injectIntoInteractionsTab,
+	injectIntoSettingsTab,
+	injectIntoStyleTabContent,
+} from './components/editing-panel-tabs';
+export { type Removable, RemovableRow } from './components/removable';
 export { Section } from './components/section';
 export { SectionContent } from './components/section-content';
 export { SectionsList } from './components/sections-list';
@@ -72,7 +78,11 @@ export { registerStyleProviderToColors } from './provider-colors-registry';
 export { getFieldIndicators, registerFieldIndicator, FIELD_TYPE } from './field-indicators-registry';
 export { getStylesFieldComponent, type StylesFieldComponent } from './styles-field-registry';
 export { registerEditingPanelReplacement } from './editing-panel-replacement-registry';
-export { registerElementPanelDefaults, type ElementPanelDefaults } from './hooks/use-default-panel-settings';
+export {
+	registerElementPanelDefaults,
+	type ElementPanelDefaults,
+	type ElementPanelDefaultsCondition,
+} from './hooks/use-default-panel-settings';
 
 export { doApplyClasses, doGetAppliedClasses, doUnapplyClass } from './apply-unapply-actions';
 export { setLicenseConfig } from './hooks/use-license-config';

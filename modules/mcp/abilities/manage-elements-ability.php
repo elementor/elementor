@@ -165,7 +165,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								'interactions' => [
 									'type' => 'array',
 									'items' => [ 'type' => 'object' ],
-									'description' => 'update only: array of interaction items in the native shape. Replaces existing interactions on the element; send [] to clear. Read elementor://interactions/schema for the full shape.',
+									'description' => 'update only: array of interaction items in the native shape. Replaces existing interactions on the element; send [] to clear. Read elementor://interactions/schema for the full shape. Before writing a code effect, follow the code_effect description in that schema.',
 								],
 								'widget' => [
 									'type' => 'object',
@@ -173,7 +173,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 									'properties' => [
 										'presets' => [
 											'type' => 'object',
-											'description' => 'Map of preset id to option id (or null to reset to default). Read preset and option ids from elementor://composite-widgets.',
+											'description' => 'Map of preset id to option id (or null to reset to default). Read preset and option ids from elementor://composite-widgets, or with elementor/list-widgets and widget_id for a copy of an archived widget.',
 										],
 										'settings' => [
 											'type' => 'object',

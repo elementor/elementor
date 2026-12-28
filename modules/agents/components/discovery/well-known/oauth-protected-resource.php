@@ -16,12 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * token and where to obtain one. This is the first document an OAuth 2.1
  * client reads when it encounters a 401 from the MCP endpoint.
  *
- * For MVP (Application Passwords) the document is accurate: it names the auth
- * method and points at the documentation. When OAuth 2.1 lands (Phase 1.1)
- * authorization_servers and scopes_supported expand via filter without changing
- * the document location or shape.
- *
- * Applicable when the MCP server component is active.
+ * Published only when MCP is advertised and at least one authorization
+ * server URL is available (local OAuth module or a third-party issuer).
+ * scopes_supported expand via filter without changing the document location
+ * or shape.
  *
  * @see https://www.rfc-editor.org/rfc/rfc9728
  */
@@ -36,11 +34,46 @@ class Oauth_Protected_Resource extends Abstract_Well_Known_Endpoint {
 	}
 
 	/**
-	 * Applicable only when the MCP server is active — that is the resource
-	 * this document describes.
+	 * Applicable when the MCP server is advertised and at least one
+	 * authorization server can issue tokens for this resource.
 	 */
 	public function is_applicable(): bool {
-		return (bool) apply_filters( 'elementor/agents/link_headers/emit_mcp_card', false );
+		if ( ! apply_filters( 'elementor/agents/link_headers/emit_mcp_card', false ) ) {
+			return false;
+		}
+
+		return ! empty( $this->get_authorization_servers() );
+	}
+
+	/**
+	 * Authorization server issuer URLs for this protected resource.
+	 *
+	 * Default is empty. When the local authorization-server endpoint is
+	 * applicable, the site home is included. Third-party issuers can append
+	 * via the filter; each URL must serve valid RFC 8414 metadata.
+	 *
+	 * @return string[]
+	 */
+	public function get_authorization_servers(): array {
+		$default = [];
+
+		if ( ( new Oauth_Authorization_Server() )->is_applicable() ) {
+			$default[] = trailingslashit( home_url() );
+		}
+
+		/**
+		 * Filter the authorization server issuer URLs advertised for this
+		 * protected resource.
+		 *
+		 * Each value must be a non-empty string URL that serves valid
+		 * RFC 8414 authorization-server metadata. Runtime fetch is not
+		 * performed — validity is the integrator's responsibility.
+		 *
+		 * @param string[] $authorization_servers Issuer URLs.
+		 */
+		$servers = apply_filters( 'elementor/agents/oauth/authorization_servers', $default );
+
+		return $this->normalize_authorization_servers( $servers );
 	}
 
 	protected function generate_content(): array {
@@ -48,21 +81,10 @@ class Oauth_Protected_Resource extends Abstract_Well_Known_Endpoint {
 		$mcp_endpoint = Mcp_Discovery::get_server_url();
 
 		$document = [
-			// The resource URI this metadata describes.
 			'resource'                              => $mcp_endpoint,
-
-			// Authorization server(s) that can issue tokens for this resource.
-			// Points at the site itself (Application Passwords issuer in MVP;
-			// real token endpoint in Phase 1.1).
-			'authorization_servers'                 => [ $home ],
-
-			// Only bearer tokens are accepted at the HTTP transport layer.
+			'authorization_servers'                 => $this->get_authorization_servers(),
 			'bearer_methods_supported'              => [ 'header' ],
-
-			// Human- and machine-readable auth documentation.
 			'resource_documentation'                => $home . '.well-known/auth.md',
-
-			// Signing algorithms — populated once JWT tokens are issued (Phase 1.1).
 			'resource_signing_alg_values_supported' => [],
 		];
 
@@ -80,12 +102,40 @@ class Oauth_Protected_Resource extends Abstract_Well_Known_Endpoint {
 		return (array) apply_filters( 'elementor/agents/oauth_protected_resource', $document, $home );
 	}
 
+	/**
+	 * @param mixed $servers Filtered authorization server list.
+	 * @return string[]
+	 */
+	private function normalize_authorization_servers( $servers ): array {
+		if ( ! is_array( $servers ) ) {
+			return [];
+		}
+
+		$normalized = [];
+
+		foreach ( $servers as $server ) {
+			if ( ! is_string( $server ) ) {
+				continue;
+			}
+
+			$server = trim( $server );
+
+			if ( '' === $server ) {
+				continue;
+			}
+
+			$normalized[] = $server;
+		}
+
+		return array_values( array_unique( $normalized ) );
+	}
+
 	private function get_scopes(): array {
 		/**
 		 * Filter the scopes listed in the protected resource metadata.
 		 *
 		 * Empty by default — no OAuth scopes are defined until the OAuth
-		 * module (Phase 1.1) registers real ones.
+		 * module registers real ones.
 		 *
 		 * @param string[] $scopes Current scope list.
 		 */

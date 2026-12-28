@@ -1,5 +1,6 @@
 export type SecondaryBarTab = {
 	id: string;
+	event_id: string;
 	label: string;
 	tag?: string;
 	url: string;
@@ -9,6 +10,7 @@ export type SecondaryBarTab = {
 
 export type SecondaryBarLink = {
 	id: string;
+	event_id: string;
 	label: string;
 	url: string;
 };

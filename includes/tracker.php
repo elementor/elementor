@@ -436,8 +436,8 @@ class Tracker {
 	}
 
 	/**
-	 * Get usage of AI assistant settings.
-	 * 'Elementor->Settings->AI assistant'.
+	 * Get usage of Elementor AI settings.
+	 * 'Elementor->Settings->Elementor AI'.
 	 *
 	 * @return array
 	 */

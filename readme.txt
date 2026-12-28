@@ -218,6 +218,10 @@ Elementor's Free version gives you our drag & drop live editor, basic widgets an
 
 If you want to contribute, go to our [Elementor GitHub Repository](https://github.com/elementor/elementor) and see where you can help. You can also add a new language via [translate.wordpress.org](https://go.elementor.com/wp-repo-description-tab-wordpress-plugin-translate/). We've built a short guide explaining [how to translate and localize the plugin](https://go.elementor.com/wp-repo-description-tab-wordpress-plugin-translate-faq/).
 
+= Where can I find Elementor's unminified JavaScript source code? =
+
+Elementor ships minified JavaScript assets in release packages to reduce plugin size. The complete human-readable source code is publicly available on [GitHub](https://github.com/elementor/elementor). [Read more here](https://developers.elementor.com/docs/scripts-styles/minified-js-assets).
+
 = What is Elementor MCP, and which AI tools work with it? =
 
 Elementor MCP connects AI tools like Claude, Codex and Cursor to your Elementor site, so you can build and edit pages from a prompt. Everything is created as native, editable Elementor structure and saved as a draft for you to review.

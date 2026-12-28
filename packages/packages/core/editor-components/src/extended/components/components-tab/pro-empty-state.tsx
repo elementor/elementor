@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useRef, useState } from 'react';
-import { isAngieAvailable, isAngieSidebarOpen, sendPromptToAngie } from '@elementor/editor-mcp';
+import { type AngiePrompt, isAngieAvailable, isAngieSidebarOpen, sendPromptToAngie } from '@elementor/editor-mcp';
 import { trackEvent } from '@elementor/events';
 import { AIIcon, ComponentsIcon } from '@elementor/icons';
 import { Divider, Link, Stack, Typography } from '@elementor/ui';
@@ -10,7 +10,16 @@ import { useComponentsPermissions } from '../../../hooks/use-components-permissi
 import { AngieIntroPopover, useAngieIntro } from '../angie-intro';
 
 const LEARN_MORE_URL = 'http://go.elementor.com/components-guide-article';
-const GENERATE_COMPONENT_PROMPT = 'Tell Angie what component you want to build';
+// The user sees only `prompt`. `agentContext` is sent hidden with the message.
+const GENERATE_COMPONENT_PROMPT: AngiePrompt = {
+	prompt: 'Create a new component.\n\nI want to: ',
+	agentContext: {
+		entryPoint: 'atomic-components-empty-state',
+		editor: 'atomic',
+		instructions:
+			'The user has no components yet and clicked Create component in the Components panel. Build the component they describe in the Atomic editor and save it as a reusable component. Then tell the user it is in the Components panel.',
+	},
+};
 const ANGIE_COMPONENTS_TAB_ENTRY = 'components_tab' as const;
 const ANGIE_CTA_CLICKED_EVENT = 'angie_cta_clicked' as const;
 

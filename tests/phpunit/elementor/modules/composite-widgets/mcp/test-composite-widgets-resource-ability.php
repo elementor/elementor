@@ -58,10 +58,11 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 			'part' => 'title',
 			'prop' => 'title',
 		], $widget['fields'][0]['target'] );
-		$this->assertIsArray( $widget['fields'][0]['schema'] );
+		$this->assertSame( [ 'section', 'label', 'target' ], array_keys( $widget['fields'][0] ) );
 		$this->assertContains( 'e-heading', $resource['allowed_part_types'] );
 		$this->assertStringContainsString( '<e-widget', implode( ' ', $resource['usage'] ) );
 		$this->assertStringContainsString( 'description', implode( ' ', $resource['usage'] ) );
+		$this->assertStringContainsString( 'elementor/get-widget-schemas', implode( ' ', $resource['usage'] ) );
 
 		$repeater_parts = $resource['widgets'][ Composite_Widgets_Registry_Factory::REPEATER_WIDGET_ID ]['parts'];
 		$this->assertTrue( $repeater_parts['item_title']['repeated'] );
@@ -85,7 +86,7 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 		$this->assertSame( 0, $repeater['min'] );
 		$this->assertNull( $repeater['max'] );
 		$this->assertSame( [ 'part' => 'item_title', 'prop' => 'title' ], $repeater['item_fields'][0]['target'] );
-		$this->assertIsArray( $repeater['item_fields'][0]['schema'] );
+		$this->assertSame( [ 'label', 'target' ], array_keys( $repeater['item_fields'][0] ) );
 		$this->assertSame( [], $repeater['list_fields'] );
 	}
 
@@ -162,8 +163,21 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 		return [
 			'no provider answer' => [ Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, null, true ],
 			'provider refuses' => [ Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, false, false ],
-			'archived' => [ Composite_Widgets_Registry_Factory::ARCHIVED_SITE_WIDGET_ID, true, false ],
 		];
+	}
+
+	public function test_execute__hides_archived_widgets_that_stay_registered() {
+		// Arrange.
+		$this->act_as_admin();
+
+		// Act.
+		$resource = $this->read_resource();
+
+		// Assert.
+		$this->assertArrayNotHasKey( Composite_Widgets_Registry_Factory::ARCHIVED_SITE_WIDGET_ID, $resource['widgets'] );
+		$this->assertArrayHasKey( Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, $resource['widgets'] );
+		$this->assertArrayHasKey( Composite_Widgets_Registry_Factory::ARCHIVED_SITE_WIDGET_ID, $this->registry->all() );
+		$this->assertStringContainsString( 'elementor/list-widgets', implode( ' ', $resource['usage'] ) );
 	}
 
 	/**
