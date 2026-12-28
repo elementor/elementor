@@ -7,6 +7,8 @@ use ElementorEditorTesting\Elementor_Test_Base;
 class Elementor_Test_Manager_Move extends Elementor_Test_Base {
 	const CLOUD_TEMPLATE_ID = 501;
 	const SECOND_CLOUD_TEMPLATE_ID = 502;
+	const LOCAL_TEMPLATE_ID = 601;
+	const SECOND_LOCAL_TEMPLATE_ID = 602;
 	const INVALID_TEMPLATE_TYPE = 'not-a-template-type';
 
 	private Manager $manager;
@@ -125,6 +127,47 @@ class Elementor_Test_Manager_Move extends Elementor_Test_Base {
 			'source' => [ 'local' ],
 			'from_source' => 'cloud',
 			'from_template_id' => [ self::CLOUD_TEMPLATE_ID ],
+		] );
+	}
+
+	public function test_bulk_move_templates__deletes_originals_after_cloud_bulk_create() {
+		// Arrange
+		$local_source = $this->getMockBuilder( 'Elementor\TemplateLibrary\Source_Local' )
+			->onlyMethods( [ 'get_id', 'format_args_for_bulk_action', 'bulk_delete_items' ] )
+			->disableOriginalConstructor()
+			->getMock();
+		$local_source->method( 'get_id' )->willReturn( 'local' );
+		$local_source->method( 'format_args_for_bulk_action' )->willReturn( [
+			[ 'source_template_id' => self::LOCAL_TEMPLATE_ID ],
+			[ 'source_template_id' => self::SECOND_LOCAL_TEMPLATE_ID ],
+		] );
+		$local_source->expects( $this->once() )
+			->method( 'bulk_delete_items' )
+			->with( [ self::LOCAL_TEMPLATE_ID, self::SECOND_LOCAL_TEMPLATE_ID ] );
+
+		$cloud_source = $this->getMockBuilder( 'Elementor\TemplateLibrary\Source_Cloud' )
+			->onlyMethods( [ 'get_id', 'validate_quota', 'save_bulk_items' ] )
+			->disableOriginalConstructor()
+			->getMock();
+		$cloud_source->method( 'get_id' )->willReturn( 'cloud' );
+		$cloud_source->method( 'validate_quota' )->willReturn( true );
+		$cloud_source->method( 'save_bulk_items' )->willReturn( [
+			[ 'id' => self::CLOUD_TEMPLATE_ID ],
+			[ 'id' => self::SECOND_CLOUD_TEMPLATE_ID ],
+		] );
+
+		$property = new \ReflectionProperty( $this->manager, '_registered_sources' );
+		$property->setAccessible( true );
+		$property->setValue( $this->manager, array_merge( $this->original_sources, [
+			'local' => $local_source,
+			'cloud' => $cloud_source,
+		] ) );
+
+		// Act
+		$this->manager->bulk_move_templates( [
+			'source' => [ 'cloud' ],
+			'from_source' => 'local',
+			'from_template_id' => [ self::LOCAL_TEMPLATE_ID, self::SECOND_LOCAL_TEMPLATE_ID ],
 		] );
 	}
 }
