@@ -397,6 +397,18 @@ describe( 'doUpdateElementProperty', () => {
 			expect( undoableLocalStyleWrite ).toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
 		} );
 
+		it( 'writes to the desktop variant when desktop breakpoint is explicitly given', () => {
+			// Arrange
+			givenLocalStyle();
+
+			// Act
+			writeStyles( { breakpoint: 'desktop' }, { custom_css: ADDITIONAL_CUSTOM_CSS } );
+
+			// Assert
+			expect( updateElementStyle ).toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
+			expect( undoableLocalStyleWrite ).toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
+		} );
+
 		it.each( [ 'tablet', 'mobile' ] )( 'updates the local style variant of the %s breakpoint', ( breakpoint ) => {
 			// Arrange
 			givenLocalStyle();

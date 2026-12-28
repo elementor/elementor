@@ -357,6 +357,7 @@ describe( 'configure-element handler breakpoint', () => {
 		} );
 
 		// Assert
+		expect( resolveLocalStyleMeta ).toHaveBeenCalledWith( 'tablet' );
 		expect( doUpdateElementProperty ).toHaveBeenCalledWith(
 			expect.objectContaining( { propertyName: '_styles', breakpoint: 'tablet' } )
 		);
@@ -379,6 +380,7 @@ describe( 'configure-element handler breakpoint', () => {
 				breakpoint: 'watch',
 			} )
 		).rejects.toThrow( /Unknown or disabled breakpoint "watch"/ );
+		expect( resolveLocalStyleMeta ).toHaveBeenCalledWith( 'watch' );
 		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
 	} );
 } );

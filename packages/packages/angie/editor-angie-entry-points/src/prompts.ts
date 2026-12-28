@@ -153,14 +153,17 @@ type AngiePromptBuilders = {
 
 export const ANGIE_PROMPTS: AngiePromptBuilders = {
 	backgroundImage: ( elementId: string ) =>
-		atomic( `Create or change the background image of ${ describeElement( elementId ) }.`, {
-			entryPoint: 'atomic-background-image',
-			elementId,
-			instructions: joinInstructions(
-				'Change only the background image of this element. Keep its other background settings unless the user asks otherwise.',
-				IMAGE_APPROVAL
-			),
-		} ),
+		atomic(
+			`Create or change the background image of ${ describeElement( elementId ) }.`,
+			withActiveBreakpoint( {
+				entryPoint: 'atomic-background-image',
+				elementId,
+				instructions: joinInstructions(
+					'Change only the background image of this element. Keep its other background settings unless the user asks otherwise.',
+					IMAGE_APPROVAL
+				),
+			} )
+		),
 	classManager: () =>
 		atomic( 'Help me with my global classes.', {
 			entryPoint: 'atomic-class-manager',
@@ -214,14 +217,17 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 		return null;
 	},
 	customCss: ( { elementId }: CustomCssHeaderProps ) =>
-		atomic( `Edit the custom CSS of ${ describeElement( elementId ) }.`, {
-			entryPoint: 'atomic-custom-css',
-			elementId,
-			instructions: joinInstructions(
-				readAndKeep( 'custom CSS' ),
-				'Change only the custom CSS of this element.'
-			),
-		} ),
+		atomic(
+			`Edit the custom CSS of ${ describeElement( elementId ) }.`,
+			withActiveBreakpoint( {
+				entryPoint: 'atomic-custom-css',
+				elementId,
+				instructions: joinInstructions(
+					readAndKeep( 'custom CSS' ),
+					'Change only the custom CSS of this element.'
+				),
+			} )
+		),
 	defaultStylesManager: ( tag?: string ) => {
 		const safeTag = tag ? sanitizeAngiePromptQuotedLabel( tag ) : '';
 

@@ -1,7 +1,7 @@
 import { mockHistoryManager } from 'test-utils';
 import { deleteElementStyle, getElementStyles, updateElementStyle } from '@elementor/editor-elements';
 import { colorPropTypeUtil } from '@elementor/editor-props';
-import { type StyleDefinition } from '@elementor/editor-styles';
+import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 import { LOCAL_STYLE_META, undoableLocalStyleWrite } from '../undoable-actions/local-style-write';
 
@@ -17,7 +17,7 @@ const LOCAL_STYLE_WITH_VARIANT: StyleDefinition = {
 	type: 'class',
 	variants: [ { meta: LOCAL_STYLE_META, props: PREVIOUS_PROPS, custom_css: null } ],
 };
-const TABLET_META = { breakpoint: 'tablet', state: null } as const;
+const TABLET_META: StyleDefinitionVariant[ 'meta' ] = { breakpoint: 'tablet', state: null };
 const TABLET_PROPS = { color: colorPropTypeUtil.create( '#222222' ) };
 const LOCAL_STYLE_WITH_TABLET_VARIANT: StyleDefinition = {
 	...LOCAL_STYLE_WITH_VARIANT,
@@ -124,7 +124,7 @@ describe( 'undoableLocalStyleWrite', () => {
 		const write = jest.fn( () => undefined );
 
 		// Act
-		undoableLocalStyleWrite( { elementId: ELEMENT_ID, write, meta: TABLET_META } as never );
+		undoableLocalStyleWrite( { elementId: ELEMENT_ID, write, meta: TABLET_META } );
 		historyMock.instance.undo();
 
 		// Assert
@@ -146,7 +146,7 @@ describe( 'undoableLocalStyleWrite', () => {
 		const write = jest.fn( () => undefined );
 
 		// Act
-		undoableLocalStyleWrite( { elementId: ELEMENT_ID, write, meta: TABLET_META } as never );
+		undoableLocalStyleWrite( { elementId: ELEMENT_ID, write, meta: TABLET_META } );
 		historyMock.instance.undo();
 
 		// Assert
@@ -169,7 +169,7 @@ describe( 'undoableLocalStyleWrite', () => {
 		const write = jest.fn( () => undefined );
 
 		// Act
-		undoableLocalStyleWrite( { elementId: ELEMENT_ID, write, meta: TABLET_META } as never );
+		undoableLocalStyleWrite( { elementId: ELEMENT_ID, write, meta: TABLET_META } );
 		historyMock.instance.undo();
 		historyMock.instance.redo();
 

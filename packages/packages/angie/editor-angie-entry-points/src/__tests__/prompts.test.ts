@@ -262,12 +262,16 @@ describe( 'ANGIE_PROMPTS', () => {
 			Object.assign( window, { elementor: ORIGINAL_ELEMENTOR } );
 		} );
 
-		it( 'adds the active breakpoint to the hidden context of the style tab prompt', () => {
+		it.each( [
+			[ 'style tab', () => ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ) ],
+			[ 'custom CSS', () => ANGIE_PROMPTS.customCss( { elementId: ELEMENT_ID } ) ],
+			[ 'background image', () => ANGIE_PROMPTS.backgroundImage( ELEMENT_ID ) ],
+		] )( 'adds the active breakpoint to the hidden context of the %s prompt', ( _, build ) => {
 			// Arrange
 			givenActiveBreakpoint( 'tablet' );
 
 			// Act
-			const { agentContext } = ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } );
+			const { agentContext } = build();
 
 			// Assert
 			expect( agentContext ).toMatchObject( { activeBreakpoint: 'tablet' } );
