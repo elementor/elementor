@@ -4,6 +4,7 @@ import { type CustomCssHeaderProps, type StyleTabHeaderProps } from '@elementor/
 import { getElementLabel } from '@elementor/editor-elements';
 import { type InteractionsHeaderProps } from '@elementor/editor-interactions';
 import { type AngieAgentContext, type AngiePrompt } from '@elementor/editor-mcp';
+import { getActiveBreakpoint } from '@elementor/editor-responsive';
 import { type VariableFormHeaderProps } from '@elementor/editor-variables';
 
 /*
@@ -107,6 +108,29 @@ const IMAGE_APPROVAL = "Show the image and wait for the user's approval before i
 
 const joinInstructions = ( ...lines: Array< string | false | undefined > ): string =>
 	lines.filter( ( line ): line is string => Boolean( line ) ).join( '\n' );
+
+/**
+ * The editor can be on a smaller breakpoint than desktop. Without this the agent writes styles to desktop,
+ * which applies to every screen size.
+ *
+ * @param context - The hidden agent context to add the active breakpoint to.
+ */
+const withActiveBreakpoint = ( context: AngieAgentContext ): AngieAgentContext => {
+	const activeBreakpoint = getActiveBreakpoint();
+
+	if ( ! activeBreakpoint ) {
+		return context;
+	}
+
+	return {
+		...context,
+		activeBreakpoint,
+		instructions: joinInstructions(
+			context.instructions,
+			`The editor is on the "${ activeBreakpoint }" breakpoint. Unless the user names another screen size, write style changes to this breakpoint only: pass breakpoint "${ activeBreakpoint }" to configure-element.`
+		),
+	};
+};
 
 type AngiePromptBuilders = {
 	backgroundImage: ( elementId: string ) => AngiePrompt;
@@ -246,14 +270,17 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 			instructions: 'The user opened this from the site content list. Work on this document only.',
 		} ),
 	styleTab: ( { elementId }: StyleTabHeaderProps ) =>
-		atomic( `Edit the styles of ${ describeElement( elementId ) }.`, {
-			entryPoint: 'atomic-style-tab',
-			elementId,
-			instructions: joinInstructions(
-				readAndKeep( 'styles' ),
-				'Change only the local styles of this element. Do not change global classes or variables unless the user asks.'
-			),
-		} ),
+		atomic(
+			`Edit the styles of ${ describeElement( elementId ) }.`,
+			withActiveBreakpoint( {
+				entryPoint: 'atomic-style-tab',
+				elementId,
+				instructions: joinInstructions(
+					readAndKeep( 'styles' ),
+					'Change only the local styles of this element. Do not change global classes or variables unless the user asks.'
+				),
+			} )
+		),
 	text: ( elementId: string ) =>
 		atomic( `Edit the text in ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-text',

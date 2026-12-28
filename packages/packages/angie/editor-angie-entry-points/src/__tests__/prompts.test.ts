@@ -1,4 +1,5 @@
 import { getElementLabel } from '@elementor/editor-elements';
+import { formatAngiePromptAsText } from '@elementor/editor-mcp';
 
 import { ANGIE_PROMPTS } from '../prompts';
 
@@ -242,5 +243,67 @@ describe( 'ANGIE_PROMPTS', () => {
 		// Assert
 		expect( prompt ).toBe( `Edit the page "About 'us' team".${ USER_REQUEST }` );
 		expect( agentContext ).toMatchObject( { postId: 12, postType: 'page' } );
+	} );
+
+	describe( 'active breakpoint', () => {
+		const ORIGINAL_ELEMENTOR = ( window as unknown as { elementor?: unknown } ).elementor;
+
+		const givenActiveBreakpoint = ( mode: string | null ) => {
+			Object.assign( window, {
+				elementor: { channels: { deviceMode: { request: () => mode } } },
+			} );
+		};
+
+		afterEach( () => {
+			Object.assign( window, { elementor: ORIGINAL_ELEMENTOR } );
+		} );
+
+		it( 'adds the active breakpoint to the hidden context of the style tab prompt', () => {
+			// Arrange
+			givenActiveBreakpoint( 'tablet' );
+
+			// Act
+			const { agentContext } = ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } );
+
+			// Assert
+			expect( agentContext ).toMatchObject( { activeBreakpoint: 'tablet' } );
+			expect( agentContext?.instructions ).toContain( 'tablet' );
+			expect( agentContext?.instructions ).toContain( 'breakpoint' );
+			expect( agentContext?.instructions ).toContain( 'configure-element' );
+		} );
+
+		it( 'keeps the visible prompt unchanged when a breakpoint is active', () => {
+			// Arrange
+			givenActiveBreakpoint( 'tablet' );
+
+			// Act
+			const { prompt } = ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } );
+
+			// Assert
+			expect( prompt ).toBe( `Edit the styles of this Heading.${ USER_REQUEST }` );
+		} );
+
+		it( 'omits the breakpoint from the style tab prompt when none is known', () => {
+			// Arrange
+			givenActiveBreakpoint( null );
+
+			// Act
+			const { agentContext } = ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } );
+
+			// Assert
+			expect( agentContext ).not.toHaveProperty( 'activeBreakpoint' );
+			expect( agentContext?.instructions ).not.toContain( 'configure-element' );
+		} );
+
+		it( 'includes the active breakpoint in the plain text form of the prompt', () => {
+			// Arrange
+			givenActiveBreakpoint( 'mobile' );
+
+			// Act
+			const text = formatAngiePromptAsText( ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ) );
+
+			// Assert
+			expect( text ).toContain( 'activeBreakpoint: mobile' );
+		} );
 	} );
 } );
