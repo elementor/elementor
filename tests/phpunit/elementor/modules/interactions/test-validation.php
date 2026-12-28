@@ -979,6 +979,57 @@ class Test_Validation extends Elementor_Test_Base {
 		// Assert.
 		$saved = json_decode( $result['elements'][0]['interactions'], true );
 		$this->assertSame( 'drag', $saved['items'][0]['value']['trigger']['value'] );
+		$this->assertSame( 0, $validation->get_stripped_count() );
+	}
+
+	public function test_get_stripped_count__returns_exact_count_of_dropped_code_effects() {
+		// Arrange.
+		$stored = $this->code_item( [ 'id' => 'stored-1', 'code_effect' => $this->create_code_effect() ] );
+		$dropped_one = $this->code_item( [ 'id' => 'new-1', 'code_effect' => $this->create_code_effect( [ 'code' => 'alert(1)' ] ) ] );
+		$dropped_two = $this->code_item( [ 'id' => 'new-2', 'code_effect' => $this->create_code_effect( [ 'code' => 'alert(2)' ] ) ] );
+		$document = [
+			'elements' => [
+				[
+					'id' => '1',
+					'elType' => 'e-flexbox',
+					'settings' => [],
+					'interactions' => json_encode( [ 'items' => [ $stored, $dropped_one, $dropped_two ], 'version' => 1 ] ),
+				],
+			],
+		];
+		$validation = new Validation( [ 'stored-1' => $stored ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$saved = json_decode( $result['elements'][0]['interactions'], true );
+		$this->assertCount( 1, $saved['items'] );
+		$this->assertSame( 2, $validation->get_stripped_count() );
+	}
+
+	public function test_get_stripped_count__returns_zero_when_authoring_is_active() {
+		// Arrange.
+		$this->act_as_admin();
+		$this->grant_unfiltered_html_in_multisite();
+		$item = $this->code_item( [ 'id' => 'new-1', 'code_effect' => $this->create_code_effect( [ 'code' => 'alert(1)' ] ) ] );
+		$document = [
+			'elements' => [
+				[
+					'id' => '1',
+					'elType' => 'e-flexbox',
+					'settings' => [],
+					'interactions' => json_encode( [ 'items' => [ $item ], 'version' => 1 ] ),
+				],
+			],
+		];
+		$validation = new Validation();
+
+		// Act.
+		Code_Effect_Authoring::run( fn() => $validation->sanitize( $document ) );
+
+		// Assert.
+		$this->assertSame( 0, $validation->get_stripped_count() );
 	}
 
 	public function additional_effects(): array {
