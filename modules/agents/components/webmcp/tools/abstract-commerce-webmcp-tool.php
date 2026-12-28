@@ -75,7 +75,11 @@ abstract class Abstract_Commerce_Webmcp_Tool extends Abstract_Webmcp_Tool {
 		$decoded   = html_entity_decode( $sanitized, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		if ( $this->needs_second_pass( $decoded ) ) {
-			return $this->sanitizer->sanitize( $decoded, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
+			$flattened = $this->sanitizer->sanitize( $decoded, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
+
+			return $this->sanitizer->contains_injection( $flattened, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP )
+				? $this->sanitizer->sanitize( $flattened, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP )
+				: $flattened;
 		}
 
 		return $decoded;

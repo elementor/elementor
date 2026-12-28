@@ -179,6 +179,22 @@ class Well_Known_Router {
 	}
 
 	/**
+	 * Whether a single registered endpoint is enabled and applicable.
+	 *
+	 * Prefer this over get_active_endpoints() on hot paths (e.g. Link headers)
+	 * so unrelated endpoints are not probed just to advertise one Link.
+	 */
+	public function is_endpoint_active( string $slug ): bool {
+		if ( ! isset( $this->endpoints[ $slug ] ) ) {
+			return false;
+		}
+
+		$endpoint = $this->endpoints[ $slug ];
+
+		return $endpoint->is_enabled() && $endpoint->is_applicable();
+	}
+
+	/**
 	 * Return each endpoint once (aliases dropped) when it is relevant to this site,
 	 * regardless of whether the admin has switched discovery on.
 	 *

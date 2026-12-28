@@ -23,5 +23,10 @@
 		"file": "core/editor/loader/editor-loader.php",
 		"code": "PluginCheck.CodeAnalysis.EnqueuedResourceOffloading.OffloadedContent",
 		"reason": "Ace editor loaded from CDN (ED-26597)"
+	},
+	{
+		"file": "modules/agents/components/webmcp/tools/abstract-webmcp-tool.php",
+		"code": "wp_function_not_compatible_with_requires_wp",
+		"reason": "wp_register_ability() only runs behind the Abilities API availability check"
 	}
 ]
