@@ -16,6 +16,7 @@ class Style_States {
 	const CURRENT = 'e--current';
 	const CURRENT_ANCESTOR = 'e--current-ancestor';
 	const EXPANDED = 'e--expanded';
+	const LEAVING = 'e--leaving';
 
 	/**
 	 * Set by a widget's handler on the parts that react to the widget's root being hovered (a card's image, for example).
@@ -48,6 +49,7 @@ class Style_States {
 			self::CURRENT,
 			self::CURRENT_ANCESTOR,
 			self::EXPANDED,
+			self::LEAVING,
 			self::ROOT_HOVERED,
 		];
 	}
@@ -141,6 +143,10 @@ class Style_States {
 			'expanded' => [
 				'name' => 'expanded',
 				'value' => self::EXPANDED,
+			],
+			'leaving' => [
+				'name' => 'leaving',
+				'value' => self::LEAVING,
 			],
 		];
 	}

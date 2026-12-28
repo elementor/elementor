@@ -21,6 +21,8 @@ export { ANGIE_MODEL_PREFERENCES, ANGIE_REQUIRED_RESOURCES, type AngieModelPrefe
 export { getActiveChatInfo, type ActiveChatInfo } from './utils/get-active-chat-info';
 export { hasLoadedEditorAngie } from './utils/open-loaded-editor-angie';
 export type {
+	AngieAgentContext,
+	AngiePrompt,
 	AngieState,
 	EditorAngieWindowHost,
 	OpenAngieCommonProperties,
@@ -28,6 +30,7 @@ export type {
 	OpenAngieRequest,
 	OpenAngieSdkProperties,
 } from './types/open-angie-request';
+export { formatAngiePromptAsText } from './utils/format-angie-prompt';
 export { sendPromptToAngie } from './utils/send-prompt-to-angie';
 export { redirectToInstallation } from './utils/redirect-to-installation';
 export { redirectToAppAdmin } from './utils/redirect-to-app-admin';

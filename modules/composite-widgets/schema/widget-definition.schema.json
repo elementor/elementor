@@ -35,7 +35,11 @@
 		},
 		"interactions": { "$ref": "#/definitions/interactions" },
 		"style": { "$ref": "#/definitions/style" },
-		"settings": { "$ref": "#/definitions/settings" }
+		"settings": { "$ref": "#/definitions/settings" },
+		"initial_states": {
+			"type": "array",
+			"items": { "$ref": "#/definitions/initialState" }
+		}
 	},
 	"definitions": {
 		"nonEmptyString": {
@@ -170,6 +174,20 @@
 			"properties": {
 				"part": { "$ref": "#/definitions/partName" },
 				"prop": { "$ref": "#/definitions/nonEmptyString" }
+			}
+		},
+		"initialState": {
+			"type": "object",
+			"description": "The repeater item that starts in a class state: the one whose position, from 1, matches the number setting. A position out of range uses the nearest item. Part of the first paint, before the widget's frontend handler runs.",
+			"required": [ "part", "state", "setting" ],
+			"additionalProperties": false,
+			"properties": {
+				"part": { "$ref": "#/definitions/partName" },
+				"state": {
+					"type": "string",
+					"pattern": "^e--[a-z-]+$"
+				},
+				"setting": { "$ref": "#/definitions/partName" }
 			}
 		},
 		"settingTarget": {

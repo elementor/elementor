@@ -25,8 +25,17 @@ class Validation {
 
 	private array $stored_code_effect_items;
 
+	private int $stripped_count = 0;
+
 	public function __construct( array $stored_code_effect_items = [] ) {
 		$this->stored_code_effect_items = $stored_code_effect_items;
+	}
+
+	/**
+	 * Sent to the `editor-interactions` package as `code_effects_stripped` after a save (ED-26707).
+	 */
+	public function get_stripped_count(): int {
+		return $this->stripped_count;
 	}
 
 	public function sanitize( $document ) {
@@ -164,13 +173,15 @@ class Validation {
 		}
 
 		if ( Code_Effect_Authoring::is_active() ) {
-			return $item;
+			return Code_Effect_Code_Refs::has_unknown_ref( $item ) ? null : $item;
 		}
 
 		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
 		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
 		if ( null === $stored_item ) {
+			++$this->stripped_count;
+
 			return null;
 		}
 
