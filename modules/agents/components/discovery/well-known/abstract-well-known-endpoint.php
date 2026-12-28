@@ -141,6 +141,14 @@ abstract class Abstract_Well_Known_Endpoint extends Feature_Component {
 		delete_transient( $this->get_transient_key() );
 	}
 
+	/**
+	 * Cache TTL in seconds for the transient and the default Cache-Control max-age.
+	 * Subclasses may override for shorter or longer lifetimes.
+	 */
+	protected function get_cache_ttl(): int {
+		return self::CACHE_TTL;
+	}
+
 	// ------------------------------------------------------------------
 	// Request handling (called by Well_Known_Router)
 	// ------------------------------------------------------------------
@@ -173,7 +181,7 @@ abstract class Abstract_Well_Known_Endpoint extends Feature_Component {
 			'body'          => $body,
 			'etag'          => $etag,
 			'last_modified' => $last_modified,
-		], self::CACHE_TTL );
+		], $this->get_cache_ttl() );
 
 		$this->send_response( $body, $etag, $last_modified );
 	}
@@ -243,7 +251,7 @@ abstract class Abstract_Well_Known_Endpoint extends Feature_Component {
 	private function send_response( string $body, string $etag, string $last_modified ): void {
 		$this->maybe_send_304( $etag, $last_modified );
 
-		$max_age = (int) apply_filters( 'elementor/agents/well_known/cache_max_age', self::CACHE_TTL );
+		$max_age = (int) apply_filters( 'elementor/agents/well_known/cache_max_age', $this->get_cache_ttl() );
 
 		status_header( 200 );
 		header( 'Content-Type: ' . $this->get_content_type() . '; charset=utf-8' );
