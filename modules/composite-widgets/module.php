@@ -17,6 +17,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
+use Elementor\Modules\CompositeWidgets\Interactions\Declared_Events;
 use Elementor\Modules\CompositeWidgets\Interactions\Definition_Code_Effects;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
@@ -42,13 +43,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Module extends BaseModule {
 	const MODULE_NAME = 'composite-widgets';
 	const EXPERIMENT_NAME = 'e_composite_widgets';
+	const IMPORT_EXPORT_EXPERIMENT_NAME = 'e_composite_widgets_import_export';
 	const REGISTER_HOOK = 'elementor/composite-widgets/register';
 	const REGISTER_SITE_HOOK = 'elementor/composite-widgets/register-site';
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
 		Widgets\Card\Card::class,
 	];
-	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'interactions', 'style', Widget_Definition::SETTINGS_KEY, Widget_Definition::INITIAL_STATES_KEY ];
+	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'interactions', 'style', Widget_Definition::SETTINGS_KEY, Widget_Definition::INITIAL_STATES_KEY, Widget_Definition::EVENTS_KEY ];
 	const EDITOR_KEYWORDS_KEY = 'keywords';
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
 	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style', Widget_Definition::INITIAL_STATES_KEY ];
@@ -124,6 +126,8 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
+		$this->register_import_export_experiment();
+
 		add_filter( 'elementor/favorites/widgets/available', fn ( array $available ) => array_merge( $available, $this->get_favoritable_widget_ids() ) );
 
 		( new Definitions_REST_API( fn () => $this->get_editor_definitions() ) )->register_hooks();
@@ -139,6 +143,7 @@ class Module extends BaseModule {
 		( new Site_Widgets_Visibility( fn () => $definitions_cache->get() ) )->register_hooks();
 		( new Legacy_Panel_Widgets() )->register_hooks();
 		( new Definition_Code_Effects( fn () => $this->get_registry() ) )->register_hooks();
+		( new Declared_Events( fn () => $this->get_registry(), $this->get_native_widgets() ) )->register_hooks();
 		( new Widget_Config_Parser( $this->get_native_widgets() ) )->register_hooks();
 
 		$rendered_parts = new Rendered_Widget_Parts();
@@ -166,6 +171,21 @@ class Module extends BaseModule {
 		$post_widget_ids->register_hooks();
 		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
 		( new Live_Copies_Notifier() )->register_hooks();
+	}
+
+	public static function get_import_export_experimental_data(): array {
+		return [
+			'name' => self::IMPORT_EXPORT_EXPERIMENT_NAME,
+			'title' => esc_html__( 'Composite Widgets Import/Export', 'elementor' ),
+			'description' => esc_html__( 'Enable import and export of composite widgets.', 'elementor' ),
+			'hidden' => true,
+			'default' => Experiments_Manager::STATE_INACTIVE,
+			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
+		];
+	}
+
+	private function register_import_export_experiment(): void {
+		Plugin::$instance->experiments->add_feature( self::get_import_export_experimental_data() );
 	}
 
 	/**
