@@ -14,7 +14,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
@@ -2553,7 +2553,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
 	private function make_widget_update_registry(): Widgets_Definitions_Registry {
 		$registry = new Widgets_Definitions_Registry(
-			Widget_Definition_Validator::make( Core_Widgets::make( [ Settings_Widget_Fixture::class ] ) ),
+			Widget_Definition_Validator::make( Native_Widgets::make( [ Settings_Widget_Fixture::class ] ) ),
 			new Definition_Migrator( Migrations_Orchestrator::make() ),
 			fn () => null
 		);

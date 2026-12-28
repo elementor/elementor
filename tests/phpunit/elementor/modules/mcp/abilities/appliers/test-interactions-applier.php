@@ -504,6 +504,29 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
 	}
 
+	public function test_apply__points_an_off_list_number_param_to_the_size_control() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->code_effect_interaction( [
+			[
+				'name' => 'Fade',
+				'fx_version' => 1,
+				'code' => '({ element, params, fx }) => { fx.animate( element, { opacity: 1 }, { duration: params.DURATION } ); }',
+				'params' => [
+					[ 'key' => 'DURATION', 'label' => 'Duration', 'control' => 'number', 'value' => 2 ],
+				],
+			],
+		] );
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertSame( [ 'code_effect_param_unsupported_control', 'interaction_invalid' ], $result['warnings']->codes() );
+		$this->assertStringNotContainsString( '"number"', $result['warnings']->all()[0]['message'] );
+	}
+
 	public function test_apply__listener_without_a_fired_event_returns_not_fired_warning() {
 		// Arrange.
 		$applier = $this->make_applier();
