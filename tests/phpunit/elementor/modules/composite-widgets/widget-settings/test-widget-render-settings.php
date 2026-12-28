@@ -7,6 +7,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Resolved_Widget_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Scripts;
@@ -34,7 +35,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 		parent::setUp();
 
 		$this->native_widgets = Native_Widgets::make( [ Settings_Widget_Fixture::class, Handler_Widget_Fixture::class, Icon_Button::class ] );
-		$this->render_settings = new Widget_Render_Settings( $this->native_widgets );
+		$this->render_settings = new Widget_Render_Settings( $this->native_widgets, new Resolved_Widget_Settings( $this->native_widgets ) );
 		$this->render_settings->register_hooks();
 	}
 
