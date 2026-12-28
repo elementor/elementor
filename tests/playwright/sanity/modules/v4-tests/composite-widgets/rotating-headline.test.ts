@@ -64,7 +64,7 @@ test.describe( 'Native composite widget: Rotating headline @atomic-widgets', () 
 		await editor.v4Panel.openTab( 'general' );
 
 		// Assert
-		for ( const label of [ 'Before', 'After', 'Heading level', 'Time per word', 'Change speed', 'Loop', 'Typing cursor', 'Pause on hover' ] ) {
+		for ( const label of [ 'Before', 'After', 'Heading level', 'Start with word', 'Time per word', 'Change speed', 'Loop', 'Typing cursor', 'Pause on hover' ] ) {
 			await expect( getField( label ) ).toBeVisible();
 		}
 

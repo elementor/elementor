@@ -1,31 +1,21 @@
 import { registerWidgetHandler } from '@elementor/frontend-handlers';
+import { bindAutoPause } from '../../assets/js/frontend/auto-pause';
 import { createClock } from '../../assets/js/frontend/clock';
+import { getSeconds, isEditMode, prefersReducedMotion, STATE_CLASSES } from '../../assets/js/frontend/handler-utils';
 import { createTyping } from './rotating-headline-typing';
 
 const WIDGET_ID = 'elementor/core/rotating-headline';
 
-const CURRENT_CLASS = 'e--current';
-const LEAVING_CLASS = 'e--leaving';
-const PLAYING_CLASS = 'e--playing';
-const PAUSED_CLASS = 'e--paused';
-const EDITABLE_CLASS = 'elementor-element-editable';
+const { CURRENT, LEAVING, PLAYING } = STATE_CLASSES;
 const TYPE_OPTION_SUFFIX = '--animation--type';
 const SPEED_VARIABLE = '--e-rotating-headline-speed';
-
-const PAUSED_OFF_SCREEN = 'off-screen';
-const PAUSED_IN_HIDDEN_TAB = 'hidden-tab';
-const PAUSED_BY_HOVER = 'hover';
-const PAUSED_BY_FOCUS = 'focus';
-const PAUSED_BY_USER = 'user';
 
 const MS_IN_SECOND = 1000;
 const MIN_INTERVAL_SECONDS = 0.1;
 const MAX_SPEED_SECONDS = 3;
 const WIDTH_EASING = 'cubic-bezier(0.22, 0.7, 0.2, 1)';
-const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]';
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
-const isEditMode = () => Boolean( window.elementorFrontend?.isEditMode?.() );
+const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
+const SAVED_TABINDEX_ATTRIBUTE = 'data-e-rotating-headline-tabindex';
 
 const getText = ( element ) => element.textContent.trim();
 
@@ -45,81 +35,79 @@ const getLayoutWidth = ( word ) => {
 	return { css: style.width, outer: 'border-box' === style.boxSizing ? width : width + around };
 };
 
-const getSeconds = ( value ) => {
-	const { size, unit } = value && 'object' === typeof value ? value : {};
-	const seconds = Number( size ) / ( 'ms' === unit ? MS_IN_SECOND : 1 );
-
-	return Number.isFinite( seconds ) ? Math.max( 0, seconds ) : 0;
-};
-
 // The Type option is the one animation the styles can't do, so its class is how the handler knows to type.
 const isTyped = ( word ) => [ ...word.classList ].some( ( name ) => name.endsWith( TYPE_OPTION_SUFFIX ) );
 
 /**
- * Shows the word without its way in, for the word a headline starts on.
+ * Only a real change: a class attribute touched for nothing still wakes the page's observers.
  *
- * @param {HTMLElement} word
+ * @param {HTMLElement[]}    words
+ * @param {HTMLElement|null} shown
  */
-const showAtOnce = ( word ) => {
-	const hadStyle = word.hasAttribute( 'style' );
-	const { transition } = word.style;
-
-	word.style.transition = 'none';
-	word.classList.add( CURRENT_CLASS );
-	void word.offsetWidth; // Applies the class before the transitions come back.
-	word.style.transition = transition;
-
-	if ( ! hadStyle && ! word.style.cssText ) {
-		word.removeAttribute( 'style' );
-	}
-};
-
-const showOnly = ( words, shown ) => words.forEach( ( word ) => {
+const setCurrent = ( words, shown ) => words.forEach( ( word ) => {
 	if ( word === shown ) {
-		if ( ! word.classList.contains( CURRENT_CLASS ) ) {
-			showAtOnce( word );
-		}
+		word.classList.remove( LEAVING );
+		word.classList.add( CURRENT );
 
 		return;
 	}
 
-	// Only a real change: touching the class attribute wakes the editor's observer, which would call this again.
-	[ CURRENT_CLASS, LEAVING_CLASS ]
+	[ CURRENT, LEAVING ]
 		.filter( ( name ) => word.classList.contains( name ) )
 		.forEach( ( name ) => word.classList.remove( name ) );
 } );
 
 /**
- * In the editor nothing moves: the word being edited shows, or else the first one with text. The editor renders a
- * word again while the headline stays, so the parts are looked up on every change.
+ * A waiting word can't be seen, but screen readers still read it as part of the heading, so it stays in the page.
+ * Only the keyboard is kept out: a link in a waiting word can't take focus.
  *
- * @param {Object}      params
- * @param {HTMLElement} params.element
- * @param {Function}    params.getParts
+ * @param {HTMLElement} word
+ * @param {boolean}     isReachable
  */
-const previewInEditor = ( { element, getParts } ) => {
-	const update = () => {
-		const box = getParts( 'words' )[ 0 ];
-		const words = getParts( 'word' );
+const setReachable = ( word, isReachable ) => word.querySelectorAll( FOCUSABLE_SELECTOR ).forEach( ( focusable ) => {
+	const isSaved = focusable.hasAttribute( SAVED_TABINDEX_ATTRIBUTE );
 
-		if ( ! box || ! words.length ) {
-			return;
+	if ( ! isReachable ) {
+		if ( ! isSaved ) {
+			focusable.setAttribute( SAVED_TABINDEX_ATTRIBUTE, focusable.getAttribute( 'tabindex' ) ?? '' );
 		}
 
-		const isEdited = ( word ) => word.closest( `.${ EDITABLE_CLASS }` ) !== box.closest( `.${ EDITABLE_CLASS }` );
+		focusable.tabIndex = -1;
 
-		showOnly( words, words.find( isEdited ) ?? words.find( getText ) ?? words[ 0 ] );
-	};
+		return;
+	}
 
-	const observer = new MutationObserver( update );
+	if ( ! isSaved ) {
+		return;
+	}
 
-	observer.observe( element, { subtree: true, childList: true, attributes: true, attributeFilter: [ 'class' ] } );
-	update();
+	const saved = focusable.getAttribute( SAVED_TABINDEX_ATTRIBUTE );
 
-	return () => {
-		observer.disconnect();
-		showOnly( getParts( 'word' ), null );
-	};
+	focusable.removeAttribute( SAVED_TABINDEX_ATTRIBUTE );
+
+	if ( saved ) {
+		focusable.setAttribute( 'tabindex', saved );
+	} else {
+		focusable.removeAttribute( 'tabindex' );
+	}
+} );
+
+const setOnlyReachable = ( words, shown ) => words.forEach( ( word ) => setReachable( word, word === shown ) );
+
+/**
+ * The server and the editor print `e--current` on the word "Start with word" sets, so a word shows before any script
+ * runs. The headline starts there, or at the next word with text if that one is empty.
+ *
+ * @param {HTMLElement[]}    allWords
+ * @param {HTMLElement[]}    words    The ones with text.
+ * @param {HTMLElement|null} marked   The word the server marked.
+ * @return {number} The start's index in `words`.
+ */
+const findStartIndex = ( allWords, words, marked ) => {
+	const from = Math.max( 0, allWords.indexOf( marked ) );
+	const inOrder = [ ...allWords.slice( from ), ...allWords.slice( 0, from ) ];
+
+	return words.indexOf( inOrder.find( ( word ) => words.includes( word ) ) );
 };
 
 /**
@@ -139,49 +127,51 @@ const rotate = ( { element, settings, signal, getParts } ) => {
 	}
 
 	const speed = Math.min( MAX_SPEED_SECONDS, getSeconds( settings.speed ) );
-	const clock = createClock( {
-		signal,
-		pauseReasons: [ PAUSED_OFF_SCREEN, ...( document.hidden ? [ PAUSED_IN_HIDDEN_TAB ] : [] ) ],
-	} );
-	const typing = isTyped( words[ 0 ] ) ? createTyping( { words, clock, speed, hasCursor: !! settings.cursor } ) : null;
-	const previousSpeed = element.style.getPropertyValue( SPEED_VARIABLE );
-	const previousWrap = box.style.overflowWrap;
-	const cleanups = [];
 
-	// The styles' transitions last as long as this variable says.
+	// The styles' transitions last as long as this variable says, in the editor's item preview too. A restart sets it
+	// again, so the cleanup leaves it.
 	element.style.setProperty( SPEED_VARIABLE, `${ speed }s` );
 	// A long word breaks anywhere instead of pushing the page wider. There's no style prop for it yet.
 	box.style.overflowWrap = 'anywhere';
 
-	let index = 0;
-	let widthAnimations = [];
+	// In the editor nothing moves: it shows the word the panel previews, or the one "Start with word" sets.
+	if ( isEditMode() ) {
+		return undefined;
+	}
 
-	showOnly( allWords, words[ index ] );
-	typing?.show( index );
-
-	const cleanup = () => {
-		clock.stop();
-		widthAnimations.forEach( ( animation ) => animation.cancel() );
-		cleanups.forEach( ( callback ) => callback() );
-		typing?.cleanup();
-		showOnly( allWords, null );
-		box.classList.remove( PLAYING_CLASS );
-		element.classList.remove( PAUSED_CLASS );
-		element.style.setProperty( SPEED_VARIABLE, previousSpeed );
-		box.style.overflowWrap = previousWrap;
-
-		[ element, box ].forEach( ( part ) => {
-			if ( ! part.style.cssText ) {
-				part.removeAttribute( 'style' );
-			}
-		} );
+	const marked = allWords.find( ( word ) => word.classList.contains( CURRENT ) ) ?? null;
+	const startIndex = findStartIndex( allWords, words, marked );
+	const restore = () => {
+		allWords.forEach( ( word ) => setReachable( word, true ) );
+		setCurrent( allWords, marked );
 	};
 
-	if ( words.length < 2 || window.matchMedia( REDUCED_MOTION_QUERY ).matches ) {
-		return cleanup;
+	let index = startIndex;
+
+	setCurrent( allWords, words[ index ] );
+	setOnlyReachable( allWords, words[ index ] );
+
+	if ( words.length < 2 || prefersReducedMotion() ) {
+		return restore;
 	}
 
 	const interval = Math.max( MIN_INTERVAL_SECONDS, getSeconds( settings.interval ) );
+	const clock = createClock( { signal } );
+	const typing = isTyped( words[ 0 ] ) ? createTyping( { words, clock, speed, hasCursor: !! settings.cursor } ) : null;
+
+	let widthAnimations = [];
+
+	bindAutoPause( element, clock, { signal, hover: !! settings.pause_on_hover } );
+	typing?.show( index );
+
+	// The typing goes first: it puts back the words' own markup, which `restore` then fixes.
+	const cleanup = () => {
+		clock.stop();
+		widthAnimations.forEach( ( animation ) => animation.cancel() );
+		typing?.cleanup();
+		restore();
+		box.classList.remove( PLAYING );
+	};
 
 	/**
 	 * With "Fit each word" the box eases to the new word's width; while it does, the wider word is clipped sideways.
@@ -211,9 +201,10 @@ const rotate = ( { element, settings, signal, getParts } ) => {
 	};
 
 	const swapClasses = ( from, to ) => {
-		to.classList.remove( LEAVING_CLASS );
-		from.classList.replace( CURRENT_CLASS, LEAVING_CLASS );
-		to.classList.add( CURRENT_CLASS );
+		to.classList.remove( LEAVING );
+		from.classList.replace( CURRENT, LEAVING );
+		to.classList.add( CURRENT );
+		setOnlyReachable( allWords, to );
 	};
 
 	const change = async () => {
@@ -226,7 +217,7 @@ const rotate = ( { element, settings, signal, getParts } ) => {
 		if ( typing ) {
 			await typing.change( from, to, () => {
 				swapClasses( from, to );
-				from.classList.remove( LEAVING_CLASS );
+				from.classList.remove( LEAVING );
 			} );
 
 			return;
@@ -235,21 +226,25 @@ const rotate = ( { element, settings, signal, getParts } ) => {
 		const fromWidth = box.getBoundingClientRect().width;
 		const extra = fromWidth - getLayoutWidth( from ).outer;
 
-		box.classList.add( PLAYING_CLASS );
+		box.classList.add( PLAYING );
 		swapClasses( from, to );
 		widthAnimations = easeWidth( fromWidth, extra, [ from, to ] );
 
-		// The words' own transitions, and the width animations, which are theirs and the box's.
-		const running = [ box, from, to ].flatMap( ( part ) => part.getAnimations() );
+		// Only the styles' transitions and the width: an animation that never ends, like a looping effect put on a word,
+		// would hold the change forever.
+		const transitions = [ from, to ]
+			.flatMap( ( word ) => word.getAnimations() )
+			.filter( ( animation ) => 'transitionProperty' in animation );
 
-		await Promise.allSettled( running.map( ( { finished } ) => finished ) );
+		await Promise.allSettled( [ ...widthAnimations, ...transitions ].map( ( { finished } ) => finished ) );
 
 		widthAnimations = [];
-		from.classList.remove( LEAVING_CLASS );
-		box.classList.remove( PLAYING_CLASS );
+		from.classList.remove( LEAVING );
+		box.classList.remove( PLAYING );
 	};
 
-	const isLastStop = () => ! settings.loop && index === words.length - 1;
+	// Without the loop it stops once every word has shown: on the one before the start.
+	const isLastStop = () => ! settings.loop && ( index + 1 ) % words.length === startIndex;
 
 	const run = async () => {
 		while ( await clock.wait( interval ) ) {
@@ -261,40 +256,9 @@ const rotate = ( { element, settings, signal, getParts } ) => {
 		}
 	};
 
-	const pauseWhile = ( isPaused, reason ) => ( isPaused ? clock.pause( reason ) : clock.resume( reason ) );
-
-	const observer = new IntersectionObserver( ( entries ) => {
-		pauseWhile( ! entries[ entries.length - 1 ].isIntersecting, PAUSED_OFF_SCREEN );
-	}, { threshold: 0 } );
-
-	observer.observe( element );
-	cleanups.push( () => observer.disconnect() );
-
-	document.addEventListener( 'visibilitychange', () => pauseWhile( document.hidden, PAUSED_IN_HIDDEN_TAB ), { signal } );
-
-	if ( settings.pause_on_hover ) {
-		element.addEventListener( 'pointerenter', ( { pointerType } ) => pauseWhile( 'mouse' === pointerType, PAUSED_BY_HOVER ), { signal } );
-		element.addEventListener( 'pointerleave', () => clock.resume( PAUSED_BY_HOVER ), { signal } );
-	}
-
-	element.addEventListener( 'focusin', () => clock.pause( PAUSED_BY_FOCUS ), { signal } );
-	element.addEventListener( 'focusout', ( { relatedTarget } ) => pauseWhile( element.contains( relatedTarget ), PAUSED_BY_FOCUS ), { signal } );
-
-	// Touch screens can't hover, so a tap pauses and the next one plays again (WCAG 2.2.2). A link still just opens.
-	element.addEventListener( 'click', ( { pointerType, target } ) => {
-		if ( ! [ 'touch', 'pen' ].includes( pointerType ) || target.closest( INTERACTIVE_SELECTOR ) ) {
-			return;
-		}
-
-		const isPaused = ! clock.isPaused( PAUSED_BY_USER );
-
-		pauseWhile( isPaused, PAUSED_BY_USER );
-		element.classList.toggle( PAUSED_CLASS, isPaused );
-	}, { signal } );
-
-	run();
+	run().catch( cleanup );
 
 	return cleanup;
 };
 
-registerWidgetHandler( WIDGET_ID, ( params ) => ( isEditMode() ? previewInEditor( params ) : rotate( params ) ) );
+registerWidgetHandler( WIDGET_ID, rotate );

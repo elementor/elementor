@@ -42,8 +42,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The headline's default styles, presets and quick edits, as props only.
  *
- * The words share one grid cell. A word waits see-through and out of the layout; the handler moves `e--current` to the
- * word that shows and `e--leaving` to the one that goes, and marks the box `e--playing` while a change runs. Each
+ * The words share one grid cell. A word waits see-through and out of the layout; the server prints `e--current` on the
+ * word "Start with word" sets, and the handler moves it to the word that shows and `e--leaving` to the one that goes, and marks the box `e--playing` while a change runs. Each
  * animation is a preset whose transitions sit on those two states only, so a word that finished leaving jumps back
  * unseen. Their length is the `--e-rotating-headline-speed` variable, which the handler sets from "Change speed".
  */
@@ -159,6 +159,7 @@ class Rotating_Headline_Styles {
 	/**
 	 * A waiting word is see-through and out of the layout, so with "Fit each word" the box is as wide as the words
 	 * that show. The one that shows and the one that leaves stay in the shared cell, so neither wraps mid-change.
+	 * Only the word that shows takes the pointer: a later word paints above it and would take its clicks.
 	 */
 	private static function word_style(): Style_Definition {
 		$in_layout = [ 'position' => self::string( 'relative' ) ];
@@ -173,8 +174,12 @@ class Rotating_Headline_Styles {
 			'grid-column' => Span_Prop_Type::generate( '1' ),
 			'grid-row' => Span_Prop_Type::generate( '1' ),
 			'opacity' => self::percent( 0 ),
+			'pointer-events' => self::string( 'none' ),
 		] )
-			->add_variant( self::state( Style_States::CURRENT, [ 'opacity' => self::percent( 100 ) ] + $in_layout ) )
+			->add_variant( self::state( Style_States::CURRENT, [
+				'opacity' => self::percent( 100 ),
+				'pointer-events' => self::string( 'auto' ),
+			] + $in_layout ) )
 			->add_variant( self::state( Style_States::LEAVING, $in_layout ) );
 	}
 

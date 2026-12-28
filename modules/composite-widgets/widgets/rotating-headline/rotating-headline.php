@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\CompositeWidgets\Widgets\Rotating_Headline;
 
+use Elementor\Modules\AtomicWidgets\Controls\Types\Number_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Select_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Size_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Switch_Control;
@@ -10,9 +11,11 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Loader\Frontend_Assets_Loader;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
+use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
 use Elementor\Utils;
@@ -23,7 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * A headline whose highlighted word keeps changing in place, between an optional text before and after it.
- * The handler picks the word and runs the clock; how a word comes and goes is a style preset. The root is printed as
+ * The server marks the word it starts on, so one shows without the handler; the handler moves on from there and runs
+ * the clock. How a word comes and goes is a style preset. The root is printed as
  * a heading of the chosen level, so screen readers read every word in it, with or without the handler.
  */
 class Rotating_Headline implements Has_Frontend_Handlers {
@@ -34,6 +38,7 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 	const MIN_WORDS = 1;
 	const MAX_WORDS = 8;
 
+	const DEFAULT_START_WORD = 1;
 	const DEFAULT_INTERVAL_SECONDS = 2.5;
 	const DEFAULT_SPEED_SECONDS = 0.5;
 
@@ -54,7 +59,7 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 	public static function definition(): Widget_Definition {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Rotating headline', 'elementor' ) )
-			->description( __( 'A headline with one highlighted word that keeps changing in place, like "We design [websites / brands / shops] that people remember". Use it for hero headlines and taglines that list services, audiences or benefits ("rotating text", "changing word", "typing headline"); not for text that scrolls past or reveals as the visitor scrolls. It animates by itself with no setup, and screen readers hear it as one heading with all the words, an H2 unless the heading level setting says otherwise. Keep the words short and of similar length. The words are a list of up to eight; the heading level, time per word, change speed, loop, typing cursor and pause on hover are widget settings, and the animation is a style preset.', 'elementor' ) )
+			->description( __( 'A headline with one highlighted word that keeps changing in place, like "We design [websites / brands / shops] that people remember". Use it for hero headlines and taglines that list services, audiences or benefits ("rotating text", "changing word", "typing headline"); not for text that scrolls past or reveals as the visitor scrolls. It animates by itself with no setup, and screen readers hear it as one heading with all the words, an H2 unless the heading level setting says otherwise. Keep the words short and of similar length. The words are a list of up to eight; the heading level, start word, time per word, change speed, loop, typing cursor and pause on hover are widget settings, and the animation is a style preset.', 'elementor' ) )
 			->icon( 'eicon-animated-headline' )
 			->category( 'v4-elements' )
 			->detachable( true )
@@ -62,6 +67,7 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 			->general( self::general() );
 
 		self::add_settings( $definition );
+		$definition->initial_state( 'word', Style_States::CURRENT, 'start_word' );
 		Rotating_Headline_Styles::add_to( $definition );
 
 		return $definition;
@@ -231,6 +237,16 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 				'level',
 				String_Prop_Type::make()->enum( array_keys( $level_labels ) )->default( self::DEFAULT_LEVEL ),
 				self::select( 'level', __( 'Heading level', 'elementor' ), $level_labels )
+			)
+			->setting(
+				'start_word',
+				Number_Prop_Type::make()->default( self::DEFAULT_START_WORD ),
+				Number_Control::bind_to( 'start_word' )
+					->set_label( __( 'Start with word', 'elementor' ) )
+					->set_min( self::MIN_WORDS )
+					->set_max( self::MAX_WORDS )
+					->set_step( 1 )
+					->set_should_force_int( true )
 			)
 			->setting(
 				'interval',

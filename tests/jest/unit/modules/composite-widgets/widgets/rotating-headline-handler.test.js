@@ -8,7 +8,6 @@ const CURRENT_CLASS = 'e--current';
 const LEAVING_CLASS = 'e--leaving';
 const PLAYING_CLASS = 'e--playing';
 const PAUSED_CLASS = 'e--paused';
-const EDITABLE_CLASS = 'elementor-element-editable';
 const SPEED_VARIABLE = '--e-rotating-headline-speed';
 const CURSOR_SELECTOR = '[data-e-rotating-headline-layer="cursor"]';
 const SPOKEN_SELECTOR = '[data-e-rotating-headline-layer="spoken"]';
@@ -54,7 +53,8 @@ describe( 'rotating headline handler', () => {
 
 			return animation;
 		} );
-		// The styles' transitions on a word, which a test can hold until it ends them.
+		// The styles' transitions on a word, which a test can hold until it ends them. A real transition has a
+		// `transitionProperty`, which is how the handler tells it from other animations.
 		Element.prototype.getAnimations = function getAnimations() {
 			return pendingTransitions.get( this ) ?? [];
 		};
@@ -89,7 +89,7 @@ describe( 'rotating headline handler', () => {
 		delete Element.prototype.getAnimations;
 	} );
 
-	it( 'should show the first word at once, and leave the heading and the texts to the server', () => {
+	it( 'should keep the word the server marked, and leave the heading and the texts to the server', () => {
 		// Arrange.
 		const headline = buildHeadline();
 
@@ -98,6 +98,7 @@ describe( 'rotating headline handler', () => {
 
 		// Assert.
 		expect( getCurrentWord() ).toBe( 'websites' );
+		expect( headline.querySelectorAll( `.${ CURRENT_CLASS }` ) ).toHaveLength( 1 );
 		expect( headline.hasAttribute( 'role' ) ).toBe( false );
 		expect( headline.querySelector( '[aria-hidden]' ) ).toBeNull();
 		expect( getPart( 'before' ).style.display ).toBe( '' );
@@ -137,7 +138,7 @@ describe( 'rotating headline handler', () => {
 		const headline = buildHeadline();
 		let endTransition;
 
-		pendingTransitions.set( getWord( 'websites' ), [ { finished: new Promise( ( resolve ) => endTransition = resolve ) } ] );
+		pendingTransitions.set( getWord( 'websites' ), [ transition( new Promise( ( resolve ) => endTransition = resolve ) ) ] );
 		mount( headline );
 		becomeVisible();
 
@@ -201,6 +202,75 @@ describe( 'rotating headline handler', () => {
 		expect( animations ).toHaveLength( 0 );
 	} );
 
+	it( 'should not wait for an animation that never ends, like a looping effect on a word', async () => {
+		// Arrange.
+		const headline = buildHeadline();
+		const forever = new Promise( () => {} );
+
+		pendingTransitions.set( getWord( 'websites' ), [ { finished: forever } ] );
+		pendingTransitions.set( getWord( 'brands' ), [ { finished: forever } ] );
+		mount( headline );
+		becomeVisible();
+
+		// Act.
+		await jest.advanceTimersByTimeAsync( INTERVAL_MS * 2 );
+
+		// Assert.
+		expect( getCurrentWord() ).toBe( 'shops' );
+	} );
+
+	it( 'should start from the word the server marked, and from the next one with text if it is empty', async () => {
+		// Arrange.
+		const headline = buildHeadline( { words: [ 'websites', ' ', 'shops' ], start: 1 } );
+
+		// Act.
+		mount( headline );
+
+		// Assert.
+		expect( getCurrentWord() ).toBe( 'shops' );
+
+		// Act.
+		becomeVisible();
+		await jest.advanceTimersByTimeAsync( INTERVAL_MS );
+
+		// Assert.
+		expect( getCurrentWord() ).toBe( 'websites' );
+	} );
+
+	it( 'should stop on the word before the start when the loop is off', async () => {
+		// Arrange.
+		const headline = buildHeadline( { start: 1 } );
+
+		mount( headline, { loop: false } );
+		becomeVisible();
+
+		// Act.
+		await jest.advanceTimersByTimeAsync( TICK_MS * 6 );
+
+		// Assert.
+		expect( getCurrentWord() ).toBe( 'websites' );
+	} );
+
+	it( 'should keep the keyboard out of links in the words that wait, and let it into the one that shows', async () => {
+		// Arrange.
+		const headline = buildHeadline( { words: [ '<a href="#a">websites</a>', '<a href="#b" tabindex="0">brands</a>' ] } );
+		const [ first, second ] = headline.querySelectorAll( 'a' );
+
+		mount( headline );
+
+		// Assert.
+		expect( first.hasAttribute( 'tabindex' ) ).toBe( false );
+		expect( second.tabIndex ).toBe( -1 );
+
+		// Act.
+		becomeVisible();
+		await jest.advanceTimersByTimeAsync( INTERVAL_MS );
+
+		// Assert.
+		expect( first.tabIndex ).toBe( -1 );
+		expect( second.getAttribute( 'tabindex' ) ).toBe( '0' );
+	} );
+
 	it( 'should skip empty words', async () => {
 		// Arrange.
 		const headline = buildHeadline( { words: [ 'websites', ' ', 'shops' ] } );
@@ -233,6 +303,24 @@ describe( 'rotating headline handler', () => {
 		// Assert.
 		expect( getCurrentWord() ).toBe( 'websites' );
 		expect( intersectionCallbacks ).toHaveLength( 0 );
+	} );
+
+	it.each( [
+		[ 'with one word', { words: [ 'websites' ] }, false ],
+		[ 'with reduced motion', {}, true ],
+	] )( 'should not type, nor show a cursor, %s', ( _, options, reducedMotion ) => {
+		// Arrange.
+		isReducedMotion = reducedMotion;
+
+		const headline = buildHeadline( { ...options, isTyped: true } );
+
+		// Act.
+		mount( headline );
+
+		// Assert.
+		expect( headline.querySelector( CURSOR_SELECTOR ) ).toBeNull();
+		expect( headline.querySelector( SPOKEN_SELECTOR ) ).toBeNull();
+		expect( animations ).toHaveLength( 0 );
 	} );
 
 	it( 'should hold the time per word while a mouse hovers it, but not for touch', async () => {
@@ -288,7 +376,7 @@ describe( 'rotating headline handler', () => {
 		becomeVisible();
 
 		// Act.
-		getPart( 'before' ).dispatchEvent( pointer( 'click', 'touch' ) );
+		tap( getPart( 'before' ), 'touch' );
 		await jest.advanceTimersByTimeAsync( TICK_MS * 3 );
 
 		// Assert.
@@ -296,19 +384,37 @@ describe( 'rotating headline handler', () => {
 		expect( headline.classList.contains( PAUSED_CLASS ) ).toBe( true );
 
 		// Act.
-		headline.querySelector( 'a' ).dispatchEvent( pointer( 'click', 'touch' ) );
-		headline.dispatchEvent( pointer( 'click', 'mouse' ) );
+		tap( headline.querySelector( 'a' ), 'touch' );
+		tap( headline, 'mouse' );
+		headline.dispatchEvent( pointer( 'click', 'touch' ) );
 
 		// Assert.
 		expect( headline.classList.contains( PAUSED_CLASS ) ).toBe( true );
 
 		// Act.
-		getPart( 'words' ).dispatchEvent( pointer( 'click', 'touch' ) );
+		tap( getPart( 'words' ), 'touch' );
 		await jest.advanceTimersByTimeAsync( INTERVAL_MS );
 
 		// Assert.
 		expect( getCurrentWord() ).toBe( 'brands' );
 		expect( headline.classList.contains( PAUSED_CLASS ) ).toBe( false );
+	} );
+
+	it( 'should pause on a tap whose click says it was a mouse, as on iOS', async () => {
+		// Arrange.
+		const headline = buildHeadline();
+
+		mount( headline );
+		becomeVisible();
+
+		// Act.
+		getPart( 'before' ).dispatchEvent( pointer( 'pointerdown', 'touch' ) );
+		getPart( 'before' ).dispatchEvent( pointer( 'click', 'mouse' ) );
+		await jest.advanceTimersByTimeAsync( TICK_MS * 3 );
+
+		// Assert.
+		expect( getCurrentWord() ).toBe( 'websites' );
+		expect( headline.classList.contains( PAUSED_CLASS ) ).toBe( true );
 	} );
 
 	it( 'should pause while something in it has focus, and while the tab is hidden', async () => {
@@ -421,46 +527,34 @@ describe( 'rotating headline handler', () => {
 		expect( headline.querySelector( CURSOR_SELECTOR ) ).toBeNull();
 	} );
 
-	it( 'should not rotate in the editor, and show the word being edited', async () => {
+	it( 'should not rotate in the editor, and leave the shown word to it, but still set the change speed', async () => {
 		// Arrange.
 		window.elementorFrontend = { isEditMode: () => true };
 
-		const headline = buildHeadline();
+		const headline = buildHeadline( { start: 2 } );
 
 		// Act.
 		mount( headline );
 		await jest.advanceTimersByTimeAsync( TICK_MS * 2 );
 
 		// Assert.
-		expect( getCurrentWord() ).toBe( 'websites' );
-		expect( intersectionCallbacks ).toHaveLength( 0 );
-
-		// Act.
-		getWord( 'shops' ).parentElement.classList.add( EDITABLE_CLASS );
-		await jest.advanceTimersByTimeAsync( 0 );
-
-		// Assert.
 		expect( getCurrentWord() ).toBe( 'shops' );
-
-		// Act.
-		getWord( 'shops' ).parentElement.classList.remove( EDITABLE_CLASS );
-		getPart( 'words' ).classList.add( EDITABLE_CLASS );
-		await jest.advanceTimersByTimeAsync( 0 );
-
-		// Assert.
-		expect( getCurrentWord() ).toBe( 'websites' );
+		expect( intersectionCallbacks ).toHaveLength( 0 );
+		expect( headline.style.getPropertyValue( SPEED_VARIABLE ) ).toBe( '0.2s' );
 	} );
 
 	it.each( [
 		[ 'a slide', false ],
 		[ 'typing', true ],
-	] )( 'should leave no trace after the cleanup, with %s', async ( _, isTyped ) => {
+	] )( 'should put the words back as the server printed them after the cleanup, with %s', async ( _, isTyped ) => {
 		// Arrange.
-		const headline = buildHeadline( { isTyped } );
-		const html = headline.innerHTML;
+		const headline = buildHeadline( { isTyped, words: [ 'websites', '<a href="#b">brands</a>', 'shops' ] } );
+		const words = getWords().map( ( word ) => word.outerHTML );
 		const cleanup = mount( headline );
 
 		becomeVisible();
+		tap( headline, 'touch' );
+		tap( headline, 'touch' );
 		await jest.advanceTimersByTimeAsync( INTERVAL_MS + ( SPEED_MS / 2 ) );
 
 		// Act.
@@ -469,8 +563,8 @@ describe( 'rotating headline handler', () => {
 		await jest.advanceTimersByTimeAsync( TICK_MS * 2 );
 
 		// Assert.
-		expect( headline.innerHTML ).toBe( html );
-		expect( headline.hasAttribute( 'style' ) ).toBe( false );
+		expect( getWords().map( ( word ) => word.outerHTML ) ).toEqual( words );
+		expect( getPart( 'words' ).classList.contains( PLAYING_CLASS ) ).toBe( false );
 		expect( headline.classList.contains( PAUSED_CLASS ) ).toBe( false );
 	} );
 
@@ -490,16 +584,21 @@ describe( 'rotating headline handler', () => {
 		} );
 	}
 
-	// In the editor every word sits in an `.elementor-element` wrapper, so the words are wrapped here too.
-	function buildHeadline( { before = 'We design', words = [ 'websites', 'brands', 'shops' ], after = 'that people remember', isTyped = false } = {} ) {
+	// In the editor every word sits in an `.elementor-element` wrapper, so the words are wrapped here too. The server
+	// prints `e--current` on the word at `start`.
+	function buildHeadline( { before = 'We design', words = [ 'websites', 'brands', 'shops' ], after = 'that people remember', isTyped = false, start = 0 } = {} ) {
 		const animation = isTyped ? 'type' : 'slide_up';
-		const word = ( text ) => `<span class="${ PART }word ${ PART }word--animation--${ animation }" data-e-part="word">${ text }</span>`;
+		const word = ( text, i ) => {
+			const state = i === start ? ` ${ CURRENT_CLASS }` : '';
+
+			return `<span class="${ PART }word ${ PART }word--animation--${ animation }${ state }" data-e-part="word">${ text }</span>`;
+		};
 
 		document.body.innerHTML = `
 			<div class="${ PART }root" data-e-handler="${ WIDGET_ID }" data-e-part="root">
 				<span class="${ PART }before" data-e-part="before">${ before }</span>
 				<div class="${ PART }words" data-e-part="words">
-					${ words.map( ( text ) => `<div class="elementor-element">${ word( text ) }</div>` ).join( '' ) }
+					${ words.map( ( text, i ) => `<div class="elementor-element">${ word( text, i ) }</div>` ).join( '' ) }
 				</div>
 				<span class="${ PART }after" data-e-part="after">${ after }</span>
 			</div>`;
@@ -517,7 +616,16 @@ describe( 'rotating headline handler', () => {
 	}
 
 	function pointer( type, pointerType ) {
-		return Object.assign( new MouseEvent( type, { bubbles: 'click' === type } ), { pointerType } );
+		return Object.assign( new MouseEvent( type, { bubbles: [ 'click', 'pointerdown' ].includes( type ) } ), { pointerType } );
+	}
+
+	function tap( target, pointerType ) {
+		target.dispatchEvent( pointer( 'pointerdown', pointerType ) );
+		target.dispatchEvent( pointer( 'click', pointerType ) );
+	}
+
+	function transition( finished ) {
+		return { finished, transitionProperty: 'all' };
 	}
 
 	function getPart( part ) {

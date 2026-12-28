@@ -4,6 +4,7 @@ namespace Elementor\Testing\Modules\CompositeWidgets\Widgets;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\AtomicWidgets\Styles\Styles_Renderer;
@@ -80,6 +81,7 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		$this->assertEquals(
 			[
 				'level' => Rotating_Headline::DEFAULT_LEVEL,
+				'start_word' => Rotating_Headline::DEFAULT_START_WORD,
 				'interval' => [
 					'size' => Rotating_Headline::DEFAULT_INTERVAL_SECONDS,
 					'unit' => 's',
@@ -94,6 +96,18 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 			],
 			$this->get_handler_settings( $html )
 		);
+	}
+
+	public function test_render__the_server_marks_the_start_word_as_current() {
+		// Act.
+		$default_html = $this->render( $this->create_instance() );
+		$html = $this->render( $this->with_start_word( 2 ) );
+		$past_the_end_html = $this->render( $this->with_start_word( 99 ) );
+
+		// Assert.
+		$this->assertSame( [ 'Word 1' ], $this->get_current_words( $default_html ) );
+		$this->assertSame( [ 'Word 2' ], $this->get_current_words( $html ) );
+		$this->assertSame( [ 'Word 3' ], $this->get_current_words( $past_the_end_html ) );
 	}
 
 	public function test_create__a_new_copy_has_no_interaction() {
@@ -208,7 +222,8 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'grid-row:1;', $css );
 		$this->assertStringContainsString( 'opacity:0%;', $css );
 		$this->assertStringContainsString( 'position:absolute;', $css );
-		$this->assertStringContainsString( '.word.' . Style_States::CURRENT . '{position:relative;opacity:100%;}', $css );
+		$this->assertStringContainsString( 'pointer-events:none;', $css );
+		$this->assertStringContainsString( '.word.' . Style_States::CURRENT . '{position:relative;opacity:100%;pointer-events:auto;}', $css );
 		$this->assertStringContainsString( '.word.' . Style_States::LEAVING . '{position:relative;}', $css );
 	}
 
@@ -275,6 +290,24 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 
 	private function create_instance(): array {
 		return ( new Widget_Instance_Factory() )->create( $this->get_registered_definition() );
+	}
+
+	private function with_start_word( int $position ): array {
+		$instance = $this->create_instance();
+		$instance['widget'][ Widget_Markers::CONFIG_KEY ] = [
+			'start_word' => Number_Prop_Type::generate( $position ),
+		];
+
+		return $instance;
+	}
+
+	/**
+	 * @return string[] The text of each word printed with the current state.
+	 */
+	private function get_current_words( string $html ): array {
+		preg_match_all( '/<span[^>]*class="[^"]*\b' . preg_quote( Style_States::CURRENT, '/' ) . '\b[^"]*"[^>]*>([^<]*)<\/span>/', $html, $matches );
+
+		return $matches[1];
 	}
 
 	private function get_handler_settings( string $html ): array {
