@@ -389,7 +389,7 @@ class Module extends BaseModule {
 		$element->start_controls_section(
 			'section_ai_hover_animation',
 			[
-				'label' => esc_html__( 'Animate With AI', 'elementor' ),
+				'label' => esc_html__( 'Hover Animation', 'elementor' ),
 				'tab' => Controls_Manager::TAB_ADVANCED,
 			]
 		);
@@ -397,7 +397,7 @@ class Module extends BaseModule {
 		$element->add_control(
 			'ai_hover_animation',
 			[
-				'label' => esc_html__( 'Animate With AI', 'elementor' ),
+				'label' => esc_html__( 'Effect', 'elementor' ),
 				'type' => Controls_Manager::RAW_HTML,
 				'raw' => '
 <style>
