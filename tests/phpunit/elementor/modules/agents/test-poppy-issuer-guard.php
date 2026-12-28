@@ -546,22 +546,74 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		$this->assertNotEmpty( $this->requested_urls );
 	}
 
-	public function test_flush_cache__clears_the_transient_so_the_next_evaluate_probes_again() {
+	public function test_flush_cache__soft_expires_state_so_the_next_evaluate_probes_again() {
 		// Arrange
 		$this->stub_valid_issuer_chain();
 		$guard = $this->create_guard();
 		$guard->evaluate( self::DOMAIN );
-		$this->assertNotFalse( get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY ) );
+		$before = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		$this->assertIsArray( $before );
+		$this->assertGreaterThan( 0, $before['expires_at'] );
 
 		// Act
 		$guard->flush_cache();
 
 		// Assert
-		$this->assertFalse( get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY ) );
+		$after = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		$this->assertIsArray( $after );
+		$this->assertSame( $before['result'], $after['result'] );
+		$this->assertSame( $before['domain'], $after['domain'] );
+		$this->assertSame( 0, $after['expires_at'] );
 
 		$this->requested_urls = [];
 		$guard->evaluate( self::DOMAIN );
 		$this->assertNotEmpty( $this->requested_urls );
+	}
+
+	public function test_flush_cache__preserves_conflict_when_the_next_probe_is_a_transport_error() {
+		// Arrange
+		$this->http_map[ self::PRM_URL ] = $this->http_response( 200, wp_json_encode( [
+			'resource'              => self::RESOURCE . '/wp-json/mcp',
+			'authorization_servers' => [ self::RESOURCE ],
+		] ) );
+		$guard = $this->create_guard();
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $guard->evaluate( self::DOMAIN ) );
+
+		set_transient(
+			Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY,
+			[ 'domain' => self::DOMAIN ],
+			Poppy_Issuer_Guard::LOCK_TTL
+		);
+
+		// Act
+		$guard->flush_cache();
+
+		// Assert — soft-expire leaves the lock alone
+		$this->assertNotFalse( get_transient( Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY ) );
+
+		delete_transient( Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY );
+		$this->http_map[ self::PRM_URL ] = new \WP_Error( 'http_request_failed', 'Connection refused' );
+		$this->requested_urls = [];
+
+		$result = $guard->evaluate( self::DOMAIN );
+
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $result );
+		$this->assertNotEmpty( $this->requested_urls );
+		$this->assertContains( self::PRM_URL, $this->requested_urls );
+	}
+
+	public function test_flush_cache__does_nothing_when_no_valid_cached_state_exists() {
+		// Arrange
+		set_transient( Poppy_Issuer_Guard::TRANSIENT_KEY, [ 'result' => Poppy_Issuer_Guard::RESULT_NONE ], MINUTE_IN_SECONDS );
+		$guard = $this->create_guard();
+
+		// Act
+		$guard->flush_cache();
+
+		// Assert — incomplete state is left untouched
+		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		$this->assertIsArray( $cached );
+		$this->assertArrayNotHasKey( 'expires_at', $cached );
 	}
 
 	public function test_evaluate__nested_reentrancy_returns_conflict_without_extra_http() {

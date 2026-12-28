@@ -191,11 +191,10 @@ class Test_Poppy_Status extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Status::STATE_UNKNOWN, $status['state'] );
 	}
 
-	public function test_resolve__oauth_conflict_message_mentions_sign_in_settings() {
+	public function test_resolve__oauth_conflict_message_covers_mismatched_oauth_metadata() {
 		// Arrange
 		$issuer_guard = new Poppy_Issuer_Guard( static function () {
 			return [
-				'headers'  => [],
 				'body'     => wp_json_encode( [
 					'resource'              => 'https://example.org/wp-json/mcp',
 					'authorization_servers' => [ 'https://example.org' ],
@@ -220,8 +219,25 @@ class Test_Poppy_Status extends Elementor_Test_Base {
 		// Assert
 		$this->assertSame( Poppy_Status::STATE_ERROR, $status['state'] );
 		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $status['reason'] );
-		$this->assertStringContainsString( 'sign-in settings', $status['message'] );
+		$this->assertStringContainsString( 'OAuth or sign-in settings', $status['message'] );
 		$this->assertStringContainsString( 'doesn’t answer', $status['message'] );
+		$this->assertStringContainsString( 'doesn’t match this domain', $status['message'] );
+	}
+
+	public function test_resolve__mcp_conflict_message_tells_user_to_turn_off_elementor_mcp() {
+		// Arrange
+		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+		add_filter( 'elementor/agents/oauth_authorization_server/is_applicable', '__return_true' );
+		$this->turn_poppy_on();
+
+		// Act
+		$status = $this->create_status( Poppy_Self_Check::RESULT_OK )->resolve();
+
+		// Assert
+		$this->assertSame( Poppy_Status::STATE_ERROR, $status['state'] );
+		$this->assertSame( Poppy_Json::REASON_MCP_CONFLICT, $status['reason'] );
+		$this->assertStringContainsString( 'Elementor MCP', $status['message'] );
+		$this->assertStringContainsString( 'Turn off Elementor MCP', $status['message'] );
 	}
 
 	public function test_resolve__error_for_oauth_metadata_unexpected_response() {

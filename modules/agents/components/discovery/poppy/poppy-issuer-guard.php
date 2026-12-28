@@ -135,9 +135,26 @@ class Poppy_Issuer_Guard {
 	}
 
 	public function flush_cache(): void {
-		delete_transient( self::TRANSIENT_KEY );
-		delete_transient( self::LOCK_TRANSIENT_KEY );
-		self::$evaluating = [];
+		$cached = get_transient( self::TRANSIENT_KEY );
+
+		if (
+			! is_array( $cached )
+			|| ! isset( $cached['result'], $cached['domain'] )
+			|| ! is_string( $cached['result'] )
+			|| ! is_string( $cached['domain'] )
+		) {
+			return;
+		}
+
+		set_transient(
+			self::TRANSIENT_KEY,
+			[
+				'result'     => $cached['result'],
+				'domain'     => $cached['domain'],
+				'expires_at' => 0,
+			],
+			self::STATE_TTL
+		);
 	}
 
 	/**

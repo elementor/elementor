@@ -35,6 +35,8 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 
 	const REASON_OAUTH_CONFLICT = 'oauth_conflict';
 
+	const REASON_MCP_CONFLICT = 'mcp_conflict';
+
 	const REASON_OAUTH_METADATA_ERROR = 'oauth_metadata_error';
 
 	const DEFAULT_HTTPS_PORT = 443;
@@ -137,7 +139,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		}
 
 		if ( $this->has_published_protected_resource() ) {
-			return self::REASON_OAUTH_CONFLICT;
+			return self::REASON_MCP_CONFLICT;
 		}
 
 		$guard_result = $this->issuer_guard->evaluate( $this->get_domain() );

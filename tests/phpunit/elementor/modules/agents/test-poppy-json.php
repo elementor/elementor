@@ -171,17 +171,17 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertNull( $this->poppy_json->get_blocking_reason() );
 	}
 
-	public function test_get_blocking_reason__oauth_conflict_when_the_protected_resource_is_published() {
+	public function test_get_blocking_reason__mcp_conflict_when_the_protected_resource_is_published() {
 		// Arrange
 		$this->turn_poppy_on();
 		add_filter( self::MCP_CARD_FILTER, '__return_true' );
 		add_filter( self::OAUTH_SERVER_FILTER, '__return_true' );
 
 		// Act & Assert
-		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
+		$this->assertSame( Poppy_Json::REASON_MCP_CONFLICT, $this->poppy_json->get_blocking_reason() );
 	}
 
-	public function test_get_blocking_reason__oauth_conflict_when_elementor_mcp_prm_is_published() {
+	public function test_get_blocking_reason__mcp_conflict_when_elementor_mcp_prm_is_published() {
 		// Arrange
 		$this->turn_poppy_on();
 		add_filter( self::MCP_CARD_FILTER, '__return_true' );
@@ -190,7 +190,7 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
 
 		// Act & Assert
-		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
+		$this->assertSame( Poppy_Json::REASON_MCP_CONFLICT, $this->poppy_json->get_blocking_reason() );
 	}
 
 	public function test_get_blocking_reason__oauth_metadata_error_on_non_json_prm() {
@@ -226,7 +226,7 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		];
 	}
 
-	public function test_get_blocking_reason__oauth_conflict_when_a_third_party_issuer_is_hooked() {
+	public function test_get_blocking_reason__mcp_conflict_when_a_third_party_issuer_is_hooked_onto_elementor_prm() {
 		// Arrange
 		$this->turn_poppy_on();
 		add_filter( self::MCP_CARD_FILTER, '__return_true' );
@@ -237,8 +237,8 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 			}
 		);
 
-		// Act & Assert
-		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
+		// Act & Assert — Elementor publishes PRM, so this is an MCP conflict
+		$this->assertSame( Poppy_Json::REASON_MCP_CONFLICT, $this->poppy_json->get_blocking_reason() );
 	}
 
 	public function test_get_blocking_reason__does_not_conflict_only_because_oauth_server_filter_is_on() {
@@ -272,15 +272,27 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertFalse( get_transient( $this->poppy_json->get_transient_key() ) );
 	}
 
-	public function test_flush_issuer_guard_cache__clears_the_issuer_guard_transient() {
+	public function test_flush_issuer_guard_cache__soft_expires_the_issuer_guard_transient() {
 		// Arrange
-		set_transient( Poppy_Issuer_Guard::TRANSIENT_KEY, [ 'result' => Poppy_Issuer_Guard::RESULT_NONE ], MINUTE_IN_SECONDS );
+		set_transient(
+			Poppy_Issuer_Guard::TRANSIENT_KEY,
+			[
+				'result'     => Poppy_Issuer_Guard::RESULT_NONE,
+				'domain'     => 'example.org',
+				'expires_at' => time() + Poppy_Issuer_Guard::CACHE_TTL,
+			],
+			Poppy_Issuer_Guard::STATE_TTL
+		);
 
 		// Act
 		$this->poppy_json->flush_issuer_guard_cache();
 
 		// Assert
-		$this->assertFalse( get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY ) );
+		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		$this->assertIsArray( $cached );
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_NONE, $cached['result'] );
+		$this->assertSame( 'example.org', $cached['domain'] );
+		$this->assertSame( 0, $cached['expires_at'] );
 	}
 
 	public function test_oauth_relevant_hooks__flush_the_issuer_guard() {
@@ -288,13 +300,23 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$module = new Module();
 		$poppy  = $module->get_component( 'poppy_json' );
 		$this->assertInstanceOf( Poppy_Json::class, $poppy );
-		set_transient( Poppy_Issuer_Guard::TRANSIENT_KEY, [ 'result' => Poppy_Issuer_Guard::RESULT_NONE ], MINUTE_IN_SECONDS );
+		set_transient(
+			Poppy_Issuer_Guard::TRANSIENT_KEY,
+			[
+				'result'     => Poppy_Issuer_Guard::RESULT_NONE,
+				'domain'     => 'example.org',
+				'expires_at' => time() + Poppy_Issuer_Guard::CACHE_TTL,
+			],
+			Poppy_Issuer_Guard::STATE_TTL
+		);
 
 		// Act
 		do_action( 'activated_plugin', 'akismet/akismet.php' );
 
 		// Assert
-		$this->assertFalse( get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY ) );
+		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		$this->assertIsArray( $cached );
+		$this->assertSame( 0, $cached['expires_at'] );
 	}
 
 	public function test_cached_file__is_flushed_when_the_site_name_changes() {
