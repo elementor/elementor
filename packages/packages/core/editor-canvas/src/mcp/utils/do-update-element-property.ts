@@ -69,7 +69,7 @@ export function resolvePropValue( value: unknown, forceKey?: string ): PropValue
 	} );
 }
 
-const resolveLocalStyleMeta = ( breakpoint?: string ) => {
+export const resolveLocalStyleMeta = ( breakpoint?: string ) => {
 	if ( ! breakpoint || breakpoint === LOCAL_STYLE_META.breakpoint ) {
 		return LOCAL_STYLE_META;
 	}

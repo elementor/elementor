@@ -1,7 +1,11 @@
 import { getContainer, getWidgetsCache } from '@elementor/editor-elements';
 
 import { convertCssToAtomic } from '../../../utils/convert-css-to-atomic';
-import { doUpdateElementProperty, UnsupportedPropertyError } from '../../../utils/do-update-element-property';
+import {
+	doUpdateElementProperty,
+	resolveLocalStyleMeta,
+	UnsupportedPropertyError,
+} from '../../../utils/do-update-element-property';
 import { initConfigureElementTool } from '../tool';
 
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -43,6 +47,7 @@ jest.mock( '../../../utils/convert-css-to-atomic', () => ( {
 jest.mock( '../../../utils/do-update-element-property', () => ( {
 	...jest.requireActual( '../../../utils/do-update-element-property' ),
 	doUpdateElementProperty: jest.fn(),
+	resolveLocalStyleMeta: jest.fn(),
 } ) );
 
 const ELEMENT_ID = 'el-1';
@@ -357,9 +362,9 @@ describe( 'configure-element handler breakpoint', () => {
 		);
 	} );
 
-	it( 'rejects an invalid breakpoint reported by the style write', async () => {
+	it( 'rejects an invalid breakpoint before writing any property or style', async () => {
 		// Arrange
-		jest.mocked( doUpdateElementProperty ).mockImplementation( () => {
+		jest.mocked( resolveLocalStyleMeta ).mockImplementationOnce( () => {
 			throw new Error( 'Unknown or disabled breakpoint "watch"' );
 		} );
 		const handler = getHandler();
@@ -369,10 +374,11 @@ describe( 'configure-element handler breakpoint', () => {
 			handler( {
 				elementId: ELEMENT_ID,
 				elementType: ELEMENT_TYPE,
-				propertiesToChange: {},
+				propertiesToChange: { title: 'new' },
 				style: { color: 'red' },
 				breakpoint: 'watch',
 			} )
 		).rejects.toThrow( /Unknown or disabled breakpoint "watch"/ );
+		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
 	} );
 } );

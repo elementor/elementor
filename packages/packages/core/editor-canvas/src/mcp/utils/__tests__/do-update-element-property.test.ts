@@ -394,9 +394,7 @@ describe( 'doUpdateElementProperty', () => {
 
 			// Assert
 			expect( updateElementStyle ).toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
-			expect( undoableLocalStyleWrite ).toHaveBeenCalledWith(
-				expect.not.objectContaining( { meta: expect.objectContaining( { breakpoint: 'tablet' } ) } )
-			);
+			expect( undoableLocalStyleWrite ).toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
 		} );
 
 		it.each( [ 'tablet', 'mobile' ] )( 'updates the local style variant of the %s breakpoint', ( breakpoint ) => {
