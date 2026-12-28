@@ -39,13 +39,15 @@ class Atomic_Menu_Items extends Atomic_Menu_Locked_Element {
 	protected function define_base_styles(): array {
 		$desktop_variant = $this->make_base_style_variant();
 		$widths = Atomic_Menu::get_collapse_widths();
-		$desktop_rules = [];
+		$desktop_rules = [
+			':where(.e-menu[data-e-horizontal-scroll="true"]) > &{flex-wrap:nowrap;overflow-x:auto;}',
+		];
 		$breakpoint_variants = [];
 
 		foreach ( $widths as $key => $max_width ) {
 			$scope = Atomic_Menu::get_collapse_scope( $key );
 			$condition = Atomic_Menu::get_collapse_media_condition( $max_width );
-			$rule = ":where({$scope}) > &{flex-direction:column;flex-wrap:nowrap;}";
+			$rule = ":where({$scope}) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}";
 
 			// Width stays in the desktop styles, which load before the author's, so a width set on desktop still applies when collapsed.
 			$desktop_rules[] = "{$condition}{:where({$scope}) > &{width:max-content;}}";

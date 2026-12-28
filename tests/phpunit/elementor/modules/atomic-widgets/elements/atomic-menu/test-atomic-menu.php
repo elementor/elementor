@@ -1429,7 +1429,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
 		$this->assertStringContainsString(
-			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="desktop"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}',
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="desktop"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}',
 			$desktop_css
 		);
 
@@ -1448,7 +1448,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 			$this->assertArrayHasKey( $key, $variants_by_breakpoint );
 			$variant_css = Utils::decode_string( $variants_by_breakpoint[ $key ]['custom_css']['raw'] ?? '', '' );
 			$this->assertStringContainsString(
-				"@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}",
+				"@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}",
 				$variant_css
 			);
 			$this->assertStringNotContainsString( 'width:max-content', $variant_css );
@@ -1456,7 +1456,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		}
 
 		$this->assertStringContainsString(
-			"@media(max-width:{$tablet}px){.elementor .e-menu-items-base{@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"tablet\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}",
+			"@media(max-width:{$tablet}px){.elementor .e-menu-items-base{@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"tablet\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}",
 			$rendered
 		);
 	}
@@ -1480,11 +1480,11 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
 		$this->assertNull( $variants[0]['meta']['breakpoint'] );
 		$this->assertStringContainsString(
-			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"desktop\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}",
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"desktop\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}",
 			$desktop_css
 		);
 		$this->assertStringContainsString(
-			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}",
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}",
 			$desktop_css
 		);
 
@@ -1495,7 +1495,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		$this->assertArrayHasKey( 'widescreen', $by_breakpoint );
 		$this->assertSame(
-			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}',
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}',
 			$by_breakpoint['widescreen']
 		);
 	}
@@ -1518,13 +1518,55 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		foreach ( $collapsible_keys as $key ) {
 			$scope = Atomic_Menu::get_collapse_scope( $key );
 			$this->assertStringContainsString(
-				":where({$scope}) > &{flex-direction:column;flex-wrap:nowrap;}",
+				":where({$scope}) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}",
 				$rendered,
 				$key
 			);
 		}
 
 		$this->assertStringNotContainsString( 'data-e-collapse="none"', $rendered );
+	}
+
+	public function test_menu_items_base_styles__horizontal_scroll_switches_to_nowrap_overflow_auto_before_collapsed_reset() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$collapsible_keys = array_merge(
+			array_keys( Atomic_Menu::get_collapsible_breakpoints() ),
+			[ Atomic_Menu::COLLAPSE_DESKTOP ]
+		);
+
+		// Act.
+		$base_style = $this->get_config( 'e-menu-items' )['base_styles']['e-menu-items-base'];
+		$rendered = Styles_Renderer::make( Plugin::$instance->breakpoints->get_breakpoints_config() )->render( [ $base_style ] );
+		$desktop_block = preg_split( '/@media\((?:max|min)-width:/', $rendered, 2 )[0];
+
+		// Assert.
+		$horizontal_scroll_rule = ':where(.e-menu[data-e-horizontal-scroll="true"]) > &{flex-wrap:nowrap;overflow-x:auto;}';
+		$this->assertStringStartsWith( '.elementor .e-menu-items-base{', $desktop_block );
+		$this->assertStringContainsString( $horizontal_scroll_rule, $desktop_block );
+
+		$wrap_pos = strpos( $desktop_block, 'flex-wrap:wrap;' );
+		$horizontal_scroll_pos = strpos( $desktop_block, $horizontal_scroll_rule );
+		$first_collapse_pos = strpos( $desktop_block, ':where(.e-menu[data-e-collapse=' );
+		$desktop_collapse_reset = ':where(' . Atomic_Menu::get_collapse_scope( Atomic_Menu::COLLAPSE_DESKTOP ) . ') > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}';
+		$desktop_collapse_reset_pos = strpos( $desktop_block, $desktop_collapse_reset );
+
+		$this->assertIsInt( $wrap_pos );
+		$this->assertIsInt( $horizontal_scroll_pos );
+		$this->assertIsInt( $first_collapse_pos );
+		$this->assertIsInt( $desktop_collapse_reset_pos );
+		$this->assertGreaterThan( $wrap_pos, $horizontal_scroll_pos );
+		$this->assertLessThan( $first_collapse_pos, $horizontal_scroll_pos );
+		$this->assertLessThan( $desktop_collapse_reset_pos, $horizontal_scroll_pos );
+
+		foreach ( $collapsible_keys as $key ) {
+			$scope = Atomic_Menu::get_collapse_scope( $key );
+			$this->assertStringContainsString(
+				":where({$scope}) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}",
+				$rendered,
+				$key
+			);
+		}
 	}
 
 	public function test_get_collapse_css__defaults_items_layout_with_zero_specificity() {
