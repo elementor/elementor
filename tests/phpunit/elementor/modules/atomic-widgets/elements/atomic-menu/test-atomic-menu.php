@@ -10,6 +10,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Item\Atomic
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items\Atomic_Menu_Items;
 use Elementor\Modules\AtomicWidgets\Elements\TemplateRenderer\Template_Renderer;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\AtomicWidgets\Styles\Styles_Renderer;
@@ -722,6 +723,59 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		$this->assertSame( 'menu-name', $items[0]['value']['bind'] );
 		$this->assertSame( 'menu-items', $items[1]['value']['type'] );
+	}
+
+	public function test_horizontal_scroll__prop_defaults_to_false_and_switch_sits_under_menu_items_in_content() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$schema = $this->get_config( 'e-menu' )['atomic_props_schema'];
+		$content_items = $this->get_section( 'content' )['value']['items'];
+
+		// Assert.
+		$this->assertSame( 'horizontal-scroll', Atomic_Menu::HORIZONTAL_SCROLL_PROP );
+		$this->assertArrayHasKey( Atomic_Menu::HORIZONTAL_SCROLL_PROP, $schema );
+		$this->assertInstanceOf( Boolean_Prop_Type::class, $schema[ Atomic_Menu::HORIZONTAL_SCROLL_PROP ] );
+		$this->assertSame(
+			[
+				'$$type' => 'boolean',
+				'value' => false,
+			],
+			$schema[ Atomic_Menu::HORIZONTAL_SCROLL_PROP ]->get_default()
+		);
+
+		$menu_items_index = array_search( 'menu-items', array_map( fn( $item ) => $item['value']['type'] ?? null, $content_items ), true );
+		$this->assertIsInt( $menu_items_index );
+		$this->assertArrayHasKey( $menu_items_index + 1, $content_items );
+
+		$switch_control = $content_items[ $menu_items_index + 1 ];
+		$this->assertSame( 'control', $switch_control['type'] );
+		$this->assertSame( 'switch', $switch_control['value']['type'] );
+		$this->assertSame( Atomic_Menu::HORIZONTAL_SCROLL_PROP, $switch_control['value']['bind'] );
+		$this->assertSame( 'Horizontal Scroll', $switch_control['value']['label'] );
+	}
+
+	public function test_render__horizontal_scroll_attribute_only_emitted_when_enabled() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$default_html = $this->render_menu();
+		$disabled_html = $this->render_menu( [
+			Atomic_Menu::HORIZONTAL_SCROLL_PROP => Boolean_Prop_Type::generate( false ),
+		] );
+		$enabled_html = $this->render_menu( [
+			Atomic_Menu::HORIZONTAL_SCROLL_PROP => Boolean_Prop_Type::generate( true ),
+		] );
+
+		// Assert.
+		$this->assertStringNotContainsString( 'data-e-horizontal-scroll', $default_html );
+		$this->assertStringNotContainsString( 'data-e-horizontal-scroll', $disabled_html );
+
+		$enabled_nav = $this->load_html( $enabled_html )->query( '//nav' )->item( 0 );
+		$this->assertNotNull( $enabled_nav );
+		$this->assertSame( 'true', $enabled_nav->getAttribute( 'data-e-horizontal-scroll' ) );
 	}
 
 	public function test_menu_settings__without_pro_holds_only_the_collapsed_menu_group() {
