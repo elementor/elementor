@@ -1,10 +1,17 @@
-import { cloneElementTree, type V1ElementData, type V1ElementModelProps } from '@elementor/editor-elements';
+import {
+	cloneElementTree,
+	STRUCTURE_LOCKED_KEY,
+	type V1ElementData,
+	type V1ElementModelProps,
+} from '@elementor/editor-elements';
 
 import { withOwnInteractionIds } from './interactions/with-own-interaction-ids';
 import { type CompositeWidgetDefinition, type CompositeWidgetTemplateNode } from './types';
 import { getDefaultPresetValues, PRESETS_VALUES_KEY } from './widget-styles/preset-values';
 
 type DefinitionForInsert = Pick< CompositeWidgetDefinition, 'id' | 'version' | 'template' | 'style' >;
+
+type EditorSettings = NonNullable< V1ElementData[ 'editor_settings' ] >;
 
 export function prepareWidgetTemplateForInsert( definition: DefinitionForInsert ): V1ElementData {
 	const { id, version, template } = definition;
@@ -13,6 +20,7 @@ export function prepareWidgetTemplateForInsert( definition: DefinitionForInsert 
 
 	return {
 		...root,
+		[ STRUCTURE_LOCKED_KEY ]: true,
 		elements: ( root.elements ?? [] ).map( lockPartsRecursive ),
 		widget: {
 			id,
@@ -40,6 +48,13 @@ function lockPartsRecursive( element: V1ElementData ): V1ElementData {
 	return {
 		...element,
 		...( element.part && { isLocked: true } ),
+		...( element.slot && element.editor_settings && { editor_settings: withoutTitle( element.editor_settings ) } ),
 		elements: ( element.elements ?? [] ).map( lockPartsRecursive ),
 	};
+}
+
+function withoutTitle( editorSettings: EditorSettings ): EditorSettings {
+	const { title: _title, ...rest } = editorSettings;
+
+	return rest;
 }

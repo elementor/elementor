@@ -1,10 +1,9 @@
 import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 
-import { getWidgetRootTitle } from '../sync/get-element-titles';
+import { getSlotTitle, getWidgetRootTitle } from '../sync/get-element-titles';
 import { type ElementModel } from './types';
 
 export const NAVIGATOR_TITLE_FILTER = 'navigator/element/title';
-
 export const DRAG_HELPER_TITLE_FILTER = 'editor/element/drag-helper/title';
 
 export function initNavigatorTitle() {
@@ -13,5 +12,5 @@ export function initNavigatorTitle() {
 }
 
 export function resolveNavigatorTitle( title: string, model: ElementModel ): string {
-	return getWidgetRootTitle( model ) || title;
+	return getWidgetRootTitle( model ) || getSlotTitle( model ) || title;
 }

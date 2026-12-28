@@ -103,6 +103,8 @@ class Test_Secondary_Bar extends Elementor_Test_Base {
 		$active_tabs = array_values( array_filter( $bar['tabs'], fn( array $tab ) => $tab['is_active'] ) );
 		$this->assertCount( 1, $active_tabs );
 		$this->assertSame( 'settings', $active_tabs[0]['id'] );
+		$this->assertSame( [ 'settings', 'tools' ], array_column( $bar['tabs'], 'event_id' ) );
+		$this->assertNotContains( '', array_column( $bar['addons'], 'event_id' ) );
 		$this->assertSame( [ 'Early Addon', 'Late Addon' ], array_column( $bar['addons'], 'label' ) );
 	}
 

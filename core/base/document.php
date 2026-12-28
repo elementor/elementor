@@ -9,6 +9,7 @@ use Elementor\Core\Settings\Page\Model as Page_Model;
 use Elementor\Core\Utils\Collection;
 use Elementor\Core\Utils\Exceptions;
 use Elementor\Includes\Elements\Container;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Plugin;
 use Elementor\Controls_Manager;
 use Elementor\Controls_Stack;
@@ -1415,8 +1416,15 @@ abstract class Document extends Controls_Stack {
 		// We need the `wp_slash` in order to avoid the unslashing during the `update_post_meta`
 		$json_value = wp_slash( wp_json_encode( $editor_data ) );
 
-		// Don't use `update_post_meta` that can't handle `revision` post type
-		$is_meta_updated = update_metadata( 'post', $this->post->ID, self::ELEMENTOR_DATA_META_KEY, $json_value );
+		$update_elements_meta = apply_filters(
+			'elementor/document/update_elements_meta',
+			// Don't use `update_post_meta` that can't handle `revision` post type
+			fn() => update_metadata( 'post', $this->post->ID, self::ELEMENTOR_DATA_META_KEY, $json_value ),
+			$this,
+			wp_unslash( $json_value )
+		);
+
+		$is_meta_updated = $update_elements_meta();
 
 		/**
 		 * Before saving data.
@@ -1701,7 +1709,7 @@ abstract class Document extends Controls_Stack {
 		} );
 
 		return [
-			'content' => $content,
+			'content' => Code_Effect_Code_Refs::inline_in_elements( $content ),
 			'settings' => $this->get_data( 'settings' ),
 			'metadata' => $this->get_export_metadata(),
 		];
