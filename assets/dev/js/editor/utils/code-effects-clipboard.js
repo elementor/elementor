@@ -1,9 +1,11 @@
 import { omitPropsByMeta } from './omit-props-by-meta';
 
-const CODE_EFFECT_PATTERN = /\\?"\$\$type\\?":\\?"code(-ref)?\\?"/;
+const CODE_EFFECT_PATTERN = /\\?"\$\$type\\?":\\?"code(-ref)?\\?"/g;
 const CODE_REF_PATTERN = /\\?"\$\$type\\?":\\?"code-ref\\?"/;
 
-export const hasCodeEffects = ( elements ) => CODE_EFFECT_PATTERN.test( JSON.stringify( elements ) );
+export const countCodeEffects = ( elements ) => JSON.stringify( elements )?.match( CODE_EFFECT_PATTERN )?.length ?? 0;
+
+export const hasCodeEffects = ( elements ) => 0 < countCodeEffects( elements );
 
 const hasCodeRefs = ( elements ) => CODE_REF_PATTERN.test( JSON.stringify( elements ) );
 

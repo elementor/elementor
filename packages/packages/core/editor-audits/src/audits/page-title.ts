@@ -24,10 +24,9 @@ export const audit: Audit = {
 						label: __( 'Page has no title.', 'elementor' ),
 						targetHint: 'page-settings',
 						angieFix: true,
-						angiePrompt: __(
-							"Based on this page's contents, generate a title for this page.",
-							'elementor'
-						),
+						angiePrompt: __( 'Write a title for this page based on its content.', 'elementor' ),
+						angieInstructions:
+							'Read the page content first. Suggest a short, descriptive title, and save it as the page title after the user approves.',
 					},
 				],
 			};

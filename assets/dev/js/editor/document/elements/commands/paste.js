@@ -1,4 +1,4 @@
-import { canAuthorCode, confirmPastingCode, hasCodeEffects } from 'elementor-editor-utils/code-effects-clipboard';
+import { canAuthorCode, confirmPastingCode, countCodeEffects, hasCodeEffects } from 'elementor-editor-utils/code-effects-clipboard';
 import { notifyCodeLeftOut } from 'elementor-editor-utils/code-effects-removed-notice';
 import ContainerHelper from 'elementor-editor-utils/container-helper';
 
@@ -60,6 +60,10 @@ export class Paste extends $e.modules.editor.document.CommandHistoryBase {
 				) );
 			} catch ( e ) {
 				return false;
+			}
+
+			if ( withCode && countCodeEffects( storageDataElements ) < countCodeEffects( storageData.elements ) ) {
+				notifyCodeLeftOut();
 			}
 		}
 

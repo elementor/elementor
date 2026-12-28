@@ -1,8 +1,6 @@
-import {
-	getCodeEffectsRemovedMessage,
-	notifyCodeEffectsRemoved,
-	notifyCodeLeftOut,
-} from 'elementor-editor-utils/code-effects-removed-notice';
+import { getCodeEffectsRemovedMessage, notifyCodeLeftOut } from 'elementor-editor-utils/code-effects-removed-notice';
+
+const REMOVED_COUNT = 3;
 
 describe( 'code effects removed notice', () => {
 	beforeEach( () => {
@@ -15,37 +13,23 @@ describe( 'code effects removed notice', () => {
 		delete global.__;
 		delete global.sprintf;
 		delete global.elementor;
+		delete window.ElementorInteractionsConfig;
 	} );
 
-	it( 'includes the number of removed interactions in the message', () => {
+	it.each( [
+		[ false, 'permission' ],
+		[ true, 'recognized' ],
+	] )( 'explains the removal when the user can author code is %s', ( canAuthorCode, reason ) => {
+		// Arrange
+		window.ElementorInteractionsConfig = { canAuthorCode };
+
 		// Act
-		const message = getCodeEffectsRemovedMessage( 3 );
-
-		// Assert
-		expect( message ).toContain( '3 interaction(s)' );
-	} );
-
-	it( 'shows a toast when code effects were removed', () => {
-		// Act
-		notifyCodeEffectsRemoved( 2 );
-
-		// Assert
-		expect( elementor.notifications.showToast ).toHaveBeenCalledWith( { message: getCodeEffectsRemovedMessage( 2 ) } );
-	} );
-
-	it.each( [ [ 0 ], [ undefined ] ] )( 'shows nothing when the count is %s', ( count ) => {
-		// Act
-		notifyCodeEffectsRemoved( count );
-
-		// Assert
-		expect( elementor.notifications.showToast ).not.toHaveBeenCalled();
-	} );
-
-	it( 'shows a toast when pasted code was left out', () => {
-		// Act
+		const message = getCodeEffectsRemovedMessage( REMOVED_COUNT );
 		notifyCodeLeftOut();
 
 		// Assert
-		expect( elementor.notifications.showToast ).toHaveBeenCalledTimes( 1 );
+		expect( message ).toContain( `${ REMOVED_COUNT } interaction(s)` );
+		expect( message ).toContain( reason );
+		expect( elementor.notifications.showToast.mock.calls[ 0 ][ 0 ].message ).toContain( reason );
 	} );
 } );

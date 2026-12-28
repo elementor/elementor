@@ -98,7 +98,7 @@ class Elementor_Test_Manager_Paste_Code_Effects extends Elementor_Test_Base {
 		// Assert
 		$this->assertCount( 1, $this->items( $result ) );
 		$this->assertTrue( Code_Effect_Source_Store::has( Code_Effect_Source_Store::hash_for( self::EFFECT_CODE ) ) );
-		$this->assertFalse( Code_Effect_Code_Refs::has_unstored_code( $result ) );
+		$this->assertStringContainsString( 'code-ref', wp_json_encode( $result ) );
 	}
 
 	public function test_import_from_json__removes_code_when_an_author_declines() {

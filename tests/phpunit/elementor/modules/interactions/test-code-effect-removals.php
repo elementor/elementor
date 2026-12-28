@@ -1,7 +1,10 @@
 <?php
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Interactions;
 
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Modules\Interactions\Code_Effect_Removals;
+use Elementor\Modules\Interactions\Code_Effect_Source_Store;
 use Elementor\Modules\Interactions\Validation;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -76,20 +79,23 @@ class Test_Code_Effect_Removals extends Elementor_Test_Base {
 		$validation->sanitize( $this->document_with_code_effects( 2 ) );
 
 		// Assert
-		$this->assertSame( 2, $validation->get_removed_code_effects_count() );
+		$this->assertSame( 2, $validation->get_stripped_count() );
 	}
 
-	public function test_save_response__reports_removed_code_effects_once() {
+	public function test_validation__counts_unknown_code_removed_from_an_authoring_save() {
 		// Arrange
-		Code_Effect_Removals::record( 2 );
+		$document = $this->document_with_code_effects( 1 );
+		$document['elements'] = Code_Effect_Code_Refs::store_in_elements( $document['elements'] );
+		foreach ( get_posts( [ 'post_type' => Code_Effect_Source_Store::POST_TYPE, 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids' ] ) as $id ) {
+			wp_delete_post( $id, true );
+		}
+		$validation = new Validation();
 
 		// Act
-		$first = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ] );
-		$second = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ] );
+		Code_Effect_Authoring::run( fn () => $validation->sanitize( $document ) );
 
 		// Assert
-		$this->assertSame( 2, $first[ Code_Effect_Removals::RESPONSE_KEY ] );
-		$this->assertArrayNotHasKey( Code_Effect_Removals::RESPONSE_KEY, $second );
+		$this->assertSame( 1, $validation->get_stripped_count() );
 	}
 
 	public function test_validation__counts_nothing_when_nothing_is_removed() {
@@ -102,6 +108,6 @@ class Test_Code_Effect_Removals extends Elementor_Test_Base {
 		$validation->sanitize( $document );
 
 		// Assert
-		$this->assertSame( 0, $validation->get_removed_code_effects_count() );
+		$this->assertSame( 0, $validation->get_stripped_count() );
 	}
 }

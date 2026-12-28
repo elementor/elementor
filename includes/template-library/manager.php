@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Manager {
 
-	const ERROR_CODE_EFFECTS_NOT_ALLOWED = 'Moving this template needs permission to save custom code. Copy it instead, and the code will be left out.';
+	const ERROR_CODE_EFFECTS_NOT_ALLOWED = 'Moving templates with custom code needs permission to save custom code. Copy them instead, and the code will be left out.';
 	const ERROR_TEMPLATE_SOURCE_NOT_FOUND = 'Template source not found.';
 	const ERROR_TEMPLATE_IDS_MISSING = 'Template IDs are missing.';
 	const ERROR_JSON_UPLOAD_NOT_ALLOWED = 'Uploading JSON files is not allowed for this user.';
@@ -356,7 +356,7 @@ class Manager {
 			return $args;
 		}
 
-		if ( $this->would_lose_code_effects( $args['content'] ?? null ) ) {
+		if ( $this->would_lose_code_effects( $source, $args['content'] ?? null ) ) {
 			return new \WP_Error( 'template_error', self::ERROR_CODE_EFFECTS_NOT_ALLOWED );
 		}
 
@@ -1272,10 +1272,11 @@ class Manager {
 		}
 
 		$bulk_args = $from_source->format_args_for_bulk_action( $args );
-		$bulk_args = array_values( array_filter( $bulk_args, fn ( $item_args ) => ! $this->would_lose_code_effects( $item_args['content'] ?? null ) ) );
 
-		if ( empty( $bulk_args ) ) {
-			return new \WP_Error( 'template_error', self::ERROR_CODE_EFFECTS_NOT_ALLOWED );
+		foreach ( $bulk_args as $item_args ) {
+			if ( $this->would_lose_code_effects( $source, $item_args['content'] ?? null ) ) {
+				return new \WP_Error( 'template_error', self::ERROR_CODE_EFFECTS_NOT_ALLOWED );
+			}
 		}
 
 		if ( $source->supports_quota() && ! $this->is_action_to_same_source( $args ) ) {
@@ -1303,8 +1304,9 @@ class Manager {
 		return $bulk_save;
 	}
 
-	private function would_lose_code_effects( $content ): bool {
-		return ! Code_Effect_Authoring::can_author() && Code_Effect_Code_Refs::has_unstored_code( $content );
+	private function would_lose_code_effects( Source_Base $destination, $content ): bool {
+		// The cloud library receives the code itself, while a local save by a non-author strips it.
+		return 'cloud' !== $destination->get_id() && ! Code_Effect_Authoring::can_author() && Code_Effect_Code_Refs::has_code( $content );
 	}
 
 	private function get_saved_source_template_ids( array $bulk_args, $bulk_save ): array {

@@ -25,18 +25,21 @@ class Validation {
 
 	private array $stored_code_effect_items;
 
-	private int $removed_code_effects = 0;
+	private int $stripped_count = 0;
 
 	public function __construct( array $stored_code_effect_items = [] ) {
 		$this->stored_code_effect_items = $stored_code_effect_items;
 	}
 
-	public function sanitize( $document ) {
-		return $this->sanitize_document_data( $document );
+	/**
+	 * Sent to the `editor-interactions` package as `code_effects_stripped` after a save (ED-26707).
+	 */
+	public function get_stripped_count(): int {
+		return $this->stripped_count;
 	}
 
-	public function get_removed_code_effects_count(): int {
-		return $this->removed_code_effects;
+	public function sanitize( $document ) {
+		return $this->sanitize_document_data( $document );
 	}
 
 	public function validate() {
@@ -102,10 +105,6 @@ class Validation {
 
 		foreach ( $list_of_interactions as $interaction ) {
 			$interaction = $this->with_stored_code_effect( $interaction );
-
-			if ( null === $interaction ) {
-				++$this->removed_code_effects;
-			}
 
 			if ( null !== $interaction && $this->is_valid_interaction_item( $interaction ) ) {
 				$sanitized['items'][] = $interaction;
@@ -174,14 +173,26 @@ class Validation {
 		}
 
 		if ( Code_Effect_Authoring::is_active() ) {
-			return Code_Effect_Code_Refs::has_unknown_ref( $item ) ? null : $item;
+			if ( ! Code_Effect_Code_Refs::has_unknown_ref( $item ) ) {
+				return $item;
+			}
+
+			++$this->stripped_count;
+
+			return null;
 		}
 
 		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
 		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
 		if ( null === $stored_item ) {
-			return $this->can_reuse_stored_code( $item ) ? $item : null;
+			if ( $this->can_reuse_stored_code( $item ) ) {
+				return $item;
+			}
+
+			++$this->stripped_count;
+
+			return null;
 		}
 
 		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $this->get_code_effect( $stored_item ), $incoming_code_effect );

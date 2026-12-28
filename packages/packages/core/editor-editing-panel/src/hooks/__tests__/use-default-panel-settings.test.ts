@@ -1,13 +1,13 @@
 import { renderHook } from '@testing-library/react';
 
 import { useElement } from '../../contexts/element-context';
-import { useDefaultPanelSettings } from '../use-default-panel-settings';
+import { registerElementPanelDefaults, useDefaultPanelSettings } from '../use-default-panel-settings';
 
 jest.mock( '../../contexts/element-context' );
 
-const getDefaultsFor = ( type: string ) => {
+const getDefaultsFor = ( type: string, id = 'mock-id' ) => {
 	jest.mocked( useElement ).mockReturnValue( {
-		element: { type, id: 'mock-id' },
+		element: { type, id },
 	} as ReturnType< typeof useElement > );
 
 	const { result } = renderHook( () => useDefaultPanelSettings() );
@@ -38,5 +38,34 @@ describe( 'useDefaultPanelSettings', () => {
 
 		// Assert.
 		expect( defaults.defaultSectionsExpanded.settings ).toEqual( [ 'content', 'settings' ] );
+	} );
+
+	describe( 'defaults by condition', () => {
+		const conditionalDefaults = {
+			defaultSectionsExpanded: { settings: [ 'content' ], style: [] },
+			defaultTab: 'settings',
+		};
+
+		it( 'uses the matching condition defaults over the element type defaults', () => {
+			// Arrange.
+			registerElementPanelDefaults( ( element ) => element.id === 'widget-root', conditionalDefaults );
+
+			// Act.
+			const defaults = getDefaultsFor( 'e-flexbox', 'widget-root' );
+
+			// Assert.
+			expect( defaults ).toBe( conditionalDefaults );
+		} );
+
+		it( 'falls back to the element type defaults when no condition matches', () => {
+			// Arrange.
+			registerElementPanelDefaults( () => false, conditionalDefaults );
+
+			// Act.
+			const defaults = getDefaultsFor( 'e-flexbox', 'plain-flexbox' );
+
+			// Assert.
+			expect( defaults.defaultTab ).toBe( 'style' );
+		} );
 	} );
 } );
