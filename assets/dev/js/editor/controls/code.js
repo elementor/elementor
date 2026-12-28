@@ -66,10 +66,14 @@ ControlCodeEditorItemView = ControlBaseDataView.extend( {
 			langTools.addCompleter( selectorCompleter );
 		}
 
-		self.editor.setValue( self.getControlValue(), -1 ); // -1 =  move cursor to the start
+		self.applySavedValue();
 
 		if ( this.isEditable() ) {
 			self.editor.on( 'change', function() {
+				if ( self.isApplyingSavedValue ) {
+					return;
+				}
+
 				self.setValue( self.editor.getValue() );
 			} );
 		}
@@ -93,6 +97,27 @@ ControlCodeEditorItemView = ControlBaseDataView.extend( {
 					session.setAnnotations( annotations );
 				}
 			} );
+		}
+	},
+
+	applySavedValue() {
+		if ( ! this.editor ) {
+			return;
+		}
+
+		const controlValue = this.getControlValue();
+
+		if ( controlValue === this.editor.getValue() ) {
+			return;
+		}
+
+		// Ace emits separate `change` events for removing the old text and inserting the new one, which would save an empty value.
+		this.isApplyingSavedValue = true;
+
+		try {
+			this.editor.setValue( controlValue, -1 ); // -1 =  move cursor to the start
+		} finally {
+			this.isApplyingSavedValue = false;
 		}
 	},
 
