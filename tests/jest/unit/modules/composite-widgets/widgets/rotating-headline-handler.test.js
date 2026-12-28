@@ -400,6 +400,33 @@ describe( 'rotating headline handler', () => {
 		expect( headline.classList.contains( PAUSED_CLASS ) ).toBe( false );
 	} );
 
+	it( 'should pause on a tap inside a focusable wrapper, or when it has a tabindex itself', async () => {
+		// Arrange.
+		const headline = buildHeadline( { after: 'that people <a href="#work">remember</a>' } );
+		const wrapper = document.createElement( 'main' );
+
+		wrapper.tabIndex = -1;
+		headline.tabIndex = 0;
+		headline.replaceWith( wrapper );
+		wrapper.append( headline );
+		mount( headline );
+		becomeVisible();
+
+		// Act.
+		tap( getPart( 'before' ), 'touch' );
+		await jest.advanceTimersByTimeAsync( TICK_MS * 3 );
+
+		// Assert.
+		expect( getCurrentWord() ).toBe( 'websites' );
+		expect( headline.classList.contains( PAUSED_CLASS ) ).toBe( true );
+
+		// Act.
+		tap( headline.querySelector( 'a' ), 'touch' );
+
+		// Assert.
+		expect( headline.classList.contains( PAUSED_CLASS ) ).toBe( true );
+	} );
+
 	it( 'should pause on a tap whose click says it was a mouse, as on iOS', async () => {
 		// Arrange.
 		const headline = buildHeadline();

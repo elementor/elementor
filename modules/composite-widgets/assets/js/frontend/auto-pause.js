@@ -61,7 +61,12 @@ export const bindAutoPause = ( element, clock, { signal, hover = true } ) => {
 
 		pressedWith = null;
 
-		if ( ! PAUSING_POINTERS.includes( pointerType ) || target.closest( INTERACTIVE_SELECTOR ) ) {
+		// `closest()` also reaches outside the element, and a focusable wrapper such as `<main tabindex="-1">` isn't a
+		// control that was tapped. Nor is the element itself, if it has a `tabindex`.
+		const control = target.closest( INTERACTIVE_SELECTOR );
+		const isOwnControl = !! control && control !== element && element.contains( control );
+
+		if ( ! PAUSING_POINTERS.includes( pointerType ) || isOwnControl ) {
 			return;
 		}
 
