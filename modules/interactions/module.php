@@ -50,6 +50,8 @@ class Module extends BaseModule {
 
 	private $frontend_handler;
 
+	private array $stripped_code_effects_by_document = [];
+
 	private function get_frontend_handler() {
 		if ( ! $this->frontend_handler ) {
 			$this->frontend_handler = new Interactions_Frontend_Handler( fn () => $this->get_config() );
@@ -108,6 +110,7 @@ class Module extends BaseModule {
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
 		add_action( 'elementor/document/before_save', [ $this, 'mark_validated_elements_save' ], 10, 2 );
 		add_filter( 'elementor/document/update_elements_meta', [ $this, 'wrap_validated_elements_update' ], 10, 3 );
+		add_filter( 'elementor/documents/ajax_save/return_data', [ $this, 'append_stripped_code_effects_to_save_response' ], 10, 2 );
 		add_action( 'elementor/document/after_save', [ $this, 'handle_interactions_cache' ], 10, 2 );
 
 		// Collect interactions from documents before they render (header, footer, post content)
@@ -132,6 +135,8 @@ class Module extends BaseModule {
 
 		$validation->validate();
 
+		$this->record_stripped_code_effects( $document, Code_Effect_Authoring::can_author() ? 0 : $validation->get_stripped_count() );
+
 		$parser = new Parser( $document->get_main_id() );
 		$data_with_ids = $parser->assign_interaction_ids( $document_after_sanitization );
 
@@ -153,6 +158,30 @@ class Module extends BaseModule {
 
 	public function wrap_validated_elements_update( callable $update, Document $document, string $elements_json ): callable {
 		return fn() => Validated_Save::run_if_marked( $document->get_id(), $elements_json, $update );
+	}
+
+	public function append_stripped_code_effects_to_save_response( array $return_data, Document $document ): array {
+		$document_id = $document->get_id();
+		$stripped_count = $this->stripped_code_effects_by_document[ $document_id ] ?? 0;
+		unset( $this->stripped_code_effects_by_document[ $document_id ] );
+
+		if ( $stripped_count > 0 ) {
+			$return_data['code_effects_stripped'] = $stripped_count;
+		}
+
+		return $return_data;
+	}
+
+	private function record_stripped_code_effects( Document $document, int $stripped_count ): void {
+		$document_id = $document->get_id();
+
+		if ( $stripped_count > 0 ) {
+			$this->stripped_code_effects_by_document[ $document_id ] = $stripped_count;
+
+			return;
+		}
+
+		unset( $this->stripped_code_effects_by_document[ $document_id ] );
 	}
 
 	/**
