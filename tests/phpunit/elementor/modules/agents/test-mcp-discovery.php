@@ -245,7 +245,7 @@ class Test_Mcp_Discovery extends Elementor_Test_Base {
 	}
 
 	private function activate_mcp(): void {
-		if ( ! Mcp_Module::is_active() ) {
+		if ( ! Mcp_Module::is_mcp_server_active() ) {
 			$this->markTestSkipped( 'MCP adapter or Abilities API is not available.' );
 		}
 

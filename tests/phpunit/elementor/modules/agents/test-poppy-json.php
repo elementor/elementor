@@ -56,6 +56,7 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 	public function tearDown(): void {
 		remove_all_filters( self::MCP_CARD_FILTER );
 		remove_all_filters( self::OAUTH_SERVER_FILTER );
+		remove_all_filters( 'elementor/agents/oauth/authorization_servers' );
 		remove_all_filters( 'get_site_icon_url' );
 		remove_all_filters( 'pre_option_active_plugins' );
 		remove_all_filters( 'elementor/agents/poppy/is_applicable' );
@@ -163,12 +164,79 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
 	}
 
+	public function test_get_blocking_reason__no_oauth_conflict_when_authorization_servers_empty() {
+		// Arrange
+		add_filter( self::MCP_CARD_FILTER, '__return_true' );
+
+		// Act & Assert
+		$this->assertNull( $this->poppy_json->get_blocking_reason() );
+	}
+
+	public function test_get_blocking_reason__oauth_conflict_when_the_protected_resource_is_published() {
+		// Arrange
+		$this->turn_poppy_on();
+		add_filter( self::MCP_CARD_FILTER, '__return_true' );
+		add_filter( self::OAUTH_SERVER_FILTER, '__return_true' );
+
+		// Act & Assert
+		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
+	}
+
 	public function test_get_blocking_reason__oauth_conflict_when_elementor_mcp_prm_is_published() {
 		// Arrange
 		$this->turn_poppy_on();
 		add_filter( self::MCP_CARD_FILTER, '__return_true' );
+		add_filter( self::OAUTH_SERVER_FILTER, '__return_true' );
 		$this->http_map[ self::HTTPS_HOME . '/.well-known/oauth-protected-resource' ] = new \WP_Error( 'http_request_failed', 'loopback blocked' );
 		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+
+		// Act & Assert
+		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
+	}
+
+	public function test_get_blocking_reason__oauth_metadata_error_on_non_json_prm() {
+		// Arrange
+		$this->turn_poppy_on();
+		$this->http_map[ self::HTTPS_HOME . '/.well-known/oauth-protected-resource' ] = $this->http_response( 200, '<html>blocked</html>', 'text/html' );
+		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+
+		// Act & Assert
+		$this->assertSame( Poppy_Json::REASON_OAUTH_METADATA_ERROR, $this->poppy_json->get_blocking_reason() );
+	}
+
+	/**
+	 * @dataProvider oauth_metadata_error_status_provider
+	 */
+	public function test_get_blocking_reason__oauth_metadata_error_on_blocking_statuses( int $status ) {
+		// Arrange
+		$this->turn_poppy_on();
+		$this->http_map[ self::HTTPS_HOME . '/.well-known/oauth-protected-resource' ] = $this->http_response( $status, '' );
+		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+
+		// Act & Assert
+		$this->assertSame( Poppy_Json::REASON_OAUTH_METADATA_ERROR, $this->poppy_json->get_blocking_reason() );
+	}
+
+	public function oauth_metadata_error_status_provider(): array {
+		return [
+			'forbidden' => [ 403 ],
+			'gone'      => [ 410 ],
+			'unauthorized' => [ 401 ],
+			'redirect'  => [ 302 ],
+			'server'    => [ 503 ],
+		];
+	}
+
+	public function test_get_blocking_reason__oauth_conflict_when_a_third_party_issuer_is_hooked() {
+		// Arrange
+		$this->turn_poppy_on();
+		add_filter( self::MCP_CARD_FILTER, '__return_true' );
+		add_filter(
+			'elementor/agents/oauth/authorization_servers',
+			static function () {
+				return [ 'https://idp.example/' ];
+			}
+		);
 
 		// Act & Assert
 		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
@@ -192,7 +260,7 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertSame( 300, $method->invoke( $this->poppy_json ) );
 	}
 
-	public function test_flush_cache__also_clears_the_issuer_guard_transient() {
+	public function test_flush_cache__does_not_clear_the_issuer_guard_transient() {
 		// Arrange
 		set_transient( Poppy_Issuer_Guard::TRANSIENT_KEY, [ 'result' => Poppy_Issuer_Guard::RESULT_NONE ], MINUTE_IN_SECONDS );
 		set_transient( $this->poppy_json->get_transient_key(), [ 'body' => 'cached' ], MINUTE_IN_SECONDS );
@@ -201,8 +269,33 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->poppy_json->flush_cache();
 
 		// Assert
-		$this->assertFalse( get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY ) );
+		$this->assertNotFalse( get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY ) );
 		$this->assertFalse( get_transient( $this->poppy_json->get_transient_key() ) );
+	}
+
+	public function test_flush_issuer_guard_cache__clears_the_issuer_guard_transient() {
+		// Arrange
+		set_transient( Poppy_Issuer_Guard::TRANSIENT_KEY, [ 'result' => Poppy_Issuer_Guard::RESULT_NONE ], MINUTE_IN_SECONDS );
+
+		// Act
+		$this->poppy_json->flush_issuer_guard_cache();
+
+		// Assert
+		$this->assertFalse( get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY ) );
+	}
+
+	public function test_oauth_relevant_hooks__flush_the_issuer_guard() {
+		// Arrange
+		$module = new Module();
+		$poppy  = $module->get_component( 'poppy_json' );
+		$this->assertInstanceOf( Poppy_Json::class, $poppy );
+		set_transient( Poppy_Issuer_Guard::TRANSIENT_KEY, [ 'result' => Poppy_Issuer_Guard::RESULT_NONE ], MINUTE_IN_SECONDS );
+
+		// Act
+		do_action( 'activated_plugin', 'akismet/akismet.php' );
+
+		// Assert
+		$this->assertFalse( get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY ) );
 	}
 
 	public function test_cached_file__is_flushed_when_the_site_name_changes() {
@@ -735,9 +828,11 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		}
 	}
 
-	private function http_response( int $status, string $body ): array {
+	private function http_response( int $status, string $body, string $content_type = 'application/json' ): array {
 		return [
-			'headers'  => [],
+			'headers'  => [
+				'content-type' => $content_type,
+			],
 			'body'     => $body,
 			'response' => [
 				'code'    => $status,

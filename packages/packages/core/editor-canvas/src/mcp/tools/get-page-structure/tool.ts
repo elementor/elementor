@@ -6,6 +6,7 @@ import { z } from '@elementor/schema';
 
 import { getMcpErrorMessage } from '../../utils/get-mcp-error-message';
 import { serializeDocumentElements } from '../../utils/serialize-document-elements';
+import { unwrapMcpProxyResponse } from '../../utils/unwrap-mcp-proxy-response';
 
 const MCP_PROXY_URL = 'elementor/v1/mcp-proxy';
 
@@ -70,8 +71,10 @@ export const initGetPageStructureTool = ( reg: MCPRegistryEntry ) => {
 					},
 				} );
 
+				const payload = unwrapMcpProxyResponse( data, 'get-page-structure' );
+
 				return {
-					elements: data.data.elements,
+					elements: payload.elements,
 				};
 			} catch ( error ) {
 				throw new Error( getMcpErrorMessage( error, 'get-page-structure' ) );

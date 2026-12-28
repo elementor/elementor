@@ -80,8 +80,8 @@ class Test_Shared_Registry_Bridge extends TestCase {
 	}
 
 	public function test_shared_registry_slugs_are_collected_when_the_mcp_server_boots(): void {
-		if ( ! Module::is_active() ) {
-			$this->markTestSkipped( 'The MCP module is not active in this environment.' );
+		if ( ! Module::is_mcp_server_active() ) {
+			$this->markTestSkipped( 'The MCP server is not active in this environment.' );
 		}
 
 		$module = Plugin::$instance->modules_manager->get_modules( 'mcp' );
@@ -93,6 +93,78 @@ class Test_Shared_Registry_Bridge extends TestCase {
 
 		// It must run before Server_Bootstrap creates the server at the default priority (10).
 		$this->assertSame( 5, has_action( 'mcp_adapter_init', [ $module, 'register_shared_registry_slugs' ] ) );
+	}
+
+	public function test_proxy_and_ability_hooks_register_when_mcp_server_is_inactive(): void {
+		// Arrange
+		global $wp_filter, $wp_rest_server;
+
+		$hooks_to_isolate = [
+			'rest_api_init',
+			'parse_request',
+			'elementor/mcp/pre_execute_guard',
+			'elementor/mcp/ability/is_available',
+			'mcp_adapter_init',
+			'wp_abilities_api_init',
+		];
+
+		$saved_filters = [];
+		foreach ( $hooks_to_isolate as $hook ) {
+			$saved_filters[ $hook ] = $wp_filter[ $hook ] ?? null;
+			unset( $wp_filter[ $hook ] );
+		}
+
+		$previous_rest_server = $wp_rest_server;
+		$wp_rest_server = new \WP_REST_Server();
+
+		add_filter( 'elementor/mcp/is_server_active', '__return_false' );
+
+		try {
+			// Act
+			$module = new Module();
+			do_action( 'rest_api_init' );
+			$routes = $wp_rest_server->get_routes();
+
+			// Assert
+			$this->assertFalse( Module::is_mcp_server_active() );
+			$this->assertArrayHasKey( '/elementor/v1/mcp-proxy', $routes );
+			$this->assertTrue( $this->has_hook_for_class( 'parse_request', \Elementor\Modules\Mcp\Preview\Public_Preview_Handler::class ) );
+			$this->assertTrue( $this->has_hook_for_class( 'elementor/mcp/pre_execute_guard', \Elementor\Modules\Mcp\Utils\Editor_Sync_State::class ) );
+			$this->assertTrue( $this->has_hook_for_class( 'elementor/mcp/ability/is_available', \Elementor\Modules\Mcp\Abilities\Ability_Hooks::class ) );
+			$this->assertFalse( has_action( 'mcp_adapter_init', [ $module, 'register_shared_registry_slugs' ] ) );
+			$this->assertFalse( has_action( 'wp_abilities_api_init', [ $module, 'register_abilities' ] ) );
+		} finally {
+			remove_filter( 'elementor/mcp/is_server_active', '__return_false' );
+			$wp_rest_server = $previous_rest_server;
+
+			foreach ( $saved_filters as $hook => $filter ) {
+				if ( null === $filter ) {
+					unset( $wp_filter[ $hook ] );
+				} else {
+					$wp_filter[ $hook ] = $filter;
+				}
+			}
+		}
+	}
+
+	private function has_hook_for_class( string $hook_name, string $class_name ): bool {
+		global $wp_filter;
+
+		if ( empty( $wp_filter[ $hook_name ] ) ) {
+			return false;
+		}
+
+		foreach ( $wp_filter[ $hook_name ]->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				$fn = $callback['function'] ?? null;
+
+				if ( is_array( $fn ) && isset( $fn[0] ) && $fn[0] instanceof $class_name ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	public function test_editor_one_mcp_menu_registers_after_submissions(): void {

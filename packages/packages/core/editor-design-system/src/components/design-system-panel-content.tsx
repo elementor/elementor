@@ -1,11 +1,23 @@
 import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DefaultStylesTabEmbedded, trackDefaultStyles } from '@elementor/editor-default-styles';
-import { ClassManagerPanelEmbedded, trackGlobalClasses } from '@elementor/editor-global-classes';
+import {
+	DefaultStylesHeaderSlot,
+	DefaultStylesTabEmbedded,
+	trackDefaultStyles,
+} from '@elementor/editor-default-styles';
+import {
+	ClassManagerHeaderSlot,
+	ClassManagerPanelEmbedded,
+	trackGlobalClasses,
+} from '@elementor/editor-global-classes';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { ThemeProvider } from '@elementor/editor-ui';
-import { trackVariablesManagerEvent, VariablesManagerPanelEmbedded } from '@elementor/editor-variables';
+import {
+	trackVariablesManagerEvent,
+	VariablesManagerHeaderSlot,
+	VariablesManagerPanelEmbedded,
+} from '@elementor/editor-variables';
 import { Box, CloseButton, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -18,6 +30,7 @@ import {
 	persistDesignSystemTab,
 } from '../initial-tab';
 import { registerLeaveRequester } from '../leave-requester';
+import { getDesignSystemOpenedFrom } from '../opened-from';
 import { getSectionCloseAttempt, type SectionCloseAttempts } from '../section-close-attempt';
 import { DesignSystemHeaderMenu } from './design-system-header-menu';
 import { DesignSystemHome } from './design-system-home';
@@ -36,16 +49,29 @@ const INITIAL_SECTION_MOUNT_KEYS: Record< DesignSystemTab, number > = {
 	classes: 0,
 };
 
+const SECTION_HEADER_SLOTS: Record< DesignSystemTab, React.ComponentType > = {
+	defaults: DefaultStylesHeaderSlot,
+	variables: VariablesManagerHeaderSlot,
+	classes: ClassManagerHeaderSlot,
+};
+
 const trackDesignSystemSectionOpened = ( tab: DesignSystemTab ) => {
+	const origin = { hub: 'design_system', openedFrom: getDesignSystemOpenedFrom() };
+
 	switch ( tab ) {
 		case 'defaults':
-			trackDefaultStyles( { event: 'panelOpened' } );
+			trackDefaultStyles( { event: 'panelOpened', hub: origin.hub, opened_from: origin.openedFrom } );
 			break;
 		case 'classes':
-			trackGlobalClasses( { event: 'classManagerOpened', source: 'system-panel' } );
+			trackGlobalClasses( {
+				event: 'classManagerOpened',
+				source: 'system-panel',
+				hub: origin.hub,
+				opened_from: origin.openedFrom,
+			} );
 			break;
 		case 'variables':
-			trackVariablesManagerEvent( { action: 'openManager', source: 'system-panel' } );
+			trackVariablesManagerEvent( { action: 'openManager', source: 'system-panel', ...origin } );
 			break;
 	}
 };
@@ -287,6 +313,7 @@ export function DesignSystemPanelContent( { onRequestClose }: DesignSystemPanelC
 	};
 
 	const showHome = currentView === null;
+	const SectionHeaderSlot = currentView ? SECTION_HEADER_SLOTS[ currentView ] : null;
 
 	return (
 		<ThemeProvider>
@@ -306,6 +333,7 @@ export function DesignSystemPanelContent( { onRequestClose }: DesignSystemPanelC
 						) : (
 							<DesignSystemSectionHeader section={ currentView } onBack={ attemptBackFromSection } />
 						) }
+						{ SectionHeaderSlot && <SectionHeaderSlot /> }
 						<DesignSystemHeaderMenu />
 						{ ! sidebarPanelChrome && (
 							<CloseButton

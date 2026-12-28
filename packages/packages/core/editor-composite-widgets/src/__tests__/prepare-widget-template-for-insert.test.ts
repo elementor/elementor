@@ -1,3 +1,4 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { type InteractionItemPropValue, type V1ElementData } from '@elementor/editor-elements';
 import { isTempId } from '@elementor/editor-interactions';
 
@@ -60,7 +61,7 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 
 		// Assert.
 		expect( result.widget ).toEqual( {
-			id: 'elementor/icon-button',
+			id: buildCompositeWidgetId( 'icon-button' ),
 			version: 1,
 			values: { presets: { button_style: 'filled' } },
 		} );
@@ -77,7 +78,16 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		const result = prepareWidgetTemplateForInsert( definition );
 
 		// Assert.
-		expect( result.widget ).toEqual( { id: 'elementor/icon-button', version: 1 } );
+		expect( result.widget ).toEqual( { id: buildCompositeWidgetId( 'icon-button' ), version: 1 } );
+	} );
+
+	it( 'locks the structure of the root only', () => {
+		// Act.
+		const result = prepareWidgetTemplateForInsert( createDefinition() );
+
+		// Assert.
+		expect( result.structure_locked ).toBe( true );
+		expect( result.elements?.some( ( child ) => 'structure_locked' in child ) ).toBe( false );
 	} );
 
 	it( 'locks every part except the root, and leaves slot content unlocked', () => {
@@ -125,6 +135,32 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		] );
 		expect( second.elements?.[ 0 ].editor_settings ).toEqual( { title: 'Plan icon', decorative: true } );
 		expect( icon.editor_settings ).toEqual( { title: 'Plan icon', decorative: true } );
+	} );
+
+	it( 'drops the template layer name of a slot and keeps its other editor settings', () => {
+		// Arrange.
+		const definition = createDefinition();
+
+		definition.template.elements?.push(
+			{ elType: 'e-flexbox', part: 'first', slot: true, editor_settings: { title: 'first-panel' } },
+			{
+				elType: 'e-flexbox',
+				part: 'second',
+				slot: true,
+				editor_settings: { title: 'second-panel', decorative: true },
+				elements: [ { elType: 'widget', widgetType: 'e-heading', editor_settings: { title: 'Slot heading' } } ],
+			}
+		);
+
+		// Act.
+		const result = prepareWidgetTemplateForInsert( definition );
+
+		// Assert.
+		const [ , , first, second ] = result.elements ?? [];
+
+		expect( first.editor_settings?.title ).toBeUndefined();
+		expect( second.editor_settings ).toEqual( { decorative: true } );
+		expect( second.elements?.[ 0 ].editor_settings ).toEqual( { title: 'Slot heading' } );
 	} );
 
 	it( 'does not mutate the definition template', () => {

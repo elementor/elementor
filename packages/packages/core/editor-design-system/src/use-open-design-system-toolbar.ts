@@ -5,6 +5,7 @@ import { __ } from '@wordpress/i18n';
 import { usePanelStatus } from './design-system-panel';
 import { trackDesignSystem } from './import/tracking';
 import { type DesignSystemTab, getActiveDesignSystemView } from './initial-tab';
+import { getDesignSystemOpenedFrom } from './opened-from';
 
 const EVENT_TOGGLE = 'elementor/toggle-design-system';
 
@@ -29,7 +30,7 @@ export function useOpenDesignSystemToolbar(): ToggleActionProps {
 		icon: DropletHalfFilledIcon,
 		onClick: () => {
 			if ( ! isOpen ) {
-				trackDesignSystem( { event: 'opened' } );
+				trackDesignSystem( { event: 'opened', opened_from: getDesignSystemOpenedFrom() } );
 			}
 
 			const detail = getToolbarToggleDetail( isOpen, getActiveDesignSystemView() );

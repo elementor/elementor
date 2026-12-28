@@ -211,6 +211,11 @@ class Module extends BaseModule {
 		add_action( 'added_option', [ $this, 'on_site_identity_option_change' ] );
 		add_action( 'updated_option', [ $this, 'on_site_identity_option_change' ] );
 
+		add_action( 'activated_plugin', [ $this, 'flush_poppy_issuer_guard' ] );
+		add_action( 'deactivated_plugin', [ $this, 'flush_poppy_issuer_guard' ] );
+		add_action( 'update_option_home', [ $this, 'flush_poppy_issuer_guard' ] );
+		add_action( 'update_option_siteurl', [ $this, 'flush_poppy_issuer_guard' ] );
+
 		foreach ( Organization_Identity::ORGANIZATION_NAME_OPTIONS as $option ) {
 			add_action( "add_option_{$option}", [ $this, 'on_organization_option_change' ] );
 			add_action( "update_option_{$option}", [ $this, 'on_organization_option_change' ] );
@@ -399,7 +404,7 @@ class Module extends BaseModule {
 		}
 
 		$config = include ELEMENTOR_ASSETS_PATH . "js/packages/{$package}/{$package}.asset.php";
-		$suffix = Utils::is_script_debug() ? '' : '.min';
+		$suffix = Utils::get_js_min_suffix();
 
 		if ( ! is_array( $config ) ) {
 			return;
@@ -1019,10 +1024,32 @@ class Module extends BaseModule {
 
 		if ( Agent_Ready_Settings::OPTION === $option ) {
 			$this->clear_caches_for_newly_active_modules( $old_value, $new_value );
+			$this->maybe_flush_poppy_issuer_guard_on_toggle( $old_value, $new_value );
 		}
 
 		if ( $should_notify_edge ) {
 			$this->purge_edge_urls();
+		}
+	}
+
+	public function flush_poppy_issuer_guard(): void {
+		$poppy = $this->get_component( 'poppy_json' );
+
+		if ( $poppy instanceof Poppy_Json ) {
+			$poppy->flush_issuer_guard_cache();
+		}
+	}
+
+	/**
+	 * @param mixed $old_value
+	 * @param mixed $new_value
+	 */
+	private function maybe_flush_poppy_issuer_guard_on_toggle( $old_value, $new_value ): void {
+		$was_enabled = ! empty( $old_value[ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ][ Agent_Ready_Settings::POPPY_ENABLED_KEY ] );
+		$is_enabled  = ! empty( $new_value[ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ][ Agent_Ready_Settings::POPPY_ENABLED_KEY ] );
+
+		if ( ! $was_enabled && $is_enabled ) {
+			$this->flush_poppy_issuer_guard();
 		}
 	}
 
@@ -1421,10 +1448,12 @@ class Module extends BaseModule {
 
 		$this->poppy_status = new Poppy_Status( $this->settings, $poppy_json, new Poppy_Self_Check() );
 
-		( new Poppy_Rest_Api( $this->poppy_status ) )->register_hooks();
+		( new Poppy_Rest_Api( $this->poppy_status, $poppy_json ) )->register_hooks();
 	}
 
 	private function get_poppy_state(): array {
+		$this->flush_poppy_issuer_guard();
+
 		return [
 			'enabled'         => $this->settings->is_poppy_enabled(),
 			'status'          => $this->poppy_status->resolve(),

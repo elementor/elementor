@@ -6,6 +6,7 @@ export {
 	type RegisteredElementTile,
 } from './element-tiles';
 export { injectTab } from './inject-tab';
+export { __resetInjectedTabs, getInjectedTabs, useInjectedTabs, type InjectedTab } from './injected-tabs';
 export { getTab, registerTab } from './tabs';
 export {
 	getMyWidgetsSections,
@@ -16,6 +17,7 @@ export {
 	type MyWidgetsSectionStatus,
 } from './my-widgets-sections';
 export {
+	consumeSwitchedFromAtomic,
 	ELEMENTS_PANEL_SELECTION,
 	getElementsPanelSelection,
 	setElementsPanelSelection,

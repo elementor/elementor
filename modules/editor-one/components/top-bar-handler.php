@@ -33,18 +33,19 @@ class Top_Bar_Handler {
 			return;
 		}
 
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$css_min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$js_min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_style(
 			'elementor-one-top-bar',
-			ELEMENTOR_ASSETS_URL . 'css/modules/editor-one/top-bar' . $min_suffix . '.css',
+			ELEMENTOR_ASSETS_URL . 'css/modules/editor-one/top-bar' . $css_min_suffix . '.css',
 			[],
 			ELEMENTOR_VERSION
 		);
 
 		wp_enqueue_script(
 			'editor-one-top-bar',
-			ELEMENTOR_ASSETS_URL . 'js/editor-one-top-bar' . $min_suffix . '.js',
+			ELEMENTOR_ASSETS_URL . 'js/editor-one-top-bar' . $js_min_suffix . '.js',
 			[
 				'react',
 				'react-dom',

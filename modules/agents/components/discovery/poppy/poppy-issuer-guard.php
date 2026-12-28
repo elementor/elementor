@@ -12,6 +12,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Probes the site's root protected-resource metadata and, when an issuer is
  * listed, verifies RFC 8414 authorization-server metadata before allowing
  * poppy.json to advertise auth.disabled.
+ *
+ * Uses stale-while-revalidate: a long-lived state transient holds the last
+ * known result, while a separate short-lived lock transient prevents nested
+ * and concurrent probes from overwriting that state with an in-progress flag.
  */
 class Poppy_Issuer_Guard {
 
@@ -21,15 +25,19 @@ class Poppy_Issuer_Guard {
 
 	const RESULT_AUTH_DISABLED = 'auth_disabled';
 
-	private const RESULT_IN_PROGRESS = 'in_progress';
+	const RESULT_UNEXPECTED_RESPONSE = 'unexpected_response';
 
 	const CACHE_TTL = 300;
 
-	const FAIL_OPEN_TTL = 60;
+	const ERROR_TTL = 60;
 
-	private const IN_PROGRESS_TTL = 15;
+	const LOCK_TTL = 15;
 
 	const TRANSIENT_KEY = 'elementor_agents_poppy_issuer_guard';
+
+	const LOCK_TRANSIENT_KEY = 'elementor_agents_poppy_issuer_guard_lock';
+
+	const STATE_TTL = DAY_IN_SECONDS;
 
 	const REQUEST_TIMEOUT = 5;
 
@@ -39,9 +47,13 @@ class Poppy_Issuer_Guard {
 
 	const HTTP_NOT_FOUND = 404;
 
+	const HTTP_SERVER_ERROR_FLOOR = 500;
+
 	const HTTPS_SCHEME = 'https';
 
 	const DEFAULT_HTTPS_PORT = 443;
+
+	const JSON_CONTENT_TYPE = 'application/json';
 
 	/**
 	 * In-process re-entrancy guard keyed by domain.
@@ -67,76 +79,80 @@ class Poppy_Issuer_Guard {
 	 * @return string One of the RESULT_* constants.
 	 */
 	public function evaluate( string $domain ): string {
-		$cached = get_transient( self::TRANSIENT_KEY );
+		$state = $this->get_state_for_domain( $domain );
 
-		if (
-			is_array( $cached )
-			&& isset( $cached['result'], $cached['domain'] )
-			&& is_string( $cached['result'] )
-			&& $cached['domain'] === $domain
-		) {
-			if ( self::RESULT_IN_PROGRESS === $cached['result'] ) {
-				return self::RESULT_CONFLICT;
-			}
-
-			return $cached['result'];
+		if ( null !== $state && ! $this->is_soft_expired( $state ) ) {
+			return $state['result'];
 		}
 
-		if ( isset( self::$evaluating[ $domain ] ) ) {
-			return self::RESULT_CONFLICT;
+		if ( $this->is_locked_for_domain( $domain ) ) {
+			return null !== $state ? $state['result'] : self::RESULT_CONFLICT;
 		}
 
 		self::$evaluating[ $domain ] = true;
 
 		set_transient(
-			self::TRANSIENT_KEY,
-			[
-				'result' => self::RESULT_IN_PROGRESS,
-				'domain' => $domain,
-			],
-			self::IN_PROGRESS_TTL
+			self::LOCK_TRANSIENT_KEY,
+			[ 'domain' => $domain ],
+			self::LOCK_TTL
 		);
 
-		try {
-			$evaluation = $this->probe( $domain );
+		$prior = $state;
 
-			set_transient(
-				self::TRANSIENT_KEY,
-				[
-					'result' => $evaluation['result'],
-					'domain' => $domain,
-				],
-				$evaluation['ttl']
-			);
+		try {
+			$state = $this->get_state_for_domain( $domain );
+
+			if ( null !== $state && ! $this->is_soft_expired( $state ) ) {
+				return $state['result'];
+			}
+
+			$prior      = $state ?? $prior;
+			$evaluation = $this->probe( $domain, $prior );
+
+			$this->store_state( $domain, $evaluation['result'], $evaluation['ttl'] );
 
 			return $evaluation['result'];
 		} catch ( \Throwable $e ) {
-			delete_transient( self::TRANSIENT_KEY );
+			if ( null !== $prior ) {
+				$this->store_state( $domain, $prior['result'], self::ERROR_TTL );
+
+				return $prior['result'];
+			}
 
 			return self::RESULT_CONFLICT;
 		} finally {
 			unset( self::$evaluating[ $domain ] );
+			delete_transient( self::LOCK_TRANSIENT_KEY );
 		}
+	}
+
+	public function is_probe_in_progress(): bool {
+		if ( ! empty( self::$evaluating ) ) {
+			return true;
+		}
+
+		return false !== get_transient( self::LOCK_TRANSIENT_KEY );
 	}
 
 	public function flush_cache(): void {
 		delete_transient( self::TRANSIENT_KEY );
+		delete_transient( self::LOCK_TRANSIENT_KEY );
+		self::$evaluating = [];
 	}
 
 	/**
+	 * @param string                                                       $domain Domain being probed.
+	 * @param array{result: string, domain: string, expires_at?: int}|null $prior  Last-known state for SWR.
 	 * @return array{result: string, ttl: int}
 	 */
-	private function probe( string $domain ): array {
+	private function probe( string $domain, ?array $prior ): array {
 		$expected_resource = self::HTTPS_SCHEME . '://' . $domain;
 		$prm_url           = $expected_resource . '/.well-known/oauth-protected-resource';
 
 		$response = $this->request( $prm_url, true );
 
 		if ( is_wp_error( $response ) ) {
-			return [
-				'result' => self::RESULT_NONE,
-				'ttl'    => self::FAIL_OPEN_TTL,
-			];
+			return $this->transient_error_result( $prior, self::RESULT_NONE );
 		}
 
 		$status = (int) wp_remote_retrieve_response_code( $response );
@@ -145,8 +161,16 @@ class Poppy_Issuer_Guard {
 			return $this->ok( self::RESULT_NONE );
 		}
 
+		if ( $status >= self::HTTP_SERVER_ERROR_FLOOR ) {
+			return $this->transient_error_result( $prior, self::RESULT_UNEXPECTED_RESPONSE );
+		}
+
 		if ( self::HTTP_OK !== $status ) {
-			return $this->ok( self::RESULT_CONFLICT );
+			return $this->ok( self::RESULT_UNEXPECTED_RESPONSE );
+		}
+
+		if ( ! $this->has_json_content_type( $response ) ) {
+			return $this->ok( self::RESULT_UNEXPECTED_RESPONSE );
 		}
 
 		$prm = json_decode( wp_remote_retrieve_body( $response ), true );
@@ -191,6 +215,24 @@ class Poppy_Issuer_Guard {
 	}
 
 	/**
+	 * @param array{result: string, domain: string, expires_at?: int}|null $prior
+	 * @return array{result: string, ttl: int}
+	 */
+	private function transient_error_result( ?array $prior, string $cold_start_result ): array {
+		if ( null !== $prior ) {
+			return [
+				'result' => $prior['result'],
+				'ttl'    => self::ERROR_TTL,
+			];
+		}
+
+		return [
+			'result' => $cold_start_result,
+			'ttl'    => self::ERROR_TTL,
+		];
+	}
+
+	/**
 	 * @return string One of the RESULT_* constants.
 	 */
 	private function verify_issuer_metadata( string $issuer, string $expected_resource ): string {
@@ -204,6 +246,10 @@ class Poppy_Issuer_Guard {
 
 		if ( self::HTTP_OK !== (int) wp_remote_retrieve_response_code( $response ) ) {
 			return self::RESULT_CONFLICT;
+		}
+
+		if ( ! $this->has_json_content_type( $response ) ) {
+			return self::RESULT_UNEXPECTED_RESPONSE;
 		}
 
 		$meta = json_decode( wp_remote_retrieve_body( $response ), true );
@@ -223,6 +269,25 @@ class Poppy_Issuer_Guard {
 		}
 
 		return self::RESULT_AUTH_DISABLED;
+	}
+
+	/**
+	 * @param array|\WP_Error $response
+	 */
+	private function has_json_content_type( $response ): bool {
+		$header = wp_remote_retrieve_header( $response, 'content-type' );
+
+		if ( is_array( $header ) ) {
+			$header = $header[0] ?? '';
+		}
+
+		if ( ! is_string( $header ) || '' === $header ) {
+			return false;
+		}
+
+		$media_type = strtolower( trim( (string) strtok( $header, ';' ) ) );
+
+		return self::JSON_CONTENT_TYPE === $media_type;
 	}
 
 	private function build_authorization_server_metadata_url( string $issuer ): string {
@@ -357,6 +422,57 @@ class Poppy_Issuer_Guard {
 		}
 
 		return $is_local ? wp_remote_get( $url, $args ) : wp_safe_remote_get( $url, $args );
+	}
+
+	/**
+	 * @return array{result: string, domain: string, expires_at: int}|null
+	 */
+	private function get_state_for_domain( string $domain ): ?array {
+		$cached = get_transient( self::TRANSIENT_KEY );
+
+		if (
+			! is_array( $cached )
+			|| ! isset( $cached['result'], $cached['domain'] )
+			|| ! is_string( $cached['result'] )
+			|| $cached['domain'] !== $domain
+		) {
+			return null;
+		}
+
+		return $cached;
+	}
+
+	/**
+	 * @param array{result: string, domain: string, expires_at?: int} $state
+	 */
+	private function is_soft_expired( array $state ): bool {
+		if ( ! isset( $state['expires_at'] ) ) {
+			return true;
+		}
+
+		return time() >= (int) $state['expires_at'];
+	}
+
+	private function is_locked_for_domain( string $domain ): bool {
+		if ( isset( self::$evaluating[ $domain ] ) ) {
+			return true;
+		}
+
+		$lock = get_transient( self::LOCK_TRANSIENT_KEY );
+
+		return is_array( $lock ) && ( $lock['domain'] ?? null ) === $domain;
+	}
+
+	private function store_state( string $domain, string $result, int $soft_ttl ): void {
+		set_transient(
+			self::TRANSIENT_KEY,
+			[
+				'result'     => $result,
+				'domain'     => $domain,
+				'expires_at' => time() + $soft_ttl,
+			],
+			self::STATE_TTL
+		);
 	}
 
 	/**

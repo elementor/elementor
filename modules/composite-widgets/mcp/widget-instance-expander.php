@@ -71,7 +71,7 @@ class Widget_Instance_Expander {
 		$definition = ( $this->get_registry )()->get( $widget_id );
 
 		if ( ! $definition ) {
-			return Widget_Definition::is_site_namespace( $widget_id ) ? Site_Widgets_Pro_Features_Discovery::for_add_to_page() : null;
+			return Widget_Definition::is_site_group( $widget_id ) ? Site_Widgets_Pro_Features_Discovery::for_add_to_page() : null;
 		}
 
 		return $this->is_refused( $definition ) && $this->is_site_source( $definition )

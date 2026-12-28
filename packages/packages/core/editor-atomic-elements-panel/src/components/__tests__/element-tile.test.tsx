@@ -133,7 +133,7 @@ describe( 'ElementTile', () => {
 		fireEvent.click( screen.getByRole( 'button' ) );
 
 		// Assert.
-		expect( insertElement ).toHaveBeenCalledWith( newTile );
+		expect( insertElement ).toHaveBeenCalledWith( newTile, expect.objectContaining( { add_method: 'click' } ) );
 	} );
 
 	it( 'should insert the element when a regular tile is clicked', () => {
@@ -144,7 +144,7 @@ describe( 'ElementTile', () => {
 		fireEvent.click( screen.getByRole( 'button' ) );
 
 		// Assert.
-		expect( insertElement ).toHaveBeenCalledWith( tile );
+		expect( insertElement ).toHaveBeenCalledWith( tile, expect.objectContaining( { add_method: 'click' } ) );
 	} );
 
 	it( 'should start the drag only for regular tiles', () => {

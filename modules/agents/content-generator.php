@@ -310,7 +310,7 @@ class Content_Generator {
 		$lines[] = '';
 
 		$intro = isset( $overrides['intro'] ) && '' !== trim( (string) $overrides['intro'] )
-			? $this->sanitizer->sanitize( trim( (string) $overrides['intro'] ) )
+			? $this->sanitizer->sanitize( trim( (string) $overrides['intro'] ), Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT )
 			: $this->generate_intro( $excluded_post_ids );
 
 		if ( '' !== $intro ) {
@@ -346,7 +346,7 @@ class Content_Generator {
 		$tagline = get_bloginfo( 'description' );
 
 		return '' !== $tagline
-			? $this->sanitizer->sanitize( $tagline )
+			? $this->sanitizer->sanitize( $tagline, Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT )
 			: '';
 	}
 
@@ -558,7 +558,7 @@ class Content_Generator {
 
 		foreach ( $candidates as $candidate ) {
 			if ( is_string( $candidate ) && '' !== trim( $candidate ) ) {
-				return $this->sanitizer->sanitize( $candidate );
+				return $this->sanitizer->sanitize( $candidate, Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
 			}
 		}
 
@@ -615,7 +615,7 @@ class Content_Generator {
 	 * Sanitize admin-editable override text before persistence.
 	 */
 	public function prepare_override_text( string $text ): string {
-		return $this->sanitizer->sanitize( sanitize_textarea_field( $text ) );
+		return $this->sanitizer->sanitize( sanitize_textarea_field( $text ), Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
 	}
 
 	/**
@@ -796,7 +796,7 @@ class Content_Generator {
 
 		$lines[] = '## ' . self::CUSTOM_TEXT_SECTION_TITLE;
 		$lines[] = '';
-		$lines[] = $this->sanitizer->sanitize( $custom_text );
+		$lines[] = $this->sanitizer->sanitize( $custom_text, Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
 		$lines[] = '';
 	}
 
@@ -831,7 +831,7 @@ class Content_Generator {
 		$optional = trim( $overrides['optional'] ?? '' );
 
 		return '' !== $optional
-			? $this->sanitizer->sanitize( $optional )
+			? $this->sanitizer->sanitize( $optional, Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT )
 			: '';
 	}
 

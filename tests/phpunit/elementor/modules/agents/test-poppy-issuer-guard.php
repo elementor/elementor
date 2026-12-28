@@ -38,10 +38,12 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		update_option( 'siteurl', self::RESOURCE );
 
 		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		delete_transient( Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY );
 	}
 
 	public function tearDown(): void {
 		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		delete_transient( Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY );
 		$this->http_map       = [];
 		$this->requested_urls = [];
 		$this->request_flags  = [];
@@ -63,10 +65,10 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
 		$this->assertSame( Poppy_Issuer_Guard::RESULT_NONE, $cached['result'] );
 		$this->assertSame( self::DOMAIN, $cached['domain'] );
+		$this->assertLessThanOrEqual( time() + Poppy_Issuer_Guard::ERROR_TTL + 1, $cached['expires_at'] );
 
 		$timeout = $this->get_transient_timeout( Poppy_Issuer_Guard::TRANSIENT_KEY );
-		$this->assertLessThanOrEqual( Poppy_Issuer_Guard::FAIL_OPEN_TTL + 1, $timeout );
-		$this->assertGreaterThan( 0, $timeout );
+		$this->assertGreaterThan( Poppy_Issuer_Guard::CACHE_TTL, $timeout );
 	}
 
 	public function test_evaluate__none_on_http_404() {
@@ -78,13 +80,13 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Issuer_Guard::RESULT_NONE, $guard->evaluate( self::DOMAIN ) );
 	}
 
-	public function test_evaluate__conflict_on_non_200_non_404() {
+	public function test_evaluate__unexpected_response_on_cold_start_5xx() {
 		// Arrange
 		$this->http_map[ self::PRM_URL ] = $this->http_response( 500, '{}' );
 		$guard = $this->create_guard();
 
 		// Act & Assert
-		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $guard->evaluate( self::DOMAIN ) );
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_UNEXPECTED_RESPONSE, $guard->evaluate( self::DOMAIN ) );
 	}
 
 	public function test_evaluate__conflict_on_invalid_prm_json() {
@@ -94,6 +96,140 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 
 		// Act & Assert
 		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $guard->evaluate( self::DOMAIN ) );
+	}
+
+	public function test_evaluate__unexpected_response_on_non_json_content_type() {
+		// Arrange
+		$this->http_map[ self::PRM_URL ] = $this->http_response( 200, '<html>soft 404</html>', 'text/html' );
+		$guard = $this->create_guard();
+
+		// Act & Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_UNEXPECTED_RESPONSE, $guard->evaluate( self::DOMAIN ) );
+	}
+
+	/**
+	 * @dataProvider unexpected_prm_status_provider
+	 */
+	public function test_evaluate__unexpected_response_on_blocking_prm_statuses( int $status ) {
+		// Arrange
+		$this->http_map[ self::PRM_URL ] = $this->http_response( $status, '' );
+		$guard = $this->create_guard();
+
+		// Act & Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_UNEXPECTED_RESPONSE, $guard->evaluate( self::DOMAIN ) );
+	}
+
+	public function unexpected_prm_status_provider(): array {
+		return [
+			'forbidden' => [ 403 ],
+			'gone'      => [ 410 ],
+			'unauthorized' => [ 401 ],
+			'redirect'  => [ 301 ],
+		];
+	}
+
+	public function test_evaluate__lock_with_warm_state_returns_last_known_without_http() {
+		// Arrange
+		set_transient(
+			Poppy_Issuer_Guard::TRANSIENT_KEY,
+			[
+				'result'     => Poppy_Issuer_Guard::RESULT_AUTH_DISABLED,
+				'domain'     => self::DOMAIN,
+				'expires_at' => time() - 1,
+			],
+			DAY_IN_SECONDS
+		);
+		set_transient(
+			Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY,
+			[ 'domain' => self::DOMAIN ],
+			Poppy_Issuer_Guard::LOCK_TTL
+		);
+		$guard = $this->create_guard();
+
+		// Act
+		$result = $guard->evaluate( self::DOMAIN );
+
+		// Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_AUTH_DISABLED, $result );
+		$this->assertSame( [], $this->requested_urls );
+	}
+
+	public function test_evaluate__lock_on_cold_start_returns_conflict_without_http() {
+		// Arrange
+		set_transient(
+			Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY,
+			[ 'domain' => self::DOMAIN ],
+			Poppy_Issuer_Guard::LOCK_TTL
+		);
+		$guard = $this->create_guard();
+
+		// Act
+		$result = $guard->evaluate( self::DOMAIN );
+
+		// Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $result );
+		$this->assertSame( [], $this->requested_urls );
+	}
+
+	public function test_evaluate__preserves_warm_state_on_5xx_under_swr() {
+		// Arrange
+		set_transient(
+			Poppy_Issuer_Guard::TRANSIENT_KEY,
+			[
+				'result'     => Poppy_Issuer_Guard::RESULT_NONE,
+				'domain'     => self::DOMAIN,
+				'expires_at' => time() - 1,
+			],
+			DAY_IN_SECONDS
+		);
+		$this->http_map[ self::PRM_URL ] = $this->http_response( 503, 'unavailable' );
+		$guard = $this->create_guard();
+
+		// Act
+		$result = $guard->evaluate( self::DOMAIN );
+
+		// Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_NONE, $result );
+		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_NONE, $cached['result'] );
+		$this->assertLessThanOrEqual( time() + Poppy_Issuer_Guard::ERROR_TTL + 1, $cached['expires_at'] );
+	}
+
+	public function test_evaluate__preserves_warm_state_on_wp_error_under_swr() {
+		// Arrange
+		set_transient(
+			Poppy_Issuer_Guard::TRANSIENT_KEY,
+			[
+				'result'     => Poppy_Issuer_Guard::RESULT_AUTH_DISABLED,
+				'domain'     => self::DOMAIN,
+				'expires_at' => time() - 1,
+			],
+			DAY_IN_SECONDS
+		);
+		$this->http_map[ self::PRM_URL ] = new \WP_Error( 'http_request_failed', 'timeout' );
+		$guard = $this->create_guard();
+
+		// Act
+		$result = $guard->evaluate( self::DOMAIN );
+
+		// Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_AUTH_DISABLED, $result );
+		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_AUTH_DISABLED, $cached['result'] );
+		$this->assertLessThanOrEqual( time() + Poppy_Issuer_Guard::ERROR_TTL + 1, $cached['expires_at'] );
+	}
+
+	public function test_is_probe_in_progress__true_when_lock_transient_is_set() {
+		// Arrange
+		set_transient(
+			Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY,
+			[ 'domain' => self::DOMAIN ],
+			Poppy_Issuer_Guard::LOCK_TTL
+		);
+		$guard = $this->create_guard();
+
+		// Act & Assert
+		$this->assertTrue( $guard->is_probe_in_progress() );
 	}
 
 	public function test_evaluate__conflict_when_resource_is_not_a_string() {
@@ -489,9 +625,11 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		] ) );
 	}
 
-	private function http_response( int $status, string $body ): array {
+	private function http_response( int $status, string $body, string $content_type = 'application/json' ): array {
 		return [
-			'headers'  => [],
+			'headers'  => [
+				'content-type' => $content_type,
+			],
 			'body'     => $body,
 			'response' => [
 				'code'    => $status,

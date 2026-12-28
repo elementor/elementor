@@ -192,6 +192,6 @@ class Business_Schema_Parser {
 
 		$text = trim( wp_strip_all_tags( (string) $value ) );
 
-		return $this->sanitizer->sanitize( mb_substr( $text, 0, self::MAX_TEXT_LENGTH ) );
+		return $this->sanitizer->sanitize( mb_substr( $text, 0, self::MAX_TEXT_LENGTH ), Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
 	}
 }

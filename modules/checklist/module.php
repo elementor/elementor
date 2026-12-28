@@ -183,7 +183,7 @@ class Module extends BaseModule implements Checklist_Module_Interface {
 
 	public function enqueue_editor_scripts(): void {
 		add_action( 'elementor/editor/before_enqueue_scripts', function () {
-			$min_suffix = Utils::is_script_debug() ? '' : '.min';
+			$min_suffix = Utils::get_js_min_suffix();
 
 			wp_enqueue_script(
 				$this->get_name(),

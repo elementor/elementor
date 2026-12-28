@@ -25,14 +25,22 @@ jest.mock( '@elementor/editor-floating-panels', () => ( {
 const mockIsAngieAvailable = jest.fn();
 
 jest.mock( '@elementor/editor-mcp', () => {
-	const { toolPrompts } = jest.requireActual( '@elementor/editor-mcp' ) as { toolPrompts: unknown };
+	const { toolPrompts, formatAngiePromptAsText } = jest.requireActual( '@elementor/editor-mcp' ) as {
+		toolPrompts: unknown;
+		formatAngiePromptAsText: unknown;
+	};
 
 	return {
 		toolPrompts,
+		formatAngiePromptAsText,
 		isAngieAvailable: () => mockIsAngieAvailable(),
 		sendPromptToAngie: jest.fn(),
 	};
 } );
+
+// The link is the plugin fallback: the hidden context written out, then the user-facing prompt.
+const getPluginText = ( link: HTMLElement ): string =>
+	decodeURIComponent( ( link.getAttribute( 'href' ) ?? '' ).replace( '#angie-prompt=', '' ) );
 
 const AUDIT: AuditMeta = {
 	id: 'audits/page-title',
@@ -81,8 +89,9 @@ describe( 'ViolationRow', () => {
 		renderExpanded( [ { auditId: AUDIT.id, label: 'Page has no title.', angieFix: true, angiePrompt } ] );
 
 		// Assert.
-		const fixWithAngieLink = screen.getByRole( 'link', { name: 'Fix with AI' } );
-		expect( fixWithAngieLink ).toHaveAttribute( 'href', `#angie-prompt=${ encodeURIComponent( angiePrompt ) }` );
+		const pluginText = getPluginText( screen.getByRole( 'link', { name: 'Fix with AI' } ) );
+		expect( pluginText.endsWith( `\n\n${ angiePrompt }` ) ).toBe( true );
+		expect( pluginText ).toContain( 'auditId: audits/page-title' );
 	} );
 
 	it( 'falls back to the generic Help me fix prompt when angiePrompt is not provided', () => {
@@ -92,12 +101,9 @@ describe( 'ViolationRow', () => {
 		] );
 
 		// Assert.
-		const fixWithAngieLink = screen.getByRole( 'link', { name: 'Fix with AI' } );
-		expect( fixWithAngieLink ).toHaveAttribute(
-			'href',
-			`#angie-prompt=${ encodeURIComponent(
-				'Help me fix: Site description is missing or still uses the default.'
-			) }`
+		const pluginText = getPluginText( screen.getByRole( 'link', { name: 'Fix with AI' } ) );
+		expect( pluginText.endsWith( '\n\nHelp me fix: Site description is missing or still uses the default.' ) ).toBe(
+			true
 		);
 	} );
 
@@ -152,10 +158,33 @@ describe( 'ViolationRow', () => {
 		// Assert.
 		const fixWithAngieLinks = screen.getAllByRole( 'link', { name: 'Fix with AI' } );
 		expect( fixWithAngieLinks ).toHaveLength( 1 );
-		expect( fixWithAngieLinks[ 0 ] ).toHaveAttribute(
-			'href',
-			`#angie-prompt=${ encodeURIComponent( sharedPrompt ) }`
-		);
+		const pluginText = getPluginText( fixWithAngieLinks[ 0 ] );
+		expect( pluginText.endsWith( `\n\n${ sharedPrompt }` ) ).toBe( true );
+		// One shared fix covers several elements, so the context does not name one of them.
+		expect( pluginText ).not.toContain( 'el-1' );
+	} );
+
+	it( 'gives each violation its own Fix with AI when they share a prompt but not the instructions', () => {
+		// Arrange.
+		const sharedPrompt = 'Set every nested container inside a boxed container to Full Width.';
+		const violation = {
+			auditId: AUDIT.id,
+			label: 'Nested boxed container.',
+			angieFix: true,
+			angiePrompt: sharedPrompt,
+		};
+
+		// Act.
+		renderExpanded( [
+			{ ...violation, elementId: 'el-1', angieInstructions: 'Keep the padding.' },
+			{ ...violation, elementId: 'el-2', angieInstructions: 'Keep the background.' },
+		] );
+
+		// Assert.
+		const pluginTexts = screen.getAllByRole( 'link', { name: 'Fix with AI' } ).map( getPluginText );
+		expect( pluginTexts ).toHaveLength( 2 );
+		expect( pluginTexts[ 0 ] ).toContain( 'Keep the padding.' );
+		expect( pluginTexts[ 1 ] ).toContain( 'Keep the background.' );
 	} );
 
 	it( 'renders both the primary and secondary CTA buttons inside the guidance box when provided', () => {

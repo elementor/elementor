@@ -550,7 +550,13 @@ describe( 'ExtendedComponents tab', () => {
 			fireEvent.click( screen.getByRole( 'button', { name: 'Create component' } ) );
 
 			// Assert
-			expect( mcpMock().sendPromptToAngie ).toHaveBeenCalled();
+			expect( mcpMock().sendPromptToAngie ).toHaveBeenCalledWith( {
+				prompt: 'Create a new component.\n\nI want to: ',
+				agentContext: expect.objectContaining( {
+					entryPoint: 'atomic-components-empty-state',
+					editor: 'atomic',
+				} ),
+			} );
 		} );
 
 		it( 'should show intro popover when Angie is available but sidebar is closed', () => {

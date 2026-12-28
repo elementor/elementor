@@ -5,6 +5,7 @@ use Elementor\Core\Base\Document as Document_Base;
 use Elementor\Core\Base\Elements_Iteration_Actions\Assets;
 use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
 use Elementor\Core\Files\CSS\Post as Post_CSS;
+use Elementor\Core\Files\CSS\Regenerate_CSS_Process;
 use Elementor\Core\Page_Assets\Data_Managers\Base as Page_Assets_Data_Manager;
 use Elementor\Core\Responsive\Files\Frontend;
 use Elementor\Plugin;
@@ -38,6 +39,11 @@ class Manager {
 	private $has_cleared_cache_this_request = false;
 
 	/**
+	 * @var Regenerate_CSS_Process
+	 */
+	private $regenerate_css_process;
+
+	/**
 	 * Files manager constructor.
 	 *
 	 * Initializing the Elementor files manager.
@@ -46,8 +52,14 @@ class Manager {
 	 * @access public
 	 */
 	public function __construct() {
+		$this->regenerate_css_process = new Regenerate_CSS_Process();
+
 		$this->register_actions();
 		$this->register_site_changed_hooks();
+	}
+
+	public function get_regenerate_css_process() {
+		return $this->regenerate_css_process;
 	}
 
 	public function get( $class_name, $args ) {
@@ -161,6 +173,24 @@ class Manager {
 		 * @since 2.1.0
 		 */
 		do_action( 'elementor/core/files/clear_cache' );
+
+		$this->schedule_css_regeneration();
+	}
+
+	private function schedule_css_regeneration() {
+		if ( ! $this->is_optimized_css_files_active() ) {
+			return;
+		}
+
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return;
+		}
+
+		if ( 'internal' === get_option( 'elementor_css_print_method' ) ) {
+			return;
+		}
+
+		$this->regenerate_css_process->start();
 	}
 
 	public function clear_custom_image_sizes() {

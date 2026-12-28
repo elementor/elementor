@@ -2,10 +2,14 @@
 
 namespace Elementor\Modules\WpRest\Classes;
 
+use Elementor\Core\Base\Document;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs as Interactions_Code_Effect_Code_Refs;
+use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Parser as Interactions_Parser;
+use Elementor\Modules\Interactions\Validated_Save as Interactions_Validated_Save;
 use Elementor\Modules\Interactions\Validation as Interactions_Validation;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -17,9 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Elementor_Post_Meta {
 	const REJECTED_STATUS = 400;
 
+	private ?int $meta_object_id = null;
 
 	public function register(): void {
 		$post_types = get_post_types_by_support( 'elementor' );
+
+		add_filter( 'get_object_subtype_post', [ $this, 'capture_meta_object_id' ], PHP_INT_MAX, 2 );
 
 		foreach ( $post_types as $post_type ) {
 			$this->register_edit_mode_meta( $post_type );
@@ -91,7 +98,20 @@ class Elementor_Post_Meta {
 		]);
 	}
 
+	/**
+	 * Meta sanitize callbacks don't receive the post ID. WordPress resolves the object subtype right before
+	 * sanitizing a meta write, so this is the post being written, whichever request or hook writes it.
+	 */
+	public function capture_meta_object_id( $object_subtype, $object_id ) {
+		$this->meta_object_id = (int) $object_id;
+
+		return $object_subtype;
+	}
+
 	public function sanitize_elementor_data( $value ) {
+		$post_id = $this->meta_object_id;
+		$this->meta_object_id = null;
+
 		if ( current_user_can( 'unfiltered_html' ) ) {
 			return $value;
 		}
@@ -107,10 +127,14 @@ class Elementor_Post_Meta {
 			return wp_kses_post( $value );
 		}
 
+		// WHY - Interactions run first: kses turns the ">" of code like "=>" into "&gt;", so trusted code would no longer match.
+		if ( ! Interactions_Validated_Save::is_validated( $value ) ) {
+			$elementor_data = $this->sanitize_interactions( $elementor_data, $post_id );
+		}
+
 		$elementor_data = Utils::kses_post_deep( $elementor_data );
 		$elementor_data = $this->sanitize_stored_links( $elementor_data );
 		$elementor_data = $this->sanitize_custom_attributes( $elementor_data );
-		$elementor_data = $this->sanitize_interactions( $elementor_data );
 
 		return wp_json_encode( $elementor_data );
 	}
@@ -177,6 +201,8 @@ class Elementor_Post_Meta {
 			return $prepared_post;
 		}
 
+		$post_id = isset( $prepared_post->ID ) ? (int) $prepared_post->ID : (int) $request->get_param( 'id' );
+
 		$meta = $request->get_param( 'meta' );
 		$value = is_array( $meta ) ? ( $meta['_elementor_data'] ?? null ) : null;
 		$elements = is_string( $value ) ? json_decode( $value, true ) : null;
@@ -186,7 +212,8 @@ class Elementor_Post_Meta {
 		}
 
 		try {
-			$validation = new Interactions_Validation();
+			$trusted = $this->get_trusted_code_effects( $elements, $post_id );
+			$validation = new Interactions_Validation( $trusted );
 			$validation->sanitize( [ 'elements' => $elements ] );
 			$validation->validate();
 		} catch ( \Exception $e ) {
@@ -200,18 +227,25 @@ class Elementor_Post_Meta {
 		return $prepared_post;
 	}
 
-	private function sanitize_interactions( array $elements ): array {
+	private function sanitize_interactions( array $elements, ?int $post_id ): array {
 		$element_ids_with_array_interactions = $this->collect_element_ids_with_array_interactions( $elements );
 
-		$document = ( new Interactions_Validation() )->sanitize( [ 'elements' => $elements ] );
-		$document = ( new Interactions_Parser( 0 ) )->assign_interaction_ids( $document );
+		$trusted = $this->get_trusted_code_effects( $elements, $post_id );
+		$document = ( new Interactions_Validation( $trusted ) )->sanitize( [ 'elements' => $elements ] );
+		$document = ( new Interactions_Parser( $post_id ?? 0 ) )->assign_interaction_ids( $document );
 
 		$elements = $this->restore_array_interactions_where_needed(
-			$document['elements'],
+			Interactions_Code_Effect_Code_Refs::store_in_elements( $document['elements'] ),
 			$element_ids_with_array_interactions
 		);
 
 		return $this->sanitize_interactions_extension( $elements );
+	}
+
+	private function get_trusted_code_effects( array $elements, ?int $post_id ): array {
+		$document = $post_id ? Plugin::$instance->documents->get( $post_id ) : null;
+
+		return Interactions_Module::get_trusted_code_effects( [ 'elements' => $elements ], $document instanceof Document ? $document : null );
 	}
 
 	private function collect_element_ids_with_array_interactions( array $elements ): array {
