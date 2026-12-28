@@ -18,6 +18,8 @@ trait Has_Phrasing_Content {
 	/**
 	 * The tag this container renders with, worked out before its own context is pushed,
 	 * so it reads only its ancestors' context.
+	 *
+	 * @var string|null
 	 */
 	private ?string $phrasing_rendered_tag = null;
 
