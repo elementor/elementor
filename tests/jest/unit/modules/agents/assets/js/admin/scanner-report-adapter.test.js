@@ -610,6 +610,47 @@ describe( 'toScanResult new standards', () => {
 		expect( row.evidence ).toBe( 'This check does not apply to your site.' );
 	} );
 
+	it( 'normalizes the id of a new standard row', () => {
+		// Arrange
+		const report = { ...getReport(), checks: [ { id: ' PAP-Auth-Config ', label: 'PAP auth', status: 'pass' } ] };
+
+		// Act
+		const [ row ] = toScanResult( report ).newStandards;
+
+		// Assert
+		expect( row.id ).toBe( 'pap-auth-config' );
+	} );
+
+	it( 'overrides the discovery row copy and uses it in the explain prompt', () => {
+		// Arrange
+		const report = { ...getReport(), checks: [ { id: 'pap-discovery', label: 'Raw label', description: 'Raw description', status: 'neutral', message: 'Not set up' } ] };
+
+		// Act
+		const [ row ] = toScanResult( report ).newStandards;
+
+		// Assert
+		expect( row.title ).toBe( 'Personal agent file (Poppy)' );
+		expect( row.explanation.whatItMeans ).toContain( '/.well-known/poppy.json' );
+		expect( row.explanation.howToFix ).toBe( 'Turn on Personal agent access in Agent Ready settings. If you already publish your own poppy.json, we keep it.' );
+		expect( row.fixPrompt ).toContain( 'Personal agent file (Poppy)' );
+		expect( row.fixPrompt ).toContain( '/.well-known/poppy.json' );
+		expect( row.fixPrompt ).not.toContain( 'Raw description' );
+	} );
+
+	it.each( [ 'pass', 'na' ] )( 'gives a %s new standard row an empty how to fix', ( status ) => {
+		// Arrange
+		const report = { ...getReport(), checks: [
+			{ id: 'pap-discovery', label: 'Discovery', status, message: 'Done', fix: 'Do something.' },
+			{ id: 'pap-auth-config', label: 'PAP auth', status, message: 'Done', fix: 'Do something.' },
+		] };
+
+		// Act
+		const rows = toScanResult( report ).newStandards;
+
+		// Assert
+		expect( rows.map( ( row ) => row.explanation.howToFix ) ).toEqual( [ '', '' ] );
+	} );
+
 	it( 'returns no new standards for a report without them', () => {
 		// Act
 		const result = toScanResult( getReport() );

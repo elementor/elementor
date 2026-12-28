@@ -108,15 +108,27 @@ describe( 'NewStandardsSection', () => {
 		expect( screen.getByRole( 'button', { name: 'Rescan to confirm' } ) ).toBeTruthy();
 	} );
 
-	it( 'offers Undo and a link to review the setting when poppy is on but the check still is not passing', () => {
+	it( 'offers a link to review the setting without Undo when poppy was already on before this session', () => {
 		// Act
 		renderSection( [ getCheck( { state: 'partial' } ) ], getFlow( { isPoppyEnabled: true, isPoppyBlocked: true, poppyFixMessage: 'OAuth conflict' } ) );
 
 		// Assert
-		expect( screen.getByRole( 'button', { name: 'Undo' } ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: 'Undo' } ) ).toBeNull();
 		expect( screen.getByRole( 'link', { name: 'Review setting: Personal agent file (Poppy)' } ).getAttribute( 'href' ) ).toContain( 'expand_module=agent-discovery' );
 		expect( screen.queryByRole( 'button', { name: 'Rescan to confirm' } ) ).toBeNull();
 		expect( screen.getByText( 'OAuth conflict' ) ).toBeTruthy();
+	} );
+
+	it( 'starts the rescan from the new standards row', () => {
+		// Arrange
+		const flow = getFlow( { isPoppyEnabled: true, isPoppyTurnedOnSinceScan: true } );
+		renderSection( [ getCheck() ], flow );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Rescan to confirm' } ) );
+
+		// Assert
+		expect( flow.startScan ).toHaveBeenCalledWith( expect.objectContaining( { targetLocation: 'new_standards_row' } ) );
 	} );
 
 	it( 'disables Rescan to confirm and shows the next scan time during the cooldown', () => {

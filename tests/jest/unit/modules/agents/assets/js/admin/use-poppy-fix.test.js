@@ -358,4 +358,94 @@ describe( 'usePoppyFix', () => {
 		// Assert
 		expect( result.current.poppyFixMessage ).toBe( '' );
 	} );
+
+	it( 'fetches the status only once after Fix it when the poppy row is shown', async () => {
+		// Arrange
+		const props = getProps( { hasPoppyRow: true } );
+		const { result } = renderHook( () => usePoppyFix( props ) );
+
+		// Act
+		await act( () => result.current.applyPoppyFix() );
+		await act( async () => {
+			await Promise.resolve();
+		} );
+
+		// Assert
+		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'fetches the status again when a later scan finishes after Fix it', async () => {
+		// Arrange
+		const initialProps = getProps( { hasPoppyRow: true } );
+		const { result, rerender } = renderHook( ( props ) => usePoppyFix( props ), { initialProps } );
+		await act( () => result.current.applyPoppyFix() );
+
+		// Act
+		rerender( { ...initialProps, scanRanAt: '2026-12-22T12:00:00Z' } );
+		await act( async () => {
+			await Promise.resolve();
+		} );
+
+		// Assert
+		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'fetches the status on a later scan when the poppy row was not shown during Fix it', async () => {
+		// Arrange
+		const initialProps = getProps( { hasPoppyRow: false } );
+		const { result, rerender } = renderHook( ( props ) => usePoppyFix( props ), { initialProps } );
+		await act( () => result.current.applyPoppyFix() );
+
+		// Act
+		rerender( { ...initialProps, hasPoppyRow: true, scanRanAt: '2026-12-22T12:00:00Z' } );
+		await act( async () => {
+			await Promise.resolve();
+		} );
+
+		// Assert
+		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'ignores a late status fetch from the effect that resolves after Undo', async () => {
+		// Arrange
+		let resolveStatus;
+		fetchPoppyStatus.mockReturnValue( new Promise( ( resolve ) => {
+			resolveStatus = resolve;
+		} ) );
+		const props = getProps( { initialEnabled: true, hasPoppyRow: true } );
+		const { result } = renderHook( () => usePoppyFix( props ) );
+		await act( () => result.current.undoPoppyFix() );
+
+		// Act
+		await act( async () => {
+			resolveStatus( { status: BLOCKED_STATUS, document: null } );
+			await Promise.resolve();
+		} );
+
+		// Assert
+		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 1 );
+		expect( result.current.isPoppyEnabled ).toBe( false );
+		expect( result.current.poppyFixMessage ).toBe( '' );
+		expect( result.current.isPoppyBlocked ).toBe( false );
+	} );
+
+	it( 'fetches the status once per Fix it when Fix it is clicked again after Undo', async () => {
+		// Arrange
+		const props = getProps( { hasPoppyRow: true } );
+		const { result } = renderHook( () => usePoppyFix( props ) );
+		await act( () => result.current.applyPoppyFix() );
+		await act( () => result.current.undoPoppyFix() );
+		fetchPoppyStatus.mockResolvedValue( { status: BLOCKED_STATUS, document: null } );
+
+		// Act
+		await act( () => result.current.applyPoppyFix() );
+		await act( async () => {
+			await Promise.resolve();
+		} );
+
+		// Assert
+		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 2 );
+		expect( result.current.poppyFixMessage ).toBe( 'OAuth conflict' );
+		expect( result.current.isPoppyBlocked ).toBe( true );
+	} );
 } );

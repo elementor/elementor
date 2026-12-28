@@ -5,13 +5,12 @@ import Stack from '@elementor/ui/Stack';
 import { __, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
-import { TARGET_LOCATION_FIX_ROW, TARGET_NAME_RESCAN } from '../../analytics/agent-ready-events';
+import { TARGET_LOCATION_NEW_STANDARDS_ROW, TARGET_NAME_RESCAN } from '../../analytics/agent-ready-events';
 import { EXPAND_MODULE_QUERY_PARAM, MODULE_AGENT_DISCOVERY } from '../../constants';
 import {
 	getNewStandardStateLabel,
-	NEW_STANDARD_STATE_NOT_APPLICABLE,
-	NEW_STANDARD_STATE_PASS,
 	POPPY_DISCOVERY_CHECK_ID,
+	STATES_WITHOUT_ACTIONS,
 } from '../scanner-new-standards';
 import { CreateForMeButton } from './fix-row-actions';
 import { useNextScanLabel } from './rescan-control';
@@ -20,8 +19,6 @@ const rowActionSx = {
 	color: 'text.primary',
 	fontWeight: 500,
 };
-
-const STATES_WITHOUT_ACTIONS = [ NEW_STANDARD_STATE_PASS, NEW_STANDARD_STATE_NOT_APPLICABLE ];
 
 const getPoppySettingUrl = ( agentAccessUrl ) => {
 	const url = new URL( agentAccessUrl, window.location.href );
@@ -75,7 +72,7 @@ const RescanToConfirmButton = ( { flow } ) => {
 			color="inherit"
 			size="small"
 			disabled={ flow.isPoppyFixSaving || isCoolingDown }
-			onClick={ () => flow.startScan( { targetName: TARGET_NAME_RESCAN, targetLocation: TARGET_LOCATION_FIX_ROW } ) }
+			onClick={ () => flow.startScan( { targetName: TARGET_NAME_RESCAN, targetLocation: TARGET_LOCATION_NEW_STANDARDS_ROW } ) }
 			sx={ rowActionSx }
 		>
 			{ isCoolingDown ? nextScanLabel : __( 'Rescan to confirm', 'elementor' ) }
@@ -111,10 +108,12 @@ ReviewSettingLink.propTypes = {
 };
 
 const PoppyEnabledActions = ( { check, flow, agentAccessUrl } ) => (
-	<Stack direction="row" alignItems="center">
-		<Button variant="text" color="secondary" size="small" disabled={ flow.isPoppyFixSaving } onClick={ flow.undoPoppyFix }>
-			{ __( 'Undo', 'elementor' ) }
-		</Button>
+	<Stack direction="row" alignItems="center" gap={ 1 }>
+		{ flow.isPoppyTurnedOnSinceScan && (
+			<Button variant="text" color="secondary" size="small" disabled={ flow.isPoppyFixSaving } onClick={ flow.undoPoppyFix }>
+				{ __( 'Undo', 'elementor' ) }
+			</Button>
+		) }
 		{ flow.isPoppyTurnedOnSinceScan && ! flow.isPoppyBlocked
 			? <RescanToConfirmButton flow={ flow } />
 			: <ReviewSettingLink check={ check } agentAccessUrl={ agentAccessUrl } /> }

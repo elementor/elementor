@@ -7,6 +7,7 @@ import {
 	FAILING_CHECK_STATUSES,
 	getPriorityFromTier,
 	isNeutralCheck,
+	normalizeCheckId,
 	OUTSIDE_SCAN_STATUS_FAILED,
 	OUTSIDE_SCAN_STATUS_OK,
 	RESULTLESS_CHECK_STATUSES,
@@ -17,11 +18,13 @@ import {
 } from './scanner-constants';
 import {
 	getExplainPrompt,
-	getNotApplicableReason,
+	getNewStandardCopyOverride,
 	getNewStandardDotStatus,
 	getNewStandardState,
+	getNotApplicableReason,
 	isNewStandardCheck,
 	NEW_STANDARD_STATE_NOT_APPLICABLE,
+	STATES_WITHOUT_ACTIONS,
 } from './scanner-new-standards';
 import { normalizeReadinessScore, READINESS_SCORE_MAX } from './scanner-score';
 
@@ -122,18 +125,21 @@ const toPassingCheck = ( check, layers, activeWeight ) => ( {
 
 const toNewStandardCheck = ( check ) => {
 	const state = getNewStandardState( check );
-	const title = check.label || check.id;
+	const id = normalizeCheckId( check.id );
+	const copyOverride = getNewStandardCopyOverride( id );
+	const title = copyOverride?.title ?? ( check.label || id );
 	const evidence = check.message || ( NEW_STANDARD_STATE_NOT_APPLICABLE === state ? getNotApplicableReason() : '' );
-	const whatItMeans = check.description ?? '';
+	const whatItMeans = copyOverride?.whatItMeans ?? check.description ?? '';
+	const howToFix = STATES_WITHOUT_ACTIONS.includes( state ) ? '' : ( copyOverride?.howToFix ?? classifyCheckFix( check ).howToFix );
 
 	return {
-		id: check.id,
+		id,
 		title,
 		technicalName: check.label,
 		status: getNewStandardDotStatus( state ),
 		state,
 		evidence,
-		explanation: { whatItMeans, howToFix: classifyCheckFix( check ).howToFix },
+		explanation: { whatItMeans, howToFix },
 		fixPrompt: getExplainPrompt( { title, evidence, whatItMeans } ),
 	};
 };

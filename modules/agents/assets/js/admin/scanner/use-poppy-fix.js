@@ -45,11 +45,12 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 	const [ status, setStatus ] = useState( null );
 	const [ hasCheckFailed, setHasCheckFailed ] = useState( false );
 	const isMountedRef = useRef( true );
-	const latestRef = useRef( { canRescan, rescan } );
+	const latestRef = useRef( {} );
+	const loadedStatusScanRef = useRef( null );
 	const isEnabled = isStoredEnabled && isDiscoveryEnabled;
 	const shouldCheckStatus = isEnabled && hasPoppyRow;
 
-	latestRef.current = { canRescan, rescan };
+	latestRef.current = { canRescan, rescan, scanRanAt, shouldCheckStatus, canCheckStatus: isDiscoveryEnabled && hasPoppyRow };
 
 	useEffect( () => {
 		isMountedRef.current = true;
@@ -69,12 +70,27 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 			return;
 		}
 
+		const loadedStatus = loadedStatusScanRef.current;
+		const isStatusJustLoaded = null !== loadedStatus && loadedStatus.scanRanAt === scanRanAt;
+
+		loadedStatusScanRef.current = null;
+
+		if ( isStatusJustLoaded ) {
+			return;
+		}
+
+		let cancelled = false;
+
 		loadPoppyStatus().then( ( result ) => {
-			if ( isMountedRef.current ) {
+			if ( ! cancelled ) {
 				setStatus( result.status );
 				setHasCheckFailed( result.hasCheckFailed );
 			}
 		} );
+
+		return () => {
+			cancelled = true;
+		};
 	}, [ shouldCheckStatus, scanRanAt ] );
 
 	const applyFix = async () => {
@@ -99,6 +115,10 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 		if ( ! isMountedRef.current ) {
 			return;
 		}
+
+		const { shouldCheckStatus: wasCheckingStatus, canCheckStatus } = latestRef.current;
+
+		loadedStatusScanRef.current = ! wasCheckingStatus && canCheckStatus ? { scanRanAt: latestRef.current.scanRanAt } : null;
 
 		setIsStoredEnabled( true );
 		setIsTurnedOnSinceScan( true );
@@ -126,6 +146,8 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 		}
 
 		trackFeatureToggled( { featureName: FEATURE_POPPY, isEnabled: false, hasConflict: false } );
+
+		loadedStatusScanRef.current = null;
 
 		if ( isMountedRef.current ) {
 			setIsStoredEnabled( false );
