@@ -1,7 +1,7 @@
 import AddSectionView from './add-section/independent';
 
 const BaseSectionsContainerView = require( 'elementor-views/base-sections-container' );
-const { isCompoundAtomicType } = require( 'elementor-editor/utils/element-types' );
+const { isCompositeWidgetRoot, isCompoundAtomicType } = require( 'elementor-editor/utils/element-types' );
 
 const Preview = BaseSectionsContainerView.extend( {
 	initialize() {
@@ -81,11 +81,12 @@ const Preview = BaseSectionsContainerView.extend( {
 
 	createElementFromModel( model, options = {} ) {
 		const wrappedElementTypes = [ 'widget', 'section', 'column' ];
+		const isWrappable = wrappedElementTypes.includes( model.elType ) || isCompoundAtomicType( model.elType ) || isCompositeWidgetRoot( model );
 
 		return BaseSectionsContainerView.prototype.createElementFromModel.call(
 			this,
 			model,
-			{ ...options, shouldWrap: ( wrappedElementTypes.includes( model.elType ) || isCompoundAtomicType( model.elType ) ) && ! model.widgetType?.startsWith( 'e-form-' ) },
+			{ ...options, shouldWrap: isWrappable && ! model.widgetType?.startsWith( 'e-form-' ) },
 		);
 	},
 
