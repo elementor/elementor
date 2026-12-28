@@ -24,30 +24,6 @@ class Code_Effect_Code_Refs {
 		return self::map_items( $items, [ self::class, 'inline_option_code' ] );
 	}
 
-	public static function has_unstored_code( $elements ): bool {
-		if ( ! is_array( $elements ) ) {
-			return false;
-		}
-
-		foreach ( $elements as $element ) {
-			if ( ! is_array( $element ) ) {
-				continue;
-			}
-
-			foreach ( Interactions_Decoder::get_items( $element['interactions'] ?? null ) as $item ) {
-				if ( self::is_code_effect_item( $item ) && ! self::has_only_stored_code( $item ) ) {
-					return true;
-				}
-			}
-
-			if ( self::has_unstored_code( $element['elements'] ?? null ) ) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
 	public static function has_code( $elements ): bool {
 		if ( ! is_array( $elements ) ) {
 			return false;
