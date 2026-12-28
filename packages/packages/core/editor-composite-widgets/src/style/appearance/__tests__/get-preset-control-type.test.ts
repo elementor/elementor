@@ -14,8 +14,8 @@ const presetWithOptions = ( count: number ): CompositeWidgetPreset => ( {
 
 describe( 'getPresetControlType', () => {
 	it.each( [
-		{ count: 2, expected: 'inline-toggle' },
-		{ count: 3, expected: 'full-width-toggle' },
+		{ count: 2, expected: 'toggle' },
+		{ count: 3, expected: 'toggle' },
 		{ count: 4, expected: 'select' },
 		{ count: 6, expected: 'select' },
 	] )( 'should pick $expected for $count options', ( { count, expected } ) => {
