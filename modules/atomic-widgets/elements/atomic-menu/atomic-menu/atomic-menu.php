@@ -369,7 +369,7 @@ class Atomic_Menu extends Atomic_Element_Base {
 							'layout' => 'custom',
 						] ),
 					Switch_Control::bind_to( self::HORIZONTAL_SCROLL_PROP )
-						->set_label( __( 'Horizontal Scroll', 'elementor' ) ),
+						->set_label( __( 'Horizontal scroll', 'elementor' ) ),
 				] ),
 			Section::make()
 				->set_label( __( 'Menu Settings', 'elementor' ) )

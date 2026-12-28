@@ -625,7 +625,7 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			await editor.v4Panel.openTab( 'general' );
 
 			const horizontalScrollSwitch = editor.page.locator( '[data-type="settings-field"]' )
-				.filter( { hasText: 'Horizontal Scroll' } )
+				.filter( { hasText: 'Horizontal scroll' } )
 				.getByRole( 'checkbox' );
 
 			await expect( horizontalScrollSwitch ).toBeVisible();
