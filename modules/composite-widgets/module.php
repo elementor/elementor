@@ -22,10 +22,12 @@ use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Site\Live_Copies_Notifier;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Initial_States;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Resolved_Widget_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
@@ -45,10 +47,10 @@ class Module extends BaseModule {
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
 	];
-	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'interactions', 'style', Widget_Definition::SETTINGS_KEY ];
+	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'interactions', 'style', Widget_Definition::SETTINGS_KEY, Widget_Definition::INITIAL_STATES_KEY ];
 	const EDITOR_KEYWORDS_KEY = 'keywords';
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
-	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style' ];
+	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style', Widget_Definition::INITIAL_STATES_KEY ];
 	const INSERTABLE_KEY = 'insertable';
 	const CAN_INSERT_FILTER = 'elementor/composite-widgets/can-insert';
 	const PARTS_EDITABLE_KEY = 'parts_editable';
@@ -141,7 +143,10 @@ class Module extends BaseModule {
 		$rendered_parts = new Rendered_Widget_Parts();
 		$rendered_parts->register_hooks();
 
-		( new Widget_Render_Settings( $this->get_native_widgets() ) )->register_hooks();
+		$resolved_settings = new Resolved_Widget_Settings( $this->get_native_widgets() );
+		$resolved_settings->register_hooks();
+
+		( new Widget_Render_Settings( $this->get_native_widgets(), $resolved_settings ) )->register_hooks();
 		( new Widget_Render_Parts( $this->get_native_widgets(), $rendered_parts ) )->register_hooks();
 		( new Widget_Scripts( $this->get_native_widgets() ) )->register_hooks();
 
@@ -156,7 +161,7 @@ class Module extends BaseModule {
 
 		$post_widget_ids = new Post_Widget_Ids();
 
-		( new Widget_Render_Classes( fn () => $definitions_cache->get(), $rendered_parts ) )->register_hooks();
+		( new Widget_Render_Classes( fn () => $definitions_cache->get(), $rendered_parts, new Initial_States( $this->get_native_widgets(), $resolved_settings ) ) )->register_hooks();
 		$post_widget_ids->register_hooks();
 		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
 		( new Live_Copies_Notifier() )->register_hooks();

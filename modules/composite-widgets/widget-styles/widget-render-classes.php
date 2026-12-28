@@ -20,15 +20,18 @@ class Widget_Render_Classes {
 
 	private Rendered_Widget_Parts $rendered_parts;
 
+	private Initial_States $initial_states;
+
 	/** @var array<string, string[]> Element id => class names. */
 	private array $classes_by_element_id = [];
 
 	/** @var array<string, string[]> Root element id => the element ids it indexed. */
 	private array $indexed_ids_by_root_id = [];
 
-	public function __construct( callable $get_definitions, Rendered_Widget_Parts $rendered_parts ) {
+	public function __construct( callable $get_definitions, Rendered_Widget_Parts $rendered_parts, Initial_States $initial_states ) {
 		$this->get_definitions = $get_definitions;
 		$this->rendered_parts = $rendered_parts;
+		$this->initial_states = $initial_states;
 	}
 
 	public function register_hooks(): void {
@@ -46,14 +49,18 @@ class Widget_Render_Classes {
 		}
 
 		$part_classes = Part_Classes::get( $definition, $widget_marker );
+		$parts = $this->rendered_parts->get_parts( $element->get_id() );
+		$state_classes = $this->initial_states->get_classes( $element->get_id(), $definition, $widget_marker, $parts );
 		$indexed_ids = [];
 
-		foreach ( $this->rendered_parts->get_parts( $element->get_id() ) as $element_id => $part ) {
-			if ( empty( $part_classes[ $part ] ) ) {
+		foreach ( $parts as $element_id => $part ) {
+			$classes = array_merge( $part_classes[ $part ] ?? [], $state_classes[ $element_id ] ?? [] );
+
+			if ( empty( $classes ) ) {
 				continue;
 			}
 
-			$this->classes_by_element_id[ $element_id ] = $part_classes[ $part ];
+			$this->classes_by_element_id[ $element_id ] = $classes;
 			$indexed_ids[] = $element_id;
 		}
 
