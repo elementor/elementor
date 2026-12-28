@@ -41,6 +41,7 @@ use Elementor\Modules\Agents\Classes\Scanner_Report_Store;
 use Elementor\Modules\Agents\Classes\Scanner_Orchestrator;
 use Elementor\Modules\Agents\Classes\Scanner_Rest_Api;
 use Elementor\Modules\Agents\Classes\Score_Tiers;
+use Elementor\Modules\Agents\Components\Discovery\Organization_Identity;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Self_Check;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Status;
@@ -215,10 +216,10 @@ class Module extends BaseModule {
 		add_action( 'update_option_home', [ $this, 'flush_poppy_issuer_guard' ] );
 		add_action( 'update_option_siteurl', [ $this, 'flush_poppy_issuer_guard' ] );
 
-		foreach ( Poppy_Json::ORGANIZATION_NAME_OPTIONS as $option ) {
-			add_action( "add_option_{$option}", [ $this, 'on_poppy_organization_option_change' ] );
-			add_action( "update_option_{$option}", [ $this, 'on_poppy_organization_option_change' ] );
-			add_action( "delete_option_{$option}", [ $this, 'on_poppy_organization_option_change' ] );
+		foreach ( Organization_Identity::ORGANIZATION_NAME_OPTIONS as $option ) {
+			add_action( "add_option_{$option}", [ $this, 'on_organization_option_change' ] );
+			add_action( "update_option_{$option}", [ $this, 'on_organization_option_change' ] );
+			add_action( "delete_option_{$option}", [ $this, 'on_organization_option_change' ] );
 		}
 
 		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_LLMS_TXT ) ) {
@@ -1060,7 +1061,7 @@ class Module extends BaseModule {
 		}
 	}
 
-	public function on_poppy_organization_option_change(): void {
+	public function on_organization_option_change(): void {
 		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
 			return;
 		}
