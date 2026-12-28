@@ -127,6 +127,7 @@ class Modules_Manager {
 			'content-sanitizer',
 			'atomic-widgets',
 			'composite-widgets',
+			'widgets-library',
 			'global-classes',
 			'default-styles',
 			'variables',
