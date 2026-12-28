@@ -6,7 +6,6 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
@@ -14,6 +13,7 @@ use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Preset_Choice;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Root_Update;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Settings_Choice;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
@@ -284,7 +284,7 @@ class Test_Widget_Root_Update extends Elementor_Test_Base {
 
 	private function registry(): Widgets_Definitions_Registry {
 		$registry = new Widgets_Definitions_Registry(
-			Widget_Definition_Validator::make( Core_Widgets::make( [ Settings_Widget_Fixture::class ] ) ),
+			Widget_Definition_Validator::make( Native_Widgets::make( [ Settings_Widget_Fixture::class ] ) ),
 			new Definition_Migrator( Migrations_Orchestrator::make() ),
 			fn () => null
 		);
