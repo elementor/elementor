@@ -1335,6 +1335,7 @@ class Module extends BaseModule {
 		if ( ! $force_signal && ! $this->settings->has_any_active( [
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
 		] ) ) {
 			return;
 		}
