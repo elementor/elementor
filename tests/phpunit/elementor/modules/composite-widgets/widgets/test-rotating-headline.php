@@ -110,6 +110,20 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		$this->assertSame( [ 'Word 3' ], $this->get_current_words( $past_the_end_html ) );
 	}
 
+	public function test_registry__motion_lists_every_motion_setting_starting_with_the_start_word() {
+		// Arrange.
+		$general = $this->get_registered_definition()['general'];
+
+		// Act.
+		$motion = current( array_filter( $general, fn ( array $entry ) => 'Motion' === ( $entry['section'] ?? null ) ) );
+
+		// Assert.
+		$this->assertSame(
+			[ 'start_word', 'interval', 'speed', 'loop', 'cursor', 'pause_on_hover' ],
+			array_map( fn ( array $field ) => $field['target']['setting'], $motion['fields'] )
+		);
+	}
+
 	public function test_create__a_new_copy_has_no_interaction() {
 		// Act.
 		$instance = $this->create_instance();

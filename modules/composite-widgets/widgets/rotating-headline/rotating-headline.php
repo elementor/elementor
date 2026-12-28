@@ -188,6 +188,7 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 			[
 				'section' => __( 'Motion', 'elementor' ),
 				'fields' => [
+					self::setting_field( __( 'Start with word', 'elementor' ), 'start_word' ),
 					self::setting_field( __( 'Time per word', 'elementor' ), 'interval' ),
 					self::setting_field( __( 'Change speed', 'elementor' ), 'speed' ),
 					self::setting_field( __( 'Loop', 'elementor' ), 'loop' ),
