@@ -9,6 +9,20 @@ import { EVENT_TRIGGER, extractString } from './prop-value-utils';
 
 const ORPHANED_LISTENERS_NOTIFICATION_ID = 'interaction-event-listeners-orphaned';
 
+type DeclaredEventsProvider = ( elementId: ElementID ) => string[];
+
+const declaredEventsProviders = new Set< DeclaredEventsProvider >();
+
+// Events an element can receive that no interaction fires, for example from a widget's frontend handler.
+export function registerDeclaredEventsProvider( provider: DeclaredEventsProvider ): () => void {
+	declaredEventsProviders.add( provider );
+
+	return () => declaredEventsProviders.delete( provider );
+}
+
+const getDeclaredEvents = ( elementId: ElementID ) =>
+	[ ...declaredEventsProviders ].flatMap( ( provider ) => provider( elementId ) );
+
 type EventKey = 'fires_event' | 'event';
 
 function getEventNames( interactions: ElementInteractions | undefined, key: EventKey, trigger?: string ): string[] {
@@ -45,8 +59,10 @@ function getAncestorIds( elementId: ElementID ): ElementID[] {
 }
 
 export function getReachableFiredEvents( elementId: ElementID ): string[] {
+	const declaredEvents = getDeclaredEvents( elementId );
+
 	if ( isComponentDocument() ) {
-		return getDocumentFiredEvents();
+		return [ ...new Set( [ ...getDocumentFiredEvents(), ...declaredEvents ] ) ];
 	}
 
 	const relatedIds = [
@@ -55,7 +71,15 @@ export function getReachableFiredEvents( elementId: ElementID ): string[] {
 	];
 	const firedEvents = relatedIds.flatMap( ( id ) => getFiredEvents( getElementInteractions( id ) ) );
 
-	return [ ...new Set( firedEvents ) ];
+	return [ ...new Set( [ ...firedEvents, ...declaredEvents ] ) ];
+}
+
+function getOrphanableListenedEvents( elementId: ElementID ): string[] {
+	const declaredEvents = getDeclaredEvents( elementId );
+
+	return getListenedEvents( getElementInteractions( elementId ) ).filter(
+		( event ) => ! declaredEvents.includes( event )
+	);
 }
 
 export function findListenersOf(
@@ -67,18 +91,18 @@ export function findListenersOf(
 		return [];
 	}
 
-	const survivingInteractions = [
-		...getElements()
-			.filter( ( element ) => ! excludedElementIds.includes( element.id as ElementID ) )
-			.map( ( element ) => getElementInteractions( element.id as ElementID ) ),
-		...remainingInteractions,
-	];
+	const survivingElementIds = getElements()
+		.map( ( element ) => element.id as ElementID )
+		.filter( ( id ) => ! excludedElementIds.includes( id ) );
 
 	const stillFiredEvents = new Set( [
 		...getDocumentFiredEvents( excludedElementIds ),
 		...remainingInteractions.flatMap( getFiredEvents ),
 	] );
-	const listenedEvents = new Set( survivingInteractions.flatMap( getListenedEvents ) );
+	const listenedEvents = new Set( [
+		...survivingElementIds.flatMap( getOrphanableListenedEvents ),
+		...remainingInteractions.flatMap( getListenedEvents ),
+	] );
 
 	return [ ...new Set( firedEvents ) ].filter(
 		( event ) => ! stillFiredEvents.has( event ) && listenedEvents.has( event )
