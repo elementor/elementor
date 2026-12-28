@@ -82,6 +82,10 @@ class Atomic_Styles_Manager {
 
 		$this->enqueued_post_ids = $this->post_ids;
 
+		$this->cache_validity->defer_writes( fn() => $this->register_and_render_styles() );
+	}
+
+	private function register_and_render_styles(): void {
 		do_action( 'elementor/atomic-widgets/styles/register', $this, array_values( $this->post_ids ) );
 
 		$get_styles_memo = new Memo();

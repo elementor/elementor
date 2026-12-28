@@ -1,98 +1,189 @@
+import { getElementLabel } from '@elementor/editor-elements';
+
 import { ANGIE_PROMPTS } from '../prompts';
 
+jest.mock( '@elementor/editor-elements', () => ( {
+	getElementLabel: jest.fn(),
+} ) );
+
 const ELEMENT_ID = 'abc123';
-const SELECTED_ELEMENT_ID = 'selected-1';
+const USER_REQUEST = '\n\nI want to: ';
 
 describe( 'ANGIE_PROMPTS', () => {
-	it( 'builds the text prompt', () => {
-		// Act
-		const prompt = ANGIE_PROMPTS.text( ELEMENT_ID );
-
-		// Assert
-		expect( prompt ).toBe( `At element ${ ELEMENT_ID } I want: ` );
+	beforeEach( () => {
+		jest.mocked( getElementLabel ).mockReturnValue( 'Heading' );
 	} );
 
-	it( 'builds the image prompt', () => {
+	it( 'names the element by its type and keeps the ID in the hidden context', () => {
 		// Act
-		const prompt = ANGIE_PROMPTS.image( ELEMENT_ID );
+		const { prompt, agentContext } = ANGIE_PROMPTS.text( ELEMENT_ID );
 
 		// Assert
-		expect( prompt ).toBe( `At element ${ ELEMENT_ID }, image, I want: ` );
+		expect( prompt ).toBe( `Edit the text in this Heading.${ USER_REQUEST }` );
+		expect( prompt ).not.toContain( ELEMENT_ID );
+		expect( agentContext ).toEqual( {
+			entryPoint: 'atomic-text',
+			editor: 'atomic',
+			elementId: ELEMENT_ID,
+			instructions: expect.stringContaining( 'Change only the text of this element.' ),
+		} );
 	} );
 
-	it( 'builds the named image prompt', () => {
+	it( 'tells the agent to report how many component instances an edit from the Components panel affected', () => {
 		// Act
-		const prompt = ANGIE_PROMPTS.namedImage( ELEMENT_ID, 'logo' );
+		const { prompt, agentContext } = ANGIE_PROMPTS.componentsTab();
 
 		// Assert
-		expect( prompt ).toBe( `At element ${ ELEMENT_ID }, image "logo", I want: ` );
+		expect( prompt ).toBe( 'Help me with my components.\n\nI want to: ' );
+		expect( agentContext?.instructions ).toContain( 'tell the user how many instances and pages it affected' );
 	} );
 
-	it( 'builds the background image prompt', () => {
+	it( 'tells the agent to read the current text first, and to ask instead of guessing when it is empty', () => {
 		// Act
-		const prompt = ANGIE_PROMPTS.backgroundImage( ELEMENT_ID );
+		const { agentContext } = ANGIE_PROMPTS.text( ELEMENT_ID );
 
 		// Assert
-		expect( prompt ).toBe( `At element ${ ELEMENT_ID }, background image, I want: ` );
+		expect( agentContext?.instructions ).toContain( 'Read the current text first.' );
+		expect( agentContext?.instructions ).toContain( 'ask the user what it is instead of guessing' );
+	} );
+
+	it.each( [
+		[ 'custom CSS', () => ANGIE_PROMPTS.customCss( { elementId: ELEMENT_ID } ) ],
+		[ 'styles', () => ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ) ],
+		[ 'class styles', () => ANGIE_PROMPTS.classSelector( ELEMENT_ID, 'hero' ) ],
+		[ 'interactions', () => ANGIE_PROMPTS.interactions( { elementId: ELEMENT_ID } ) ],
+		[ 'default style', () => ANGIE_PROMPTS.defaultStylesManager( 'h1' ) ],
+	] )( 'tells the agent to read the current %s and keep it, without stopping to ask', ( what, build ) => {
+		// Act
+		const { agentContext } = build();
+
+		// Assert
+		expect( agentContext?.instructions ).toContain( `Read the current ${ what } first and keep what's there.` );
+		expect( agentContext?.instructions ).not.toContain( 'ask the user what it is' );
+	} );
+
+	it( 'names the selected tag in the default styles prompt', () => {
+		// Act
+		const { prompt, agentContext } = ANGIE_PROMPTS.defaultStylesManager( 'h1' );
+
+		// Assert
+		expect( prompt ).toBe( 'Help me with the h1 default style.\n\nI want to: ' );
+		expect( agentContext ).toMatchObject( { entryPoint: 'atomic-default-styles', tag: 'h1' } );
+	} );
+
+	it( 'falls back to all default styles when no tag is given', () => {
+		// Act
+		const { prompt } = ANGIE_PROMPTS.defaultStylesManager();
+
+		// Assert
+		expect( prompt ).toBe( 'Help me with my default styles.\n\nI want to: ' );
+	} );
+
+	it.each( [
+		[ 'image', () => ANGIE_PROMPTS.image( ELEMENT_ID ) ],
+		[ 'background image', () => ANGIE_PROMPTS.backgroundImage( ELEMENT_ID ) ],
+		[ 'named image', () => ANGIE_PROMPTS.namedImage( ELEMENT_ID, 'icon' ) ],
+	] )( 'tells the agent to wait for approval before importing the %s', ( _, build ) => {
+		// Act
+		const { agentContext } = build();
+
+		// Assert
+		expect( agentContext?.instructions ).toContain( "wait for the user's approval before importing it" );
+	} );
+
+	it( 'falls back to "this element" when the element type has no label', () => {
+		// Arrange
+		jest.mocked( getElementLabel ).mockImplementation( () => {
+			throw new Error( 'No label' );
+		} );
+
+		// Act
+		const { prompt } = ANGIE_PROMPTS.image( ELEMENT_ID );
+
+		// Assert
+		expect( prompt ).toBe( `Create or change the image in this element.${ USER_REQUEST }` );
+	} );
+
+	it.each( [
+		[ 'image', () => ANGIE_PROMPTS.image( ELEMENT_ID ), 'Create or change the image in this Heading.' ],
+		[
+			'background image',
+			() => ANGIE_PROMPTS.backgroundImage( ELEMENT_ID ),
+			'Create or change the background image of this Heading.',
+		],
+		[
+			'custom CSS',
+			() => ANGIE_PROMPTS.customCss( { elementId: ELEMENT_ID } ),
+			'Edit the custom CSS of this Heading.',
+		],
+		[ 'style tab', () => ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ), 'Edit the styles of this Heading.' ],
+		[
+			'interactions',
+			() => ANGIE_PROMPTS.interactions( { elementId: ELEMENT_ID } ),
+			'Add or edit interactions on this Heading.',
+		],
+	] )( 'builds the %s prompt without IDs', ( _, build, scope ) => {
+		// Act
+		const { prompt, agentContext } = build();
+
+		// Assert
+		expect( prompt ).toBe( `${ scope }${ USER_REQUEST }` );
+		expect( agentContext ).toMatchObject( { editor: 'atomic', elementId: ELEMENT_ID } );
+	} );
+
+	it( 'builds the named image prompt with a readable property name', () => {
+		// Act
+		const { prompt, agentContext } = ANGIE_PROMPTS.namedImage( ELEMENT_ID, 'hover_image' );
+
+		// Assert
+		expect( prompt ).toBe( `Create or change the hover image in this Heading.${ USER_REQUEST }` );
+		expect( agentContext ).toMatchObject( { imageProp: 'hover_image', elementId: ELEMENT_ID } );
+	} );
+
+	it( 'adds "image" to a named image property that does not end with it', () => {
+		// Act
+		const { prompt } = ANGIE_PROMPTS.namedImage( ELEMENT_ID, 'logo' );
+
+		// Assert
+		expect( prompt ).toBe( `Create or change the logo image in this Heading.${ USER_REQUEST }` );
+	} );
+
+	it( 'sanitizes quotes and newlines in the class label', () => {
+		// Act
+		const { prompt, agentContext } = ANGIE_PROMPTS.classSelector( ELEMENT_ID, 'my "hero"\nclass' );
+
+		// Assert
+		expect( prompt ).toBe( `Edit the "my 'hero' class" class on this Heading.${ USER_REQUEST }` );
+		expect( agentContext ).toMatchObject( {
+			classLabel: "my 'hero' class",
+			instructions: expect.stringContaining( 'Make the change without asking first, then tell the user' ),
+		} );
 	} );
 
 	describe( 'controlHeader', () => {
 		it.each( [
-			{
-				source: 'text',
-				params: {
-					elementId: ELEMENT_ID,
-					controlType: 'inline-editing',
-					bind: 'title',
-					path: [ 'title' ],
-				},
-				prompt: `At element ${ ELEMENT_ID } I want: `,
-			},
-			{
-				source: 'image',
-				params: {
-					elementId: ELEMENT_ID,
-					controlType: 'image',
-					bind: 'image',
-					path: [ 'image' ],
-				},
-				prompt: `At element ${ ELEMENT_ID }, image, I want: `,
-			},
-			{
-				source: 'named image',
-				params: {
-					elementId: ELEMENT_ID,
-					controlType: 'image',
-					bind: 'logo',
-					path: [ 'logo' ],
-				},
-				prompt: `At element ${ ELEMENT_ID }, image "logo", I want: `,
-			},
-			{
-				source: 'background image',
-				params: {
-					elementId: SELECTED_ELEMENT_ID,
-					controlType: 'image',
-					bind: 'image',
-					path: [ 'background', 'background-overlay', '0', 'image' ],
-				},
-				prompt: `At element ${ SELECTED_ELEMENT_ID }, background image, I want: `,
-			},
-		] )( 'returns the $source prompt', ( { params, prompt } ) => {
+			[ 'text', { controlType: 'inline-editing', bind: 'title', path: [ 'title' ] }, 'atomic-text' ],
+			[ 'image', { controlType: 'image', bind: 'image', path: [ 'image' ] }, 'atomic-image' ],
+			[
+				'background image',
+				{ controlType: 'image', bind: 'image', path: [ 'background', 'image' ] },
+				'atomic-background-image',
+			],
+		] )( 'returns the %s prompt', ( _, params, entryPoint ) => {
 			// Act
-			const result = ANGIE_PROMPTS.controlHeader( params );
+			const result = ANGIE_PROMPTS.controlHeader( { elementId: ELEMENT_ID, ...params } );
 
 			// Assert
-			expect( result ).toBe( prompt );
+			expect( result?.agentContext?.entryPoint ).toBe( entryPoint );
 		} );
 
-		it( 'returns null for a control type without a prompt', () => {
+		it( 'returns null for other controls', () => {
 			// Act
 			const result = ANGIE_PROMPTS.controlHeader( {
 				elementId: ELEMENT_ID,
-				controlType: 'link',
-				bind: 'link',
-				path: [ 'link' ],
+				controlType: 'select',
+				bind: 'tag',
+				path: [ 'tag' ],
 			} );
 
 			// Assert
@@ -100,123 +191,56 @@ describe( 'ANGIE_PROMPTS', () => {
 		} );
 	} );
 
-	it( 'builds the custom CSS prompt', () => {
+	it.each( [
+		[ 'class manager', () => ANGIE_PROMPTS.classManager(), 'Help me with my global classes.' ],
+		[ 'default styles', () => ANGIE_PROMPTS.defaultStylesManager(), 'Help me with my default styles.' ],
+		[ 'variables manager', () => ANGIE_PROMPTS.variablesManager(), 'Help me with my design system variables.' ],
+		[ 'components tab', () => ANGIE_PROMPTS.componentsTab(), 'Help me with my components.' ],
+	] )( 'builds the %s prompt', ( _, build, scope ) => {
 		// Act
-		const prompt = ANGIE_PROMPTS.customCss( { elementId: 'el-css' } );
+		const { prompt, agentContext } = build();
 
 		// Assert
-		expect( prompt ).toBe( 'At element el-css, custom CSS, I want: ' );
+		expect( prompt ).toBe( `${ scope }${ USER_REQUEST }` );
+		expect( agentContext?.instructions ).toEqual( expect.any( String ) );
 	} );
 
-	it( 'builds the style tab prompt', () => {
+	it( 'keeps the component and instance IDs out of the visible prompt', () => {
 		// Act
-		const prompt = ANGIE_PROMPTS.styleTab( { elementId: 'el-styles' } );
+		const { prompt, agentContext } = ANGIE_PROMPTS.componentInstance( {
+			componentId: 42,
+			elementId: ELEMENT_ID,
+		} as never );
 
 		// Assert
-		expect( prompt ).toBe( 'At element el-styles, styles, I want: ' );
-	} );
-
-	it( 'builds the class selector prompt', () => {
-		// Act
-		const prompt = ANGIE_PROMPTS.classSelector( 'element-1', 'My Class' );
-
-		// Assert
-		expect( prompt ).toBe( 'At element element-1, class "My Class", I want: ' );
-	} );
-
-	it( 'builds the class manager prompt', () => {
-		// Act
-		const prompt = ANGIE_PROMPTS.classManager();
-
-		// Assert
-		expect( prompt ).toBe( 'In the design system global classes, I want: ' );
-	} );
-
-	it( 'builds the default styles manager prompt', () => {
-		// Act
-		const prompt = ANGIE_PROMPTS.defaultStylesManager();
-
-		// Assert
-		expect( prompt ).toBe( 'In the design system default styles, I want: ' );
-	} );
-
-	it( 'builds the interactions prompt', () => {
-		// Act
-		const prompt = ANGIE_PROMPTS.interactions( { elementId: 'element-88' } );
-
-		// Assert
-		expect( prompt ).toBe( 'At element element-88, interactions, I want: ' );
+		expect( prompt ).toBe( `Edit this component.${ USER_REQUEST }` );
+		expect( agentContext ).toMatchObject( { componentId: 42, instanceElementId: ELEMENT_ID } );
 	} );
 
 	describe( 'variableForm', () => {
 		it.each( [
-			{
-				scenario: 'creation without a label',
-				props: { variableType: 'color' },
-				prompt: 'For new color variable I want: ',
-			},
-			{
-				scenario: 'creation with a typed label',
-				props: { variableType: 'color', label: 'Brand' },
-				prompt: 'For color variable "Brand" I want: ',
-			},
-			{
-				scenario: 'edit with a label',
-				props: { variableType: 'color', variableId: 'var-1', label: 'Primary' },
-				prompt: 'For color variable "Primary" I want: ',
-			},
-		] )( 'builds the $scenario prompt', ( { props, prompt } ) => {
+			[ 'creation without a label', {}, 'Create a color variable.' ],
+			[ 'creation with a typed label', { label: 'Brand' }, 'Create a color variable named "Brand".' ],
+			[ 'edit with a label', { label: 'Brand', variableId: 'e-gv-1' }, 'Edit the color variable "Brand".' ],
+		] )( 'builds the %s prompt', ( _, params, scope ) => {
 			// Act
-			const result = ANGIE_PROMPTS.variableForm( props );
+			const { prompt } = ANGIE_PROMPTS.variableForm( { variableType: 'color', ...params } as never );
 
 			// Assert
-			expect( result ).toBe( prompt );
+			expect( prompt ).toBe( `${ scope }${ USER_REQUEST }` );
 		} );
 	} );
 
-	it( 'builds the site content active document prompt', () => {
+	it( 'builds the site content prompt with the document ID only in the hidden context', () => {
 		// Act
-		const prompt = ANGIE_PROMPTS.siteContentActiveDocument( {
-			postId: 42,
+		const { prompt, agentContext } = ANGIE_PROMPTS.siteContentActiveDocument( {
+			postId: 12,
 			postType: 'page',
-			title: 'Menu',
+			title: 'About "us"\nteam',
 		} );
 
 		// Assert
-		expect( prompt ).toBe( 'For page "Menu" (document id 42), I want: ' );
-	} );
-
-	it( 'sanitizes quotes and newlines in the site content active document title', () => {
-		const prompt = ANGIE_PROMPTS.siteContentActiveDocument( {
-			postId: 7,
-			postType: 'page',
-			title: 'Say "hello"\nworld',
-		} );
-
-		expect( prompt ).toBe( `For page "Say 'hello' world" (document id 7), I want: ` );
-	} );
-
-	it( 'builds the variables manager prompt', () => {
-		// Act
-		const prompt = ANGIE_PROMPTS.variablesManager();
-
-		// Assert
-		expect( prompt ).toBe( 'In the design system variables, I want: ' );
-	} );
-
-	it( 'builds the component instance prompt', () => {
-		// Act
-		const prompt = ANGIE_PROMPTS.componentInstance( { componentId: 'comp-1', elementId: 'el-9' } );
-
-		// Assert
-		expect( prompt ).toBe( 'At component comp-1 (instance el-9) I want: ' );
-	} );
-
-	it( 'builds the components tab prompt', () => {
-		// Act
-		const prompt = ANGIE_PROMPTS.componentsTab();
-
-		// Assert
-		expect( prompt ).toBe( 'In components, I want: ' );
+		expect( prompt ).toBe( `Edit the page "About 'us' team".${ USER_REQUEST }` );
+		expect( agentContext ).toMatchObject( { postId: 12, postType: 'page' } );
 	} );
 } );

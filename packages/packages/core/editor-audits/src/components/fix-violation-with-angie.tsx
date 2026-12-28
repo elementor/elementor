@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { isAngieAvailable, sendPromptToAngie } from '@elementor/editor-mcp';
+import { type AngiePrompt, formatAngiePromptAsText, isAngieAvailable, sendPromptToAngie } from '@elementor/editor-mcp';
 import { AngieIcon } from '@elementor/icons';
 import { Button, IconButton, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -9,7 +9,7 @@ import { trackFindingClicked } from '../utils/tracking';
 
 type Props = {
 	audit: AuditMeta;
-	prompt: string;
+	prompt: AngiePrompt;
 	panelZIndex: number;
 	variant?: 'icon' | 'button';
 };
@@ -20,7 +20,8 @@ export default function FixViolationWithAngie( { audit, prompt, panelZIndex, var
 	}
 
 	const label = __( 'Fix with AI', 'elementor' );
-	const href = `#angie-prompt=${ encodeURIComponent( prompt ) }`;
+	// The link is the plugin fallback, which cannot receive hidden context, so it carries the full text.
+	const href = `#angie-prompt=${ encodeURIComponent( formatAngiePromptAsText( prompt ) ) }`;
 
 	const handleClick = ( event: React.MouseEvent< HTMLAnchorElement > ) => {
 		event.stopPropagation();

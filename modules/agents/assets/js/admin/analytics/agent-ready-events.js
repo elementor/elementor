@@ -53,6 +53,7 @@ export const TARGET_NAME_RESCAN = 'rescan_button';
 export const TARGET_LOCATION_HERO = 'hero';
 export const TARGET_LOCATION_FLOATING_BAR = 'floating_bar';
 export const TARGET_LOCATION_SCORE_ROW = 'score_row';
+export const TARGET_LOCATION_SCORE_HISTORY = 'score_history';
 export const TARGET_LOCATION_ERROR_SUMMARY = 'error_summary';
 export const TARGET_LOCATION_AGENT_ACCESS_OFF_BANNER = 'agent_access_off_banner';
 export const TARGET_LOCATION_FIX_ROW = 'fix_row';
