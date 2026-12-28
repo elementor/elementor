@@ -1416,8 +1416,15 @@ abstract class Document extends Controls_Stack {
 		// We need the `wp_slash` in order to avoid the unslashing during the `update_post_meta`
 		$json_value = wp_slash( wp_json_encode( $editor_data ) );
 
-		// Don't use `update_post_meta` that can't handle `revision` post type
-		$is_meta_updated = update_metadata( 'post', $this->post->ID, self::ELEMENTOR_DATA_META_KEY, $json_value );
+		$update_elements_meta = apply_filters(
+			'elementor/document/update_elements_meta',
+			// Don't use `update_post_meta` that can't handle `revision` post type
+			fn() => update_metadata( 'post', $this->post->ID, self::ELEMENTOR_DATA_META_KEY, $json_value ),
+			$this,
+			wp_unslash( $json_value )
+		);
+
+		$is_meta_updated = $update_elements_meta();
 
 		/**
 		 * Before saving data.

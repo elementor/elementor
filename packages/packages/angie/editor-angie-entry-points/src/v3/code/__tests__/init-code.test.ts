@@ -1,6 +1,10 @@
 import { clearV3AngieControls, getV3AngieControl } from '../../registry';
 import { initV3CodeControls } from '../init-code';
 
+jest.mock( '@elementor/editor-elements', () => ( {
+	getElementLabel: jest.fn( () => 'Button' ),
+} ) );
+
 describe( 'initV3CodeControls', () => {
 	beforeEach( () => {
 		clearV3AngieControls();
@@ -36,10 +40,13 @@ describe( 'initV3CodeControls', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'el-1' );
-		expect( prompt ).toContain( 'custom_css' );
-		expect( prompt ).toContain( 'Language: css.' );
-		expect( prompt ).not.toContain( '.foo' );
+		expect( prompt?.prompt ).toBe( 'Improve the CSS code in this Button.' );
+		expect( prompt?.agentContext ).toMatchObject( {
+			elementId: 'el-1',
+			controlName: 'custom_css',
+			language: 'css',
+		} );
+		expect( JSON.stringify( prompt ) ).not.toContain( '.foo' );
 	} );
 
 	it( 'getButtonLabel always returns Code with AI', () => {
