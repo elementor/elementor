@@ -117,7 +117,7 @@ export const ToggleButtonGroupUi = React.forwardRef(
 			const templateColumnsSuffix = isOffLimits ? 'auto' : '';
 
 			if ( fullWidth ) {
-				return `repeat(${ itemsCount }, 1fr) ${ templateColumnsSuffix }`;
+				return `repeat(${ itemsCount }, minmax(0, 1fr)) ${ templateColumnsSuffix }`;
 			}
 
 			return `repeat(${ itemsCount }, minmax(0, 25%)) ${ templateColumnsSuffix }`;
