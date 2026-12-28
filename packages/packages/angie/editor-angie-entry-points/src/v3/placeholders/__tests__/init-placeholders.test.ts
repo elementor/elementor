@@ -84,6 +84,8 @@ describe( 'initV3PlaceholderControls', () => {
 		expect( prompt?.agentContext ).toMatchObject( { entryPoint: 'classic-featured-image' } );
 		expect( prompt?.agentContext ).not.toHaveProperty( 'elementId' );
 		expect( prompt?.agentContext?.instructions ).toContain( "wait for the user's approval before importing it" );
+		expect( prompt?.agentContext?.instructions ).toContain( 'upload-media' );
+		expect( prompt?.agentContext?.instructions ).toContain( 'v3-page-settings' );
 	} );
 
 	it.each( [
@@ -112,5 +114,6 @@ describe( 'initV3PlaceholderControls', () => {
 		// Assert
 		expect( prompt?.prompt ).toBe( expected );
 		expect( prompt?.agentContext ).toMatchObject( { elementId: 'el-2', controlName: 'post_excerpt' } );
+		expect( prompt?.agentContext?.instructions ).toContain( 'v3-page-settings' );
 	} );
 } );

@@ -318,9 +318,11 @@ export const buildAngieV3MediaPrompt = ( {
 			controlName,
 			instructions: joinInstructions(
 				"This is the page's featured image in Page Settings, not an image inside an element. Base it on the page content.",
-				'Create the image with the image agent.',
-				IMAGE_APPROVAL,
-				"Then set it as the page's featured image."
+				'1. Call v3-page-settings with action "get". If post_featured_image is missing from the result, tell the user this page does not support a featured image and do not create one.',
+				'2. Create or pick the image with the image agent. Do not use an MCP tool to generate images.',
+				`3. ${ IMAGE_APPROVAL } After the user approves, import it once with upload-media (consent: true) using a public HTTPS image URL.`,
+				'4. Save it with v3-page-settings action "set" and patch { post_featured_image: { id, url } } from the upload result. If it fails, retry with the same attachment and do not import the image again.',
+				'Use no other write paths.'
 			),
 		} );
 	}
@@ -357,9 +359,12 @@ export const buildAngieV3ExcerptPrompt = ( {
 			entryPoint: 'classic-excerpt',
 			elementId,
 			controlName,
-			instructions: hasValue
-				? joinInstructions( readFirst( 'excerpt' ), 'Then improve or rewrite it.' )
-				: 'The excerpt control is empty. Write an excerpt based on the page content.',
+			instructions: joinInstructions(
+				hasValue
+					? joinInstructions( readFirst( 'excerpt with v3-page-settings' ), 'Then improve or rewrite it.' )
+					: 'The excerpt control is empty. Write an excerpt based on the page content.',
+				'Save it with v3-page-settings action "set" and patch { post_excerpt }. Use no other write paths.'
+			),
 		}
 	);
 };

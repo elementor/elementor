@@ -6,6 +6,7 @@ import { initV3CodeControlTool } from '../tools/v3-code-control/tool';
 import { initV3KitSiteIdentityTool } from '../tools/v3-kit-site-identity/tool';
 import { initV3MediaControlTool } from '../tools/v3-media-control/tool';
 import { initV3MotionEffectsTool } from '../tools/v3-motion-effects/tool';
+import { initV3PageSettingsTool } from '../tools/v3-page-settings/tool';
 import { initV3TextControlTool } from '../tools/v3-text-control/tool';
 
 const mockAddTool = jest.fn();
@@ -31,6 +32,10 @@ jest.mock( '../tools/v3-motion-effects/tool', () => ( {
 	initV3MotionEffectsTool: jest.fn(),
 } ) );
 
+jest.mock( '../tools/v3-page-settings/tool', () => ( {
+	initV3PageSettingsTool: jest.fn(),
+} ) );
+
 jest.mock( '../tools/upload-media/tool', () => ( {
 	initUploadMediaTool: jest.fn(),
 } ) );
@@ -52,6 +57,7 @@ describe( 'initAiTextMcp', () => {
 		expect( initV3KitSiteIdentityTool ).toHaveBeenCalledWith( { addTool: mockAddTool } );
 		expect( initV3MediaControlTool ).toHaveBeenCalledWith( { addTool: mockAddTool } );
 		expect( initV3MotionEffectsTool ).toHaveBeenCalledWith( { addTool: mockAddTool } );
+		expect( initV3PageSettingsTool ).toHaveBeenCalledWith( { addTool: mockAddTool } );
 		expect( initUploadMediaTool ).toHaveBeenCalledWith( { addTool: mockAddTool } );
 		expect( initV3TextControlTool ).toHaveBeenCalledWith( { addTool: mockAddTool } );
 	} );
