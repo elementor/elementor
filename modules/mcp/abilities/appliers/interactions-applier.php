@@ -495,12 +495,11 @@ class Interactions_Applier {
 
 		if ( ! empty( $off_list_keys ) ) {
 			$warnings->add(
-				'code_effect_param_number_not_allowed',
+				'code_effect_param_unsupported_control',
 				sprintf(
-					'Interaction at index %d: param(s) %s use control "number", which is only allowed for names ending in %s. Use control "size" with "units" instead.',
+					'Interaction at index %d: param(s) %s use an unsupported control. Use control "size" with "units" for numeric values.',
 					$item_index,
-					implode( ', ', $off_list_keys ),
-					implode( ', ', Code_Effect_Param_Prop_Type::NUMBER_NAMES )
+					implode( ', ', $off_list_keys )
 				),
 				$config_id
 			);
