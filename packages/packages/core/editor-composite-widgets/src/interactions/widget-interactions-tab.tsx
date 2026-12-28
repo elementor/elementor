@@ -3,9 +3,9 @@ import { Section, SectionsList, useElement } from '@elementor/editor-editing-pan
 import { type ElementID, useElementEditorSettings } from '@elementor/editor-elements';
 import { InteractionsTab } from '@elementor/editor-interactions';
 import { Divider, Typography } from '@elementor/ui';
-import { __, sprintf } from '@wordpress/i18n';
 
 import { useWidgetDefinition } from '../general/use-widget-definition';
+import { getRepeaterItemTitle } from '../sync/get-element-titles';
 import { type CompositeWidgetDefinition } from '../types';
 import { useWidgetInteractionsSections, type WidgetInteractionsItem } from './use-widget-interactions-sections';
 
@@ -73,8 +73,7 @@ type RepeaterPartInteractionsProps = {
 
 function RepeaterPartInteractions( { elementId, itemId, index }: RepeaterPartInteractionsProps ) {
 	const editorSettings = useElementEditorSettings( itemId );
-	/* translators: %d: The item's position in the list. */
-	const label = editorSettings?.title || sprintf( __( 'Item %d', 'elementor' ), index + 1 );
+	const label = getRepeaterItemTitle( editorSettings?.title, index );
 
 	return <InteractionsTab elementId={ elementId } label={ label } showEmptyState={ false } />;
 }

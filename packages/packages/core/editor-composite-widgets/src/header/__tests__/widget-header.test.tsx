@@ -9,6 +9,13 @@ import {
 	setupClosedStructureFixture,
 	WIDGET_DEFINITION,
 } from '../../closed-structure/__tests__/closed-structure-fixture';
+import {
+	cleanupRepeaterFixture,
+	ITEM_TITLES,
+	REPEATER_WIDGET_ID,
+	type RepeaterFixture,
+	setupRepeaterFixture,
+} from '../../general/__tests__/repeater-fixture';
 import { resetHeaderTransition } from '../use-header-transition';
 import { WidgetHeader } from '../widget-header';
 
@@ -143,5 +150,63 @@ describe( 'WidgetHeader', () => {
 
 		// Assert.
 		expect( selectElement ).toHaveBeenCalledWith( fixture.root.id );
+	} );
+} );
+
+describe( 'WidgetHeader of a repeated part', () => {
+	let fixture: RepeaterFixture;
+
+	beforeEach( () => {
+		fixture = setupRepeaterFixture();
+		resetHeaderTransition();
+	} );
+
+	afterEach( () => {
+		cleanupRepeaterFixture();
+	} );
+
+	const switchOff = ( element: V1Element ) =>
+		fixture.root.model.set( 'widget', {
+			id: REPEATER_WIDGET_ID,
+			version: 1,
+			values: { apply_to_all_off: [ element.id ] },
+		} );
+
+	it( 'should not name the item while Apply to all is on', () => {
+		// Arrange.
+		mockSelection( fixture.texts[ 1 ] );
+
+		// Act.
+		renderWithTheme( <WidgetHeader /> );
+
+		// Assert.
+		expect( screen.getByRole( 'heading', { name: PARAGRAPH_TITLE } ) ).toBeInTheDocument();
+	} );
+
+	it.each( [
+		[ 'its title', 0, `${ ITEM_TITLES[ 0 ] } - ${ PARAGRAPH_TITLE }` ],
+		[ 'its position', 1, `Item 2 - ${ PARAGRAPH_TITLE }` ],
+	] )( 'should name the item by %s when Apply to all is off', ( _, index, name ) => {
+		// Arrange.
+		switchOff( fixture.texts[ index ] );
+		mockSelection( fixture.texts[ index ] );
+
+		// Act.
+		renderWithTheme( <WidgetHeader /> );
+
+		// Assert.
+		expect( screen.getByRole( 'heading', { name } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should show only the item name when the item itself is selected', () => {
+		// Arrange.
+		switchOff( fixture.items[ 1 ] );
+		mockSelection( fixture.items[ 1 ] );
+
+		// Act.
+		renderWithTheme( <WidgetHeader /> );
+
+		// Assert.
+		expect( screen.getByRole( 'heading', { name: 'Item 2' } ) ).toBeInTheDocument();
 	} );
 } );

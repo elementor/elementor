@@ -9,7 +9,9 @@ import { __ } from '@wordpress/i18n';
 
 import { findOwnerWidgetRoot } from '../closed-structure/find-locking-widget-root';
 import { CompositeWidgetsEicon } from '../panel/composite-widgets-eicon';
-import { getSlotTitle, getUserTitle, getWidgetRootTitle } from '../sync/get-element-titles';
+import { type ApplyToAllState } from '../style/apply-to-all/repeated-part';
+import { useApplyToAll } from '../style/apply-to-all/use-apply-to-all';
+import { getRepeaterItemTitle, getSlotTitle, getUserTitle, getWidgetRootTitle } from '../sync/get-element-titles';
 import { type HeaderTransition, useHeaderTransition } from './use-header-transition';
 
 const PANEL_HEADER_INSET_X = 2;
@@ -134,15 +136,40 @@ export function WidgetHeader() {
 						sx={ { lineHeight: '16px' } }
 					/>
 				</ButtonBase>
-				<EllipsisWithTooltip
+				<PartTitle
+					elementId={ container.id }
 					title={ getSlotTitle( container.model ) ?? getUserTitle( container.model ) ?? elementType.title }
-					as={ PanelHeaderTitle }
 					sx={ { maxWidth: '100%', ...animate( transition, 'partName' ) } }
 				/>
 			</Stack>
 			<HeaderLockToggle rootId={ root.id } />
 		</Stack>
 	);
+}
+
+type PartTitleProps = {
+	elementId: string;
+	title: string;
+	sx: SxProps< Theme >;
+};
+
+function PartTitle( { elementId, title, sx }: PartTitleProps ) {
+	const applyToAll = useApplyToAll( elementId );
+
+	return (
+		<EllipsisWithTooltip
+			title={ applyToAll && ! applyToAll.isOn ? getItemPartTitle( elementId, title, applyToAll ) : title }
+			as={ PanelHeaderTitle }
+			sx={ sx }
+		/>
+	);
+}
+
+function getItemPartTitle( elementId: string, title: string, { itemId, itemIndex }: ApplyToAllState ): string {
+	const item = getContainer( itemId );
+	const itemTitle = getRepeaterItemTitle( item && getUserTitle( item.model ), itemIndex );
+
+	return itemId === elementId ? itemTitle : `${ itemTitle } - ${ title }`;
 }
 
 function HeaderLockToggle( { rootId }: { rootId: string } ) {

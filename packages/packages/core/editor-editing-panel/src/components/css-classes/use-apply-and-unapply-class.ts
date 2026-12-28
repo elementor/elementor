@@ -1,32 +1,39 @@
 import { useCallback, useMemo } from 'react';
-import { getElementLabel } from '@elementor/editor-elements';
+import { type ElementID, getElementLabel } from '@elementor/editor-elements';
 import { type StyleDefinitionID } from '@elementor/editor-styles';
 import { useGetStylesRepositoryCreateAction } from '@elementor/editor-styles-repository';
 import { undoable } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
 
-import { doApplyClasses, doGetAppliedClasses } from '../../apply-unapply-actions';
+import { doApplyClasses, doGetAppliedClasses, doUnapplyClass } from '../../apply-unapply-actions';
 import { useClassesProp } from '../../contexts/classes-prop-context';
 import { useElement } from '../../contexts/element-context';
+import { useLinkedElements } from '../../contexts/linked-elements-context';
 import { useStyle } from '../../contexts/style-context';
+import { getElementClassesProp } from '../../utils/element-local-style';
 
 type UndoableClassActionPayload = {
 	classId: StyleDefinitionID;
 	classLabel: string;
 };
 
+type ClassActionUndoData = {
+	prevActiveId: string | null;
+	changedLinkedIds: ElementID[];
+};
+
 type CreateAndApplyClassPayload = {
 	classLabel: string;
 };
 
-type CreateAndApplyClassUndoData = {
-	prevActiveId: string | null;
+type CreateAndApplyClassUndoData = ClassActionUndoData & {
 	createdId: StyleDefinitionID;
 };
 
 export function useUndoableApplyClass() {
 	const { id: activeId, setId: setActiveId } = useStyle();
 	const { element } = useElement();
+	const linkedElementIds = useLinkedElements();
 
 	const applyClass = useApplyClass();
 	const unapplyClasses = useUnapplyClasses();
@@ -34,15 +41,19 @@ export function useUndoableApplyClass() {
 	return useMemo( () => {
 		return undoable(
 			{
-				do: ( { classId }: UndoableClassActionPayload ) => {
+				do: ( { classId }: UndoableClassActionPayload ): ClassActionUndoData => {
 					const prevActiveId = activeId;
 
 					applyClass( classId );
 
-					return prevActiveId;
+					return { prevActiveId, changedLinkedIds: applyClassToElements( linkedElementIds, classId ) };
 				},
-				undo: ( { classId }: UndoableClassActionPayload, prevActiveId: string | null ) => {
+				undo: (
+					{ classId }: UndoableClassActionPayload,
+					{ prevActiveId, changedLinkedIds }: ClassActionUndoData
+				) => {
 					unapplyClasses( [ classId ] );
+					unapplyClassFromElements( changedLinkedIds, classId );
 					setActiveId( prevActiveId );
 				},
 			},
@@ -54,12 +65,13 @@ export function useUndoableApplyClass() {
 				},
 			}
 		);
-	}, [ activeId, applyClass, element.id, unapplyClasses, setActiveId ] );
+	}, [ activeId, applyClass, element.id, linkedElementIds, unapplyClasses, setActiveId ] );
 }
 
 export function useUndoableUnapplyClass() {
 	const { id: activeId, setId: setActiveId } = useStyle();
 	const { element } = useElement();
+	const linkedElementIds = useLinkedElements();
 
 	const applyClass = useApplyClass();
 	const unapplyClasses = useUnapplyClasses();
@@ -67,15 +79,19 @@ export function useUndoableUnapplyClass() {
 	return useMemo( () => {
 		return undoable(
 			{
-				do: ( { classId }: UndoableClassActionPayload ) => {
+				do: ( { classId }: UndoableClassActionPayload ): ClassActionUndoData => {
 					const prevActiveId = activeId;
 
 					unapplyClasses( [ classId ] );
 
-					return prevActiveId;
+					return { prevActiveId, changedLinkedIds: unapplyClassFromElements( linkedElementIds, classId ) };
 				},
-				undo: ( { classId }: UndoableClassActionPayload, prevActiveId: string | null ) => {
+				undo: (
+					{ classId }: UndoableClassActionPayload,
+					{ prevActiveId, changedLinkedIds }: ClassActionUndoData
+				) => {
 					applyClass( classId );
+					applyClassToElements( changedLinkedIds, classId );
 					setActiveId( prevActiveId );
 				},
 			},
@@ -87,7 +103,7 @@ export function useUndoableUnapplyClass() {
 				},
 			}
 		);
-	}, [ activeId, applyClass, element.id, unapplyClasses, setActiveId ] );
+	}, [ activeId, applyClass, element.id, linkedElementIds, unapplyClasses, setActiveId ] );
 }
 
 export function useCreateAndApplyClass() {
@@ -95,6 +111,7 @@ export function useCreateAndApplyClass() {
 
 	const [ provider, createAction ] = useGetStylesRepositoryCreateAction() ?? [ null, null ];
 	const deleteAction = provider?.actions.delete;
+	const linkedElementIds = useLinkedElements();
 
 	const applyClass = useApplyClass();
 	const unapplyClasses = useUnapplyClasses();
@@ -111,10 +128,19 @@ export function useCreateAndApplyClass() {
 
 					const createdId = createAction( classLabel );
 					applyClass( createdId );
-					return { prevActiveId, createdId };
+
+					return {
+						prevActiveId,
+						createdId,
+						changedLinkedIds: applyClassToElements( linkedElementIds, createdId ),
+					};
 				},
-				undo: ( _: CreateAndApplyClassPayload, { prevActiveId, createdId }: CreateAndApplyClassUndoData ) => {
+				undo: (
+					_: CreateAndApplyClassPayload,
+					{ prevActiveId, createdId, changedLinkedIds }: CreateAndApplyClassUndoData
+				) => {
 					unapplyClasses( [ createdId ] );
+					unapplyClassFromElements( changedLinkedIds, createdId );
 					deleteAction?.( createdId );
 
 					setActiveId( prevActiveId );
@@ -127,7 +153,12 @@ export function useCreateAndApplyClass() {
 
 					createAction( classLabel, [], createdId );
 					applyClass( createdId );
-					return { prevActiveId, createdId };
+
+					return {
+						prevActiveId,
+						createdId,
+						changedLinkedIds: applyClassToElements( linkedElementIds, createdId ),
+					};
 				},
 			},
 			{
@@ -138,13 +169,41 @@ export function useCreateAndApplyClass() {
 				},
 			}
 		);
-	}, [ activeId, applyClass, createAction, deleteAction, provider, setActiveId, unapplyClasses ] );
+	}, [ activeId, applyClass, createAction, deleteAction, linkedElementIds, provider, setActiveId, unapplyClasses ] );
 
 	if ( ! provider || ! undoableCreateAndApply ) {
 		return [ null, null ];
 	}
 
 	return [ provider, undoableCreateAndApply ] as const;
+}
+
+function applyClassToElements( elementIds: ElementID[], classId: StyleDefinitionID ): ElementID[] {
+	return elementIds.filter( ( elementId ) => {
+		const classesProp = getElementClassesProp( elementId );
+
+		if ( ! classesProp ) {
+			return false;
+		}
+
+		const appliedClasses = doGetAppliedClasses( elementId, classesProp );
+
+		if ( appliedClasses.includes( classId ) ) {
+			return false;
+		}
+
+		doApplyClasses( elementId, [ ...appliedClasses, classId ], classesProp );
+
+		return true;
+	} );
+}
+
+function unapplyClassFromElements( elementIds: ElementID[], classId: StyleDefinitionID ): ElementID[] {
+	return elementIds.filter( ( elementId ) => {
+		const classesProp = getElementClassesProp( elementId );
+
+		return classesProp !== null && doUnapplyClass( elementId, classId, classesProp );
+	} );
 }
 
 function useApplyClass() {

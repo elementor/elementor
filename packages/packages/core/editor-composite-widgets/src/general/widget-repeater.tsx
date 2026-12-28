@@ -6,6 +6,7 @@ import { type CreateOptions } from '@elementor/editor-props';
 import { Stack, TextField } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
+import { getRepeaterItemTitle } from '../sync/get-element-titles';
 import { type CompositeWidgetPartField, type CompositeWidgetRepeater } from '../types';
 import { getRemovablePart, isRemovablePart } from './general-fields';
 import { usePartEnabled } from './part-toggle';
@@ -108,8 +109,7 @@ function getMaxItemsMessage( repeater: CompositeWidgetRepeater, itemCount: numbe
 function ItemLabel( { value, index }: { value: RepeaterItemValue; index: number } ) {
 	const editorSettings = useElementEditorSettings( value.id );
 
-	/* translators: %d: The item's position in the list. */
-	return <span>{ editorSettings?.title || sprintf( __( 'Item %d', 'elementor' ), index + 1 ) }</span>;
+	return <span>{ getRepeaterItemTitle( editorSettings?.title, index ) }</span>;
 }
 
 function ItemName( { value }: { value: RepeaterItemValue } ) {
