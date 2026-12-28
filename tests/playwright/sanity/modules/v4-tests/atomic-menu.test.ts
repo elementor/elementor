@@ -639,12 +639,14 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 		const afterAnchor = await editor.page.evaluate( () => ( {
 			htmlOverflow: document.documentElement.style.overflow,
 			topVar: ( document.querySelector( 'nav.e-menu' ) as HTMLElement ).style.getPropertyValue( '--e-menu-items-top' ),
-			scrollY: Math.round( window.scrollY ),
 		} ) );
 
 		expect( afterAnchor.htmlOverflow ).toBe( '' );
 		expect( afterAnchor.topVar ).toBe( '' );
-		expect( afterAnchor.scrollY ).toBeGreaterThan( 0 );
+		await expect.poll( () => editor.page.evaluate( () => Math.round( window.scrollY ) ) )
+			.toBeGreaterThan( 0 );
+
+		const scrollYAfterAnchor = await editor.page.evaluate( () => Math.round( window.scrollY ) );
 
 		// Act — scroll further down to verify page is unlocked
 		await editor.page.mouse.move( 195, 422 );
@@ -652,6 +654,6 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 
 		// Assert
 		await expect.poll( () => editor.page.evaluate( () => Math.round( window.scrollY ) ) )
-			.toBeGreaterThan( afterAnchor.scrollY );
+			.toBeGreaterThan( scrollYAfterAnchor );
 	} );
 } );
