@@ -169,6 +169,68 @@ export const SCANNER_COLORS = {
 	countBadge: '#fbf2fb',
 	stepBadge: '#f3f4f7',
 	promptBackground: '#f9fafa',
+	scoreHistoryLine: '#eb8efb',
+	scoreHistoryDot: '#ed01ee',
+	scoreHistoryFill: '#ebb0eb',
+	scoreHistoryGuide: 'rgba(0, 0, 0, 0.12)',
+	scoreHistoryGrid: 'rgba(0, 0, 0, 0.04)',
+	scoreHistoryAxisText: '#69727d',
+	scoreHistoryTooltipShadow: 'drop-shadow(0px 4px 12px rgba(0, 0, 0, 0.14))',
+};
+
+export const SCORE_HISTORY_RANGE_1M = '1m';
+export const SCORE_HISTORY_RANGE_3M = '3m';
+export const SCORE_HISTORY_RANGE_ALL = 'all';
+
+export const SCORE_HISTORY_RANGES = [
+	SCORE_HISTORY_RANGE_1M,
+	SCORE_HISTORY_RANGE_3M,
+	SCORE_HISTORY_RANGE_ALL,
+];
+
+export const SCORE_HISTORY_RANGE_MONTHS = {
+	[ SCORE_HISTORY_RANGE_1M ]: 1,
+	[ SCORE_HISTORY_RANGE_3M ]: 3,
+};
+
+export const SCORE_HISTORY_CHART = {
+	height: 207,
+	axisLabelWidth: 25,
+	plotLeft: 25,
+	plotRightGutter: 4,
+	gridRightGutter: 58,
+	yTop: 23.75,
+	yBottom: 167.75,
+	dateLabelY: 192.5,
+	axisFontSize: 12,
+	yTicks: [ 100, 75, 50, 25, 0 ],
+	minPointsForLine: 2,
+	minTickSpacing: 72,
+	lineWidth: 1,
+	areaOpacity: 0.8,
+	areaGradientTopOffset: 35,
+	areaGradientBottomOffset: 6,
+	fallbackWidth: 720,
+	tickLabelHalfWidth: 20,
+	pointDotRadius: 2,
+	hoverDotRadius: 3.25,
+	hoverDotStroke: 1.5,
+	tooltipGap: 4,
+	tooltipArrowWidth: 8,
+	tooltipArrowHeight: 16,
+	tooltipArrowMarginTop: 20,
+	tooltipMinWidth: 148,
+	tooltipScansWidth: 112,
+	tooltipStatusSlot: 24,
+	tooltipStatusDot: 10,
+	tooltipStatusSwatchOffsetTop: 6,
+	tooltipStatusDotGap: 4,
+	tooltipScansCollapsedVisibleCount: 4,
+	tooltipScansToggleMinCount: 5,
+	tooltipScansRowGap: 3,
+	tooltipScansRowHeight: 20,
+	tooltipScansExpandedScrollMaxHeight: 200,
+	tooltipScansScrollFadeHeight: 26,
 };
 
 export const DOT_FIELD = {
@@ -218,6 +280,8 @@ export const STAGE_COMING_SOON_FILL = 'action.disabled';
 
 export const SCANNER_LAYOUT = {
 	pageGap: 32,
+	mainSectionGap: 48,
+	fixesShowAllGap: 8,
 	summaryBlockBottomSpace: 48,
 	progressCardWidth: 450,
 	progressTrackWash: 0.6,
