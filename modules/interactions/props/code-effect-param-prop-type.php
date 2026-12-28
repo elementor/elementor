@@ -86,12 +86,12 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 				->enum( self::controls() )
 				->meta( 'published_enum', self::published_controls() )
 				->required()
-				->description( 'Field control. size holds a number with a unit (units required); number holds a unitless number only when the last word of key is in NUMBER_NAMES; text and select hold strings, color holds a color, switch holds a boolean' ),
+				->description( 'Field control. size holds a number with a unit and is the only numeric control, units is required for it, text and select hold strings, color holds a color, switch holds a boolean' ),
 			'value' => $this->make_value_prop_type()->description( 'Current value passed to the code' ),
 			'default' => $this->make_value_prop_type()->description( 'Value restored when the user resets the field' ),
-			'min' => Number_Prop_Type::make()->float()->description( 'Minimum for size and number controls' ),
-			'max' => Number_Prop_Type::make()->float()->description( 'Maximum for size and number controls' ),
-			'step' => Number_Prop_Type::make()->float()->description( 'Step for size and number controls' ),
+			'min' => Number_Prop_Type::make()->float()->description( 'Minimum for size controls' ),
+			'max' => Number_Prop_Type::make()->float()->description( 'Maximum for size controls' ),
+			'step' => Number_Prop_Type::make()->float()->description( 'Step for size controls' ),
 			'units' => String_Array_Prop_Type::make()->description( 'Required for size controls. Units the user can pick, any of: ' . implode( ', ', Size_Constants::all_supported_units() ) . '. The first one is used when value is a plain number' ),
 			'options' => String_Array_Prop_Type::make()->description( 'Allowed values for select controls' ),
 		];
