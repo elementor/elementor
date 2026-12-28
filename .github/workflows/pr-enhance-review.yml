@@ -16,8 +16,7 @@ jobs:
       pull-requests: write
     uses: elementor/elementor-editor-github-actions/.github/workflows/pr-enhance-review.yml@ED-27002-shared-pr-enhance-review
     with:
-      # This repo is public, so Critical findings would disclose vulnerabilities before a fix ships.
-      reviewers: '["quality"]'
+      reviewers: '["critical", "quality"]'
 
   # Branch rulesets require this exact check name, and jobs inside a reusable workflow get a prefixed name.
   enhanced-review:
