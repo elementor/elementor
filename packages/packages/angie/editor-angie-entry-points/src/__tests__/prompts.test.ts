@@ -7,6 +7,10 @@ jest.mock( '@elementor/editor-elements', () => ( {
 	getElementLabel: jest.fn(),
 } ) );
 
+jest.mock( '@elementor/editor-mcp', () => ( {
+	...jest.requireActual( '@elementor/editor-mcp' ),
+} ) );
+
 const ELEMENT_ID = 'abc123';
 const USER_REQUEST = '\n\nI want to: ';
 
