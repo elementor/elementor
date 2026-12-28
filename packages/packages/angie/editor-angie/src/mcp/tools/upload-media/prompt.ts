@@ -4,7 +4,7 @@ export const uploadMediaToolPrompt = toolPrompts( 'upload-media' );
 
 uploadMediaToolPrompt.description(
 	'Imports one image, or up to 5 images, into the WordPress Media Library from public HTTPS URLs and returns the attachment `attachment_id` and `url`. ' +
-		'Use the returned `{ id, url }` for any media control (image widget, site logo, favicon). Requires an administrator.'
+		'Use the returned `{ id, url }` for any media control (image widget, site logo, favicon, page featured image). Requires an administrator.'
 );
 
 uploadMediaToolPrompt.instruction(

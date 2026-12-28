@@ -5,7 +5,7 @@ const MEDIA_CONTROL_TYPE = 'media';
 const IMAGE_MEDIA_TYPE = 'image';
 const LIBRARY_SOURCE = 'library';
 
-type MediaValue = {
+export type MediaValue = {
 	id: number;
 	url: string;
 };
@@ -70,7 +70,7 @@ const hasDynamicValue = ( container: ElementorContainer, controlName: string ): 
 	return Boolean( dynamicSettings?.[ controlName ] );
 };
 
-const normalizeMediaValue = ( value: unknown ): MediaValue => {
+export const normalizeMediaValue = ( value: unknown ): MediaValue => {
 	const { id, url } = ( value ?? {} ) as { id?: number | string; url?: string };
 
 	return { id: Number( id ) || 0, url: url ?? '' };
