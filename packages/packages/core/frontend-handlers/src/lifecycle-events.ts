@@ -10,10 +10,37 @@ const unmountCallbacks = new WeakMap< Element, UnmountEntry >();
 const ELEMENT_RENDERED_EVENT_NAME = 'elementor/element/rendered';
 const ELEMENT_DESTROYED_EVENT_NAME = 'elementor/element/destroyed';
 
-type LifecycleEventParams = {
+export type LifecycleEventParams = {
 	element: Element;
 	elementType: string;
 	elementId: string;
+};
+
+// One broken handler must not stop the handlers after it.
+const runSafely = < TResult >( callback: () => TResult ): TResult | undefined => {
+	try {
+		return callback();
+	} catch ( error ) {
+		// eslint-disable-next-line no-console
+		console.error( error );
+
+		return undefined;
+	}
+};
+
+const parseSettings = ( element: Element ) => {
+	const settings = element.getAttribute( 'data-e-settings' );
+
+	return settings ? JSON.parse( settings ) : {};
+};
+
+const dispatchRenderedEvent = ( params: LifecycleEventParams ) => {
+	params.element.dispatchEvent(
+		new CustomEvent( ELEMENT_RENDERED_EVENT_NAME, {
+			bubbles: true,
+			detail: params,
+		} )
+	);
 };
 
 const dispatchDestroyedEvent = ( params: LifecycleEventParams ) => {
@@ -25,53 +52,31 @@ const dispatchDestroyedEvent = ( params: LifecycleEventParams ) => {
 	);
 };
 
-export const onElementRender = ( {
-	element,
-	elementType,
-	elementId,
-}: {
-	element: Element;
-	elementType: string;
-	elementId: string;
-} ) => {
+export const onElementRender = ( { element, elementType, elementId }: LifecycleEventParams ) => {
 	cleanupOnUnmount( element );
 
 	const controller = new AbortController();
 	const manualUnmount: ( () => void )[] = [];
 
-	const dispatchRenderedEvent = () => {
-		onElementSelectorRender( { element, controller } );
+	unmountCallbacks.set( element, { controller, manualUnmount } );
 
-		element.dispatchEvent(
-			new CustomEvent( ELEMENT_RENDERED_EVENT_NAME, {
-				bubbles: true,
-				detail: {
-					element,
-					elementType,
-					elementId,
-				},
-			} )
-		);
+	const startSelectorHandlers = () => {
+		if ( controller.signal.aborted ) {
+			return;
+		}
+
+		onElementSelectorRender( { element, controller, manualUnmount } );
+		dispatchRenderedEvent( { element, elementType, elementId } );
 	};
 
 	// When the rendered event is dispatched, the element is not yet connected to the DOM (marionette view case)
 	if ( ! element.isConnected ) {
-		requestAnimationFrame( () => {
-			dispatchRenderedEvent();
-		} );
+		requestAnimationFrame( startSelectorHandlers );
 	} else {
-		dispatchRenderedEvent();
+		startSelectorHandlers();
 	}
-
-	if ( ! elementTypeHandlers.has( elementType ) ) {
-		return;
-	}
-
-	setUnmountEntry( { element, controller, manualUnmount } );
 
 	Array.from( elementTypeHandlers.get( elementType )?.values() ?? [] ).forEach( ( handler ) => {
-		const settings = element.getAttribute( 'data-e-settings' );
-
 		const listenToChildren = ( elementTypes: string[] ) => ( {
 			render: ( callback: ( event: Event ) => void ) => {
 				const listener = ( event: Event ) => {
@@ -89,12 +94,14 @@ export const onElementRender = ( {
 			},
 		} );
 
-		const unmount = handler( {
-			element,
-			signal: controller.signal,
-			settings: settings ? JSON.parse( settings ) : {},
-			listenToChildren,
-		} );
+		const unmount = runSafely( () =>
+			handler( {
+				element,
+				signal: controller.signal,
+				settings: parseSettings( element ),
+				listenToChildren,
+			} )
+		);
 
 		if ( typeof unmount === 'function' ) {
 			manualUnmount.push( unmount );
@@ -105,39 +112,34 @@ export const onElementRender = ( {
 export const onElementSelectorRender = ( {
 	element,
 	controller,
-}: {
+	manualUnmount,
+}: UnmountEntry & {
 	element: Element;
-	controller: AbortController;
 } ) => {
-	let requiresCleanup = false;
-	const manualUnmount: ( () => void )[] = [];
-
 	Array.from( elementSelectorHandlers.entries() ?? [] ).forEach( ( [ selector, handlers ] ) => {
 		if ( ! element.matches( selector ) ) {
 			return;
 		}
 
-		requiresCleanup = true;
-
 		Array.from( handlers.values() ?? [] ).forEach( ( handler ) => {
-			const settings = element.getAttribute( 'data-e-settings' );
-
-			const unmount = handler( {
-				element,
-				signal: controller.signal,
-				settings: settings ? JSON.parse( settings ) : {},
-			} );
+			const unmount = runSafely( () =>
+				handler( {
+					element,
+					signal: controller.signal,
+					settings: parseSettings( element ),
+				} )
+			);
 
 			if ( typeof unmount === 'function' ) {
 				manualUnmount.push( unmount );
 			}
 		} );
 	} );
-
-	if ( requiresCleanup ) {
-		setUnmountEntry( { element, controller, manualUnmount } );
-	}
 };
+
+export const onElementMove = dispatchRenderedEvent;
+
+export const isElementRunning = ( element: Element ) => unmountCallbacks.has( element );
 
 export const onElementDestroy = ( {
 	elementType,
@@ -157,30 +159,12 @@ export const onElementDestroy = ( {
 	dispatchDestroyedEvent( { element, elementType, elementId } );
 };
 
-const setUnmountEntry = ( {
-	element,
-	controller,
-	manualUnmount,
-}: {
-	element: Element;
-	controller: AbortController;
-	manualUnmount: ( () => void )[];
-} ) => {
-	const existingEntry = unmountCallbacks.get( element );
-
-	if ( existingEntry ) {
-		existingEntry.manualUnmount.push( ...manualUnmount );
-	} else {
-		unmountCallbacks.set( element, { controller, manualUnmount } );
-	}
-};
-
 const cleanupOnUnmount = ( element: Element ) => {
 	const entry = unmountCallbacks.get( element );
 
 	if ( entry ) {
 		entry.controller.abort();
-		entry.manualUnmount.forEach( ( callback ) => callback() );
+		entry.manualUnmount.forEach( ( callback ) => runSafely( callback ) );
 		unmountCallbacks.delete( element );
 	}
 };

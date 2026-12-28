@@ -8,13 +8,13 @@ use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Schema_Builder;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Settings_Choice;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Structure_View;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
@@ -167,7 +167,7 @@ class Test_Widget_Settings_Mcp extends Elementor_Test_Base {
 
 	private function registry( ?array $definition = null ): Widgets_Definitions_Registry {
 		$registry = new Widgets_Definitions_Registry(
-			Widget_Definition_Validator::make( Core_Widgets::make( [ Settings_Widget_Fixture::class ] ) ),
+			Widget_Definition_Validator::make( Native_Widgets::make( [ Settings_Widget_Fixture::class ] ) ),
 			new Definition_Migrator( Migrations_Orchestrator::make() ),
 			fn () => null
 		);
