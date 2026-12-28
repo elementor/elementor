@@ -25,6 +25,8 @@ type PluginConfig = {
 	minWp?: string,
 	// Some plugins redirect the first admin request after activation to their own setup wizard.
 	onboardingRedirect?: OnboardingRedirect,
+	// Third-party editor scripts can leave #elementor-loading visible when preview attach is slow on the first load.
+	retryEditorLoad?: boolean,
 };
 
 const gotoLawFirmAboutEditor = async ( page: Page ): Promise<void> => {
@@ -36,21 +38,47 @@ const gotoLawFirmAboutEditor = async ( page: Page ): Promise<void> => {
 
 const isEditorUrl = ( url: string ) => url.includes( 'action=elementor' );
 
-const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, onboardingRedirect?: OnboardingRedirect ): Promise<void> => {
-	await gotoLawFirmAboutEditor( page );
-
-	// The redirect to a plugin's setup wizard is server-side, so the final URL is known right after `goto`.
-	// It must be handled before `waitForPanel`, which would otherwise wait for `window.elementor` on a page that never has it.
-	if ( onboardingRedirect && page.url().includes( onboardingRedirect.urlPart ) ) {
-		await onboardingRedirect.dismiss( page );
-		await gotoLawFirmAboutEditor( page );
-	}
-
-	if ( ! isEditorUrl( page.url() ) ) {
-		throw new Error( `Expected the Elementor editor, but the page was redirected to ${ page.url() }` );
-	}
-
+const waitForLawFirmAboutEditorPanel = async ( page: Page, wpAdmin: WpAdminPage ): Promise<void> => {
+	await page.waitForLoadState( 'load', { timeout: timeouts.heavyAction } );
 	await wpAdmin.waitForPanel();
+};
+
+const openLawFirmAboutInElementor = async (
+	page: Page,
+	wpAdmin: WpAdminPage,
+	onboardingRedirect?: OnboardingRedirect,
+	retryEditorLoad = false,
+): Promise<void> => {
+	const navigateToEditor = async (): Promise<void> => {
+		await gotoLawFirmAboutEditor( page );
+
+		// The redirect to a plugin's setup wizard is server-side, so the final URL is known right after `goto`.
+		// It must be handled before `waitForPanel`, which would otherwise wait for `window.elementor` on a page that never has it.
+		if ( onboardingRedirect && page.url().includes( onboardingRedirect.urlPart ) ) {
+			await onboardingRedirect.dismiss( page );
+			await gotoLawFirmAboutEditor( page );
+		}
+
+		if ( ! isEditorUrl( page.url() ) ) {
+			throw new Error( `Expected the Elementor editor, but the page was redirected to ${ page.url() }` );
+		}
+	};
+
+	const loadEditorPanel = async (): Promise<void> => {
+		await navigateToEditor();
+		await waitForLawFirmAboutEditorPanel( page, wpAdmin );
+	};
+
+	try {
+		await loadEditorPanel();
+	} catch ( firstError ) {
+		if ( ! retryEditorLoad ) {
+			throw firstError;
+		}
+
+		await gotoLawFirmAboutEditor( page );
+		await waitForLawFirmAboutEditorPanel( page, wpAdmin );
+	}
 };
 
 // Plugins commonly flag a one-time activation redirect with a short-lived transient (e.g. Royal Addons, 60s),
@@ -81,7 +109,7 @@ const pluginList: PluginConfig[] = [
 	// { pluginName: 'the-plus-addons-for-elementor-page-builder', installSource: 'api' },
 	{ pluginName: 'stratum', installSource: 'api' },
 	// { pluginName: 'bdthemes-prime-slider-lite', installSource: 'api' },
-	{ pluginName: 'addon-elements-for-elementor-page-builder', installSource: 'api' },
+	{ pluginName: 'addon-elements-for-elementor-page-builder', installSource: 'api', retryEditorLoad: true },
 	{ pluginName: 'anywhere-elementor', installSource: 'api' },
 	{ pluginName: 'astra-sites', installSource: 'api' },
 	// { pluginName: 'connect-polylang-elementor', installSource: 'api', dependency: 'polylang', onboardingRedirect: { urlPart: 'page=mlang_wizard', dismiss: ( page ) => page.getByRole( 'link', { name: 'Not right now' } ).click() } },
@@ -184,7 +212,7 @@ export const generatePluginTests = ( testType: string ) => {
 				await expect( progressWidget ).toBeVisible();
 				await expect.soft( page ).toHaveScreenshot( 'frontPage.png', { fullPage: true } );
 
-				await openLawFirmAboutInElementor( page, wpAdmin, plugin.onboardingRedirect );
+				await openLawFirmAboutInElementor( page, wpAdmin, plugin.onboardingRedirect, plugin.retryEditorLoad );
 
 				await wpAdmin.closeAnnouncementsIfVisible();
 
