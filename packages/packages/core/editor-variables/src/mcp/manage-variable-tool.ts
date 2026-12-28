@@ -3,12 +3,12 @@ import { type HttpResponse, httpService } from '@elementor/http-client';
 import { z } from '@elementor/schema';
 import { isProActive } from '@elementor/utils';
 
+import { VARIABLE_LABEL_MAX_LENGTH } from '../utils/validations';
 import {
 	applyPlannedVariableChange,
 	getPendingAbilityOperations,
 	syncPendingVariableChangesWithDocumentSave,
 } from './pending-variable-changes';
-import { MANAGE_VARIABLES_GUIDE_URI } from './variable-tool-prompt';
 import { GLOBAL_VARIABLES_URI } from './variables-resource';
 
 const MCP_PROXY_URL = 'elementor/v1/mcp-proxy';
@@ -36,36 +36,17 @@ const VARIABLE_TYPES = {
 } as const;
 
 export const initManageVariableTool = ( reg: MCPRegistryEntry ) => {
-	const { addTool, resource } = reg;
+	const { addTool } = reg;
 
 	syncPendingVariableChangesWithDocumentSave();
 	const RUNTIME_ALLOWED_VARIABLE_TYPES = isProActive()
 		? ( [ VARIABLE_TYPES.COLOR, VARIABLE_TYPES.FONT, VARIABLE_TYPES.SIZE, VARIABLE_TYPES.CUSTOM_SIZE ] as const )
 		: ( [ VARIABLE_TYPES.COLOR, VARIABLE_TYPES.FONT ] as const );
 
-	resource(
-		'manage-global-variable-guide',
-		MANAGE_VARIABLES_GUIDE_URI,
-		{
-			title: 'Manage Global Variable Guide',
-			description: 'Detailed guide for using the manage-global-variable tool',
-			mimeType: 'text/plain',
-		},
-		async ( uri: URL ) => {
-			const { data } = await httpService().get< HttpResponse< string > >( MCP_PROXY_URL, {
-				params: { uri: uri.href },
-			} );
-
-			return {
-				contents: [ { uri: uri.href, mimeType: 'text/plain', text: data.data } ],
-			};
-		}
-	);
-
 	addTool( {
 		name: TOOL_NAME,
 		description:
-			'Manage V4 global variables (color, font, size, custom-size). Read the guide resource before use. font = single Google Font family name, no fallback stacks, size = measured unit, custom-size = calculated values',
+			'Manage V4 global variables (color, font, size, custom-size) on the active kit. Use variables for brand colors, fonts and repeated sizes, not for a value used once. size = a number with a unit (`1.5rem`); custom-size = functions or keywords (`clamp(...)`, `auto`). font = one Google Font family name, no fallback stacks. Update needs id, label and value: to rename, keep the value; to change the value, keep the exact label. Updating a value restyles every page that uses it: before changing a variable that existed before this conversation, tell the user.',
 		schema: {
 			action: z.enum( [ 'create', 'update', 'delete' ] ),
 			id: z
@@ -73,7 +54,12 @@ export const initManageVariableTool = ( reg: MCPRegistryEntry ) => {
 				.optional()
 				.describe( 'Variable id — required for update/delete. Get from the global-variables resource.' ),
 			type: z.enum( RUNTIME_ALLOWED_VARIABLE_TYPES ),
-			label: z.string().describe( 'Variable label (lowercase, dash-separated) — required for create/update.' ),
+			label: z
+				.string()
+				.max( VARIABLE_LABEL_MAX_LENGTH )
+				.describe(
+					"Variable name = the CSS property it feeds + a role or scale step. Use these names, only the ones the build needs: `color-primary`, `color-secondary`, `color-on-primary`, `color-background`, `color-background-alt`, `color-border`, `color-text`, `color-text-muted`, `color-heading`; `font-heading`, `font-body`; `font-size-sm`, `-base`, `-lg`, `-xl`, `-2xl`, `-3xl`; `line-height-body`, `line-height-heading`, `letter-spacing-heading`; `spacing-xs`, `-sm`, `-md`, `-lg`, `-xl`; `radius-sm`, `-md`, `-lg`. If none fits, add one with the same pattern (`color-success`). Never name by look (`color-navy`) or brand (`hw-`). Follow the kit's own convention if it has one, and never rename the user's variables unless asked. Letters, digits, `-` and `_` only. Required for create/update."
+				),
 			value: z
 				.string()
 				.optional()
@@ -86,7 +72,6 @@ export const initManageVariableTool = ( reg: MCPRegistryEntry ) => {
 			id: z.string().describe( 'Id of the affected variable — use it for subsequent update/delete calls.' ),
 		},
 		requiredResources: [
-			{ uri: MANAGE_VARIABLES_GUIDE_URI, description: 'Full guide for variable types, naming rules, and usage' },
 			{
 				uri: GLOBAL_VARIABLES_URI,
 				description: 'Current global variables — check before creating to avoid duplicates',

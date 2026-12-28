@@ -90,6 +90,45 @@ class Test_Manage_Variable_Ability extends TestCase {
 		$this->assertSame( 'invalid_input', $result['results'][0]['code'] );
 	}
 
+	public function test_create__rejects_invalid_label_and_suggests_a_valid_one() {
+		$service = $this->createMock( Variables_Service::class );
+		$service->expects( $this->never() )->method( 'process_batch' );
+
+		$result = $this->make_ability( $service )->execute( $this->operations_input( [
+			[
+				'action' => 'create',
+				'type' => 'global-color-variable',
+				'label' => 'color primary',
+				'value' => '#000',
+			],
+		] ) );
+
+		$this->assertSame( 'error', $result['status'] );
+		$this->assertStringContainsString( 'Try "color-primary"', $result['results'][0]['message'] );
+	}
+
+	public function test_update__keeps_an_existing_label_that_predates_the_rules() {
+		$service = $this->createMock( Variables_Service::class );
+		$service->method( 'get_variables_list' )->willReturn( [
+			'e-gv-1' => [ 'label' => 'Brand Gold', 'type' => 'global-color-variable', 'value' => '#c6a15b' ],
+		] );
+		$service->expects( $this->once() )
+			->method( 'process_batch' )
+			->willReturn( [
+				'success' => true,
+				'results' => [
+					[ 'index' => 0, 'status' => 'ok', 'action' => 'update', 'id' => 'e-gv-1', 'label' => 'Brand Gold' ],
+				],
+				'watermark' => 1,
+			] );
+
+		$result = $this->make_ability( $service )->execute( $this->operations_input( [
+			[ 'action' => 'update', 'id' => 'e-gv-1', 'label' => 'Brand Gold', 'value' => '#b8934d' ],
+		] ) );
+
+		$this->assertSame( 'ok', $result['status'] );
+	}
+
 	public function test_create__delegates_to_service_and_returns_compact_ok() {
 		$service = $this->createMock( Variables_Service::class );
 		$service->expects( $this->once() )

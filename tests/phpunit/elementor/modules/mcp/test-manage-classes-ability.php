@@ -61,6 +61,56 @@ class Test_Manage_Classes_Ability extends Test_Manage_Classes_Ability_Base {
 		$this->assertSame( 'invalid_input', $result['results'][0]['code'] );
 	}
 
+	public function test_create__rejects_invalid_label_and_suggests_a_valid_one() {
+		$result = $this->make_ability()->execute( $this->operations_input( [
+			[ 'action' => 'create', 'label' => 'Button Primary', 'css' => 'color: #ffffff;' ],
+		] ) );
+
+		$this->assertSame( 'error', $result['status'] );
+		$this->assertSame( 'invalid_label', $result['results'][0]['code'] );
+		$this->assertStringContainsString( 'Try "button-primary"', $result['results'][0]['message'] );
+	}
+
+	public function test_create__rejects_reserved_label() {
+		$result = $this->make_ability()->execute( $this->operations_input( [
+			[ 'action' => 'create', 'label' => 'container', 'css' => 'color: #ffffff;' ],
+		] ) );
+
+		$this->assertSame( 'invalid_label', $result['results'][0]['code'] );
+	}
+
+	public function test_update__rejects_invalid_rename() {
+		$repository = $this->createMock( Global_Classes_Repository::class );
+		$repository->method( 'all_labels' )->willReturn( [ 'g-abc1234' => 'hero-heading' ] );
+		$repository->method( 'get_order' )->willReturn( [ 'g-abc1234' ] );
+		$repository->expects( $this->never() )->method( 'apply_changes' );
+
+		$result = $this->make_ability( $repository )->execute( $this->operations_input( [
+			[ 'action' => 'update', 'id' => 'g-abc1234', 'label' => 'hero heading' ],
+		] ) );
+
+		$this->assertSame( 'invalid_label', $result['results'][0]['code'] );
+	}
+
+	public function test_update__keeps_an_existing_label_that_predates_the_rules() {
+		$repository = $this->createMock( Global_Classes_Repository::class );
+		$repository->method( 'get' )->with( 'g-abc1234' )->willReturn( [
+			'id'       => 'g-abc1234',
+			'label'    => 'Legacy Heading',
+			'type'     => 'class',
+			'variants' => [],
+		] );
+		$repository->method( 'all_labels' )->willReturn( [ 'g-abc1234' => 'Legacy Heading' ] );
+		$repository->method( 'get_order' )->willReturn( [ 'g-abc1234' ] );
+		$repository->expects( $this->once() )->method( 'apply_changes' );
+
+		$result = $this->make_ability( $repository )->execute( $this->operations_input( [
+			[ 'action' => 'update', 'label' => 'Legacy Heading', 'css' => 'color: #ffffff;' ],
+		] ) );
+
+		$this->assertSame( 'ok', $result['status'] );
+	}
+
 	public function test_create__delegates_to_repository_and_returns_compact_ok() {
 		$repository = $this->createMock( Global_Classes_Repository::class );
 		$repository->method( 'all_labels' )->willReturn( [] );

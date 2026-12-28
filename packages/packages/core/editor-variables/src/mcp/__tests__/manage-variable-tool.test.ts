@@ -73,7 +73,7 @@ describe( 'manage-variable-tool', () => {
 		resetPendingVariableChanges();
 		httpMock = {
 			post: jest.fn(),
-			get: jest.fn().mockResolvedValue( { data: { data: 'guide text' } } ),
+			get: jest.fn(),
 		};
 		( httpService as jest.Mock ).mockReturnValue( httpMock );
 		( isProActive as jest.Mock ).mockReturnValue( true );
@@ -208,20 +208,6 @@ describe( 'manage-variable-tool', () => {
 		).rejects.toThrow( 'duplicated label' );
 		expect( service.applyLocalChange ).not.toHaveBeenCalled();
 		expect( getPendingAbilityOperations() ).toHaveLength( 0 );
-	} );
-
-	it( 'fetches the guide resource from mcp-proxy GET', async () => {
-		// Arrange.
-		const { registeredResources } = createMockRegistry();
-		const guide = registeredResources.find( ( r ) => r.name === 'manage-global-variable-guide' );
-		const uri = new URL( 'elementor://variables/tools/manage-global-variable-guide' );
-
-		// Act.
-		const result = await guide?.handler( uri );
-
-		// Assert.
-		expect( httpMock.get ).toHaveBeenCalledWith( MCP_PROXY_URL, { params: { uri: uri.href } } );
-		expect( result.contents[ 0 ].text ).toBe( 'guide text' );
 	} );
 
 	it( 'restricts tool enum to non-Pro types when Pro is inactive', () => {

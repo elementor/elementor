@@ -20,13 +20,15 @@ type ManageClassesResponse = {
 	order?: string[];
 };
 
+const CLASS_LABEL_MAX_LENGTH = 50;
+
 export const initManageClassesTool = ( reg: MCPRegistryEntry ) => {
 	const { addTool } = reg;
 
 	addTool( {
 		name: TOOL_NAME,
 		description:
-			'Manage V4 global CSS classes on the active kit. Bulk create, update, or delete using raw CSS declarations (up to 50 operations). Duplicate labels are auto-renamed with a DUP_ prefix.',
+			"Manage V4 global CSS classes on the active kit. Bulk create, update, or delete using raw CSS declarations (up to 50 operations). Duplicate labels are auto-renamed with a DUP_ prefix. Use a class for styles shared by 2+ elements; one-offs stay in the element's local style. Editing a class restyles every element that uses it, site-wide: before changing a class that existed before this conversation, tell the user, or add a variant (`button--large`) instead. When classes conflict, the one earlier in the kit order wins.",
 		schema: {
 			action: z.enum( [ 'create', 'update', 'delete' ] ),
 			id: z
@@ -35,8 +37,11 @@ export const initManageClassesTool = ( reg: MCPRegistryEntry ) => {
 				.describe( 'Class id — required for update/delete. Get from the global-classes resource.' ),
 			label: z
 				.string()
+				.max( CLASS_LABEL_MAX_LENGTH )
 				.optional()
-				.describe( 'Class label (lowercase, dash-separated) — required for create/update.' ),
+				.describe(
+					"Class name, one of four kinds. Component: `card`, `button`. Part, `{component}-{part}`: `card-title`. Variant, `{component}--{variant}`, applied with its base: `button` + `button--primary`. Layout utility, `u-{name}`: `u-row`, `u-gap-md`. Use full words (`button`, not `btn`); never name by look (`button-gold`), HTML tag (`h2`) or brand. States like hover go inside the class, not in the name. Follow the kit's own convention if it has one. Letters, digits, `-` and `_` only. Required for create."
+				),
 			css: z
 				.string()
 				.optional()

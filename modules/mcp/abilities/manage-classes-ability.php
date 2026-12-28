@@ -14,6 +14,7 @@ use Elementor\Modules\GlobalClasses\Global_Classes_Labels;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
 use Elementor\Modules\GlobalClasses\Global_Classes_REST_API;
 use Elementor\Modules\Mcp\Abilities\Utils\Bulk_Operations_Result;
+use Elementor\Modules\Mcp\Abilities\Utils\Style_Label_Validator;
 use Elementor\Modules\Mcp\Abilities\Utils\Style_Variants_Merger;
 use Elementor\Modules\Mcp\Abilities\Utils\Tool_Performance_Metrics;
 use Elementor\Modules\Mcp\Events\Mcp_Event_Dispatcher;
@@ -49,7 +50,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 	protected function get_definition(): Ability_Definition {
 		return new Ability_Definition(
 			__( 'Manage Global Classes', 'elementor' ),
-			__( 'Manage V4 global CSS classes on the active kit. Bulk create, update, or delete using raw CSS declarations (up to 50 operations). Duplicate labels are auto-renamed with a DUP_ prefix. Create a class only for styles shared by 2+ elements, built on variables rather than raw values. Put `&:hover` and `@media(--…)` blocks inside the class; hover also applies on keyboard focus. Editing a class restyles every element that uses it, site-wide: before changing a class that existed before this conversation, tell the user, or add a variant (`button--large`) instead. When classes conflict, the one earlier in the kit order wins; change it with `elementor/reorder-classes`.', 'elementor' ),
+			__( 'Manage V4 global CSS classes on the active kit. Bulk create, update, or delete using raw CSS declarations (up to 50 operations). Duplicate labels are auto-renamed with a DUP_ prefix. Use a class for styles shared by 2+ elements; one-offs stay in the element\'s local style. Editing a class restyles every element that uses it, site-wide: before changing a class that existed before this conversation, tell the user, or add a variant (`button--large`) instead. When classes conflict, the one earlier in the kit order wins (`elementor/reorder-classes` changes the order).', 'elementor' ),
 			'elementor',
 			[
 				'type' => 'object',
@@ -90,7 +91,8 @@ class Manage_Classes_Ability extends Abstract_Ability {
 								'id' => [ 'type' => 'string' ],
 								'label' => [
 									'type' => 'string',
-									'description' => 'Class name, one of four kinds. Component: `card`, `button`. Part, `{component}-{part}`: `card-title`, `card-image`. Variant, `{component}--{variant}`, applied together with its base: `button` + `button--primary`, `card--raised`. Layout utility, `u-{name}`: `u-row`, `u-gap-md`, `u-grid-3`. States like hover go inside the class, never in a name. Use full words (`button`, not `btn`). Never name by look (`button-gold`), HTML tag (`h2`) or brand (`hw-`). Follow the kit\'s own convention if it has one. 2–50 characters, starts with a letter, only letters, digits, `-` and `_`; can\'t start with `--`; `container` is reserved.',
+									'maxLength' => Style_Label_Validator::MAX_LENGTH,
+									'description' => 'Class name, one of four kinds. Component: `card`, `button`. Part, `{component}-{part}`: `card-title`. Variant, `{component}--{variant}`, applied with its base: `button` + `button--primary`. Layout utility, `u-{name}`: `u-row`, `u-gap-md`. Use full words (`button`, not `btn`); never name by look (`button-gold`), HTML tag (`h2`) or brand. States like hover go inside the class, not in the name. Follow the kit\'s own convention if it has one. Letters, digits, `-` and `_` only.',
 								],
 								'css' => [
 									'type' => 'string',
@@ -286,6 +288,12 @@ class Manage_Classes_Ability extends Abstract_Ability {
 			return;
 		}
 
+		$label_error = Style_Label_Validator::get_class_label_error( $label );
+		if ( null !== $label_error ) {
+			$results->add_error( $index, 'create', 'invalid_label', $label_error );
+			return;
+		}
+
 		if ( ! is_string( $css_string ) || '' === trim( $css_string ) ) {
 			$results->add_error( $index, 'create', 'invalid_input', __( 'Create requires label and css.', 'elementor' ) );
 			return;
@@ -326,6 +334,13 @@ class Manage_Classes_Ability extends Abstract_Ability {
 
 		if ( '' === $label ) {
 			$label = $all_labels[ $id ] ?? '';
+		}
+
+		$is_rename   = ( $all_labels[ $id ] ?? null ) !== $label;
+		$label_error = $is_rename ? Style_Label_Validator::get_class_label_error( $label ) : null;
+		if ( null !== $label_error ) {
+			$results->add_error( $index, 'update', 'invalid_label', $label_error );
+			return;
 		}
 
 		$mode = $operation['mode'] ?? 'patch';
