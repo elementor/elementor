@@ -158,6 +158,8 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 		switch ( $value_type ) {
 			case Size_Prop_Type::get_key():
 				return $this->resolve_size( $value, $units );
+			case Number_Prop_Type::get_key():
+				return is_numeric( $value ) ? Number_Prop_Type::generate( (float) $value ) : null;
 			case Color_Prop_Type::get_key():
 				return is_string( $value ) ? Color_Prop_Type::generate( $value ) : null;
 			case Boolean_Prop_Type::get_key():

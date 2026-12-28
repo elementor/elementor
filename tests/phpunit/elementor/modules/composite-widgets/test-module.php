@@ -6,7 +6,7 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Definitions_Revision;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
@@ -48,7 +48,7 @@ class Test_Module extends Elementor_Test_Base {
 		// Assert.
 		$icon_button = $settings['compositeWidgets'][ self::ICON_BUTTON_ID ];
 
-		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY ] ) );
+		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY, Widget_Definition::INITIAL_STATES_KEY ] ) );
 
 		$this->assertSame(
 			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY, Module::PARTS_EDITABLE_KEY, Module::HAS_FRONTEND_HANDLERS_KEY, Widgets_Definitions_Registry::STAGE_KEY ] ),
@@ -69,7 +69,7 @@ class Test_Module extends Elementor_Test_Base {
 	public function test_native_widgets_filter__registers_a_widget_hooked_after_the_module_is_constructed() {
 		// Arrange.
 		$module = new Module();
-		add_filter( Core_Widgets::NATIVE_WIDGETS_FILTER, fn ( array $classes ) => array_merge( $classes, [ Settings_Widget_Fixture::class, 'Missing_Class' ] ) );
+		add_filter( Native_Widgets::NATIVE_WIDGETS_FILTER, fn ( array $classes ) => array_merge( $classes, [ Settings_Widget_Fixture::class, 'Missing_Class' ] ) );
 
 		// Act.
 		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
@@ -87,7 +87,7 @@ class Test_Module extends Elementor_Test_Base {
 		// Arrange.
 		new Module();
 		$revision_without_widget = Definitions_Revision::get();
-		add_filter( Core_Widgets::NATIVE_WIDGETS_FILTER, fn () => [ Settings_Widget_Fixture::class ] );
+		add_filter( Native_Widgets::NATIVE_WIDGETS_FILTER, fn () => [ Settings_Widget_Fixture::class ] );
 		new Module();
 
 		// Act.
@@ -104,10 +104,10 @@ class Test_Module extends Elementor_Test_Base {
 
 			public static function definition() {}
 		};
-		add_filter( Core_Widgets::NATIVE_WIDGETS_FILTER, fn () => [ get_class( $replacement ) ] );
+		add_filter( Native_Widgets::NATIVE_WIDGETS_FILTER, fn () => [ get_class( $replacement ) ] );
 
 		// Act.
-		$classes = Core_Widgets::make()->get_classes();
+		$classes = Native_Widgets::make()->get_classes();
 
 		// Assert.
 		$this->assertSame( Icon_Button::class, $classes[ self::ICON_BUTTON_ID ] );
@@ -456,7 +456,7 @@ class Test_Module extends Elementor_Test_Base {
 	public function tearDown(): void {
 		Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, $this->original_atomic_panel_default );
 		Plugin::$instance->editor->set_edit_mode( null );
-		remove_all_filters( Core_Widgets::NATIVE_WIDGETS_FILTER );
+		remove_all_filters( Native_Widgets::NATIVE_WIDGETS_FILTER );
 		remove_all_filters( Module::CAN_INSERT_FILTER );
 		remove_all_filters( Module::CAN_EDIT_PARTS_FILTER );
 

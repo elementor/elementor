@@ -1,4 +1,5 @@
 import { init, registerWidgetHandler, unregisterWidgetHandler, type WidgetHandler } from '../index';
+import { nextFrame, waitForObserver } from './utils';
 
 const WIDGET_ID = 'elementor/pro/navigator';
 const BROKEN_WIDGET_ID = 'acme/widgets/broken';
@@ -21,13 +22,6 @@ const dispatchLifecycle = ( name: 'render' | 'destroy', element: HTMLElement ) =
 			detail: { id: element.dataset.id, type: ELEMENT_TYPE, element },
 		} )
 	);
-
-const nextFrame = () => new Promise( ( resolve ) => requestAnimationFrame( resolve ) );
-
-const waitForObserver = async () => {
-	await nextFrame();
-	await nextFrame();
-};
 
 describe( 'Handlers lifecycle', () => {
 	beforeAll( () => {

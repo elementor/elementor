@@ -4,8 +4,8 @@ namespace Elementor\Modules\CompositeWidgets\WidgetSettings;
 
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -18,12 +18,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Widget_Render_Parts {
 	const SETTING_KEY = 'handler_part';
 
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 
 	private Rendered_Widget_Parts $rendered_parts;
 
-	public function __construct( Core_Widgets $core_widgets, Rendered_Widget_Parts $rendered_parts ) {
-		$this->core_widgets = $core_widgets;
+	public function __construct( Native_Widgets $native_widgets, Rendered_Widget_Parts $rendered_parts ) {
+		$this->native_widgets = $native_widgets;
 		$this->rendered_parts = $rendered_parts;
 	}
 
@@ -37,7 +37,7 @@ class Widget_Render_Parts {
 		}
 
 		$found = $this->rendered_parts->find( $element->get_id() );
-		$part = $found && $this->core_widgets->has_frontend_handlers( $found['widget_id'] )
+		$part = $found && $this->native_widgets->has_frontend_handlers( $found['widget_id'] )
 			? Widget_Markers::sanitize_part( $found['part'] )
 			: null;
 

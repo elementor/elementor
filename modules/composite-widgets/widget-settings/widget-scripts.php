@@ -4,7 +4,7 @@ namespace Elementor\Modules\CompositeWidgets\WidgetSettings;
 
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -16,14 +16,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * editor preview loads them all, since copies dropped there render in the browser, not in PHP.
  */
 class Widget_Scripts {
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 
-	public function __construct( Core_Widgets $core_widgets ) {
-		$this->core_widgets = $core_widgets;
+	public function __construct( Native_Widgets $native_widgets ) {
+		$this->native_widgets = $native_widgets;
 	}
 
 	public function register_hooks(): void {
-		add_action( 'elementor/frontend/after_register_scripts', fn () => $this->core_widgets->register_frontend_handlers() );
+		add_action( 'elementor/frontend/after_register_scripts', fn () => $this->native_widgets->register_frontend_handlers() );
 		add_action( 'elementor/frontend/before_render', fn ( $element ) => $this->add_root_script_depends( $element ) );
 		add_action( 'elementor/preview/enqueue_scripts', fn () => $this->enqueue_all_scripts() );
 	}
@@ -39,13 +39,13 @@ class Widget_Scripts {
 			return;
 		}
 
-		foreach ( $this->core_widgets->get_script_depends( $marker['id'] ) as $handle ) {
+		foreach ( $this->native_widgets->get_script_depends( $marker['id'] ) as $handle ) {
 			$element->add_script_depends( $handle );
 		}
 	}
 
 	public function enqueue_all_scripts(): void {
-		foreach ( $this->core_widgets->get_all_script_depends() as $handle ) {
+		foreach ( $this->native_widgets->get_all_script_depends() as $handle ) {
 			wp_enqueue_script( $handle );
 		}
 	}
