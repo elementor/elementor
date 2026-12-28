@@ -4,7 +4,6 @@ namespace Elementor\Modules\CompositeWidgets\WidgetSettings;
 
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
 use Elementor\Modules\CompositeWidgets\Native_Widgets;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -22,8 +21,11 @@ class Widget_Render_Settings {
 
 	private Native_Widgets $native_widgets;
 
-	public function __construct( Native_Widgets $native_widgets ) {
+	private Resolved_Widget_Settings $resolved_settings;
+
+	public function __construct( Native_Widgets $native_widgets, Resolved_Widget_Settings $resolved_settings ) {
 		$this->native_widgets = $native_widgets;
+		$this->resolved_settings = $resolved_settings;
 	}
 
 	public function register_hooks(): void {
@@ -43,10 +45,7 @@ class Widget_Render_Settings {
 
 		$settings[ self::SETTING_KEY ] = [
 			'handler' => $marker['id'],
-			'values' => Render_Props_Resolver::for_settings()->resolve(
-				$this->native_widgets->get_settings_schema( $marker['id'] ),
-				$marker[ Widget_Markers::CONFIG_KEY ] ?? []
-			),
+			'values' => $this->resolved_settings->get( $element->get_id(), $marker ),
 		];
 
 		return $settings;

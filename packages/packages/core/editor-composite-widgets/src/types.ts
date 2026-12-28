@@ -140,6 +140,12 @@ export type CompositeWidgetSettings = {
 	controls: ControlItem[];
 };
 
+export type CompositeWidgetInitialState = {
+	part: string;
+	state: string;
+	setting: string;
+};
+
 export type CompositeWidgetDefinition = {
 	id: string;
 	version: number;
@@ -153,6 +159,7 @@ export type CompositeWidgetDefinition = {
 	interactions?: CompositeWidgetInteractions;
 	style?: CompositeWidgetStyle;
 	settings?: CompositeWidgetSettings;
+	initial_states?: CompositeWidgetInitialState[];
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
 	insertable?: boolean;
