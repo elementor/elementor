@@ -18,6 +18,7 @@ class Widget_Definition_Validator {
 	private Interactions_Rules $interactions_rules;
 	private Settings_Rules $settings_rules;
 	private Initial_States_Rules $initial_states_rules;
+	private Empty_States_Rules $empty_states_rules;
 	private Events_Rules $events_rules;
 	private Template_Interactions $template_interactions;
 
@@ -34,6 +35,7 @@ class Widget_Definition_Validator {
 			new Interactions_Rules(),
 			new Settings_Rules( $native_widgets ),
 			new Initial_States_Rules(),
+			new Empty_States_Rules(),
 			new Events_Rules( $native_widgets ),
 			Template_Interactions::make()
 		);
@@ -47,6 +49,7 @@ class Widget_Definition_Validator {
 		Interactions_Rules $interactions_rules,
 		Settings_Rules $settings_rules,
 		Initial_States_Rules $initial_states_rules,
+		Empty_States_Rules $empty_states_rules,
 		Events_Rules $events_rules,
 		Template_Interactions $template_interactions
 	) {
@@ -57,6 +60,7 @@ class Widget_Definition_Validator {
 		$this->interactions_rules = $interactions_rules;
 		$this->settings_rules = $settings_rules;
 		$this->initial_states_rules = $initial_states_rules;
+		$this->empty_states_rules = $empty_states_rules;
 		$this->events_rules = $events_rules;
 		$this->template_interactions = $template_interactions;
 	}
@@ -81,6 +85,7 @@ class Widget_Definition_Validator {
 		$setting_keys = $this->settings_rules->validate( $definition, $errors );
 
 		$this->initial_states_rules->validate( $definition, $setting_keys, $errors );
+		$this->empty_states_rules->validate( $definition, $parts, $errors );
 		$this->events_rules->validate( $definition, array_keys( $parts ), $errors );
 		$this->fields_rules->validate( $definition, $parts, $errors, $setting_keys );
 		$this->style_preset_rules->validate( $definition, $parts, $errors );

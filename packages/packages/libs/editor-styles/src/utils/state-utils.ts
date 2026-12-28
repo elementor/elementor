@@ -17,6 +17,7 @@ const CLASS_STATES: StyleDefinitionClassState[] = [
 	'e--current-ancestor',
 	'e--expanded',
 	'e--leaving',
+	'e--empty',
 ];
 
 function getAdditionalStates( state: StyleDefinitionState ): StyleDefinitionAdditionalPseudoState[] {

@@ -17,6 +17,7 @@ class Style_States {
 	const CURRENT_ANCESTOR = 'e--current-ancestor';
 	const EXPANDED = 'e--expanded';
 	const LEAVING = 'e--leaving';
+	const EMPTY = 'e--empty';
 
 	const MENU_ITEM_STATE_ALIASES = [
 		'current' => self::CURRENT,
@@ -44,6 +45,7 @@ class Style_States {
 			self::CURRENT_ANCESTOR,
 			self::EXPANDED,
 			self::LEAVING,
+			self::EMPTY,
 		];
 	}
 
@@ -140,6 +142,10 @@ class Style_States {
 			'leaving' => [
 				'name' => 'leaving',
 				'value' => self::LEAVING,
+			],
+			'empty' => [
+				'name' => 'empty',
+				'value' => self::EMPTY,
 			],
 		];
 	}

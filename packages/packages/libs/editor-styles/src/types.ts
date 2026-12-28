@@ -33,6 +33,10 @@ export type ClassState =
 	| {
 			name: 'leaving';
 			value: 'e--leaving';
+	  }
+	| {
+			name: 'empty';
+			value: 'e--empty';
 	  };
 
 export type StyleDefinitionAdditionalPseudoState = 'focus-visible';

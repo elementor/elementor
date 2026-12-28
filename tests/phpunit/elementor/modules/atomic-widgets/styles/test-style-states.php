@@ -56,4 +56,14 @@ class Test_Style_States extends TestCase {
 		$this->assertTrue( Style_States::is_class_state( Style_States::LEAVING ) );
 		$this->assertSame( '.card.e--leaving', $selector );
 	}
+
+	public function test_empty_is_a_valid_class_state() {
+		// Arrange + Act.
+		$selector = Style_States::get_selector_with_state( '.caption', Style_States::EMPTY );
+
+		// Assert.
+		$this->assertTrue( Style_States::is_valid_state( Style_States::EMPTY ) );
+		$this->assertTrue( Style_States::is_class_state( Style_States::EMPTY ) );
+		$this->assertSame( '.caption.e--empty', $selector );
+	}
 }
