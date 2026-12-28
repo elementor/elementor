@@ -736,13 +736,17 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 'horizontal-scroll', Atomic_Menu::HORIZONTAL_SCROLL_PROP );
 		$this->assertArrayHasKey( Atomic_Menu::HORIZONTAL_SCROLL_PROP, $schema );
-		$this->assertInstanceOf( Boolean_Prop_Type::class, $schema[ Atomic_Menu::HORIZONTAL_SCROLL_PROP ] );
+
+		$prop = $schema[ Atomic_Menu::HORIZONTAL_SCROLL_PROP ];
+		$this->assertTrue( $prop->validate( Boolean_Prop_Type::generate( true ) ) );
+		$this->assertTrue( $prop->validate( Boolean_Prop_Type::generate( false ) ) );
+		$this->assertFalse( $prop->validate( String_Prop_Type::generate( 'true' ) ) );
 		$this->assertSame(
 			[
 				'$$type' => 'boolean',
 				'value' => false,
 			],
-			$schema[ Atomic_Menu::HORIZONTAL_SCROLL_PROP ]->get_default()
+			$prop->get_default()
 		);
 
 		$menu_items_index = array_search( 'menu-items', array_map( fn( $item ) => $item['value']['type'] ?? null, $content_items ), true );
