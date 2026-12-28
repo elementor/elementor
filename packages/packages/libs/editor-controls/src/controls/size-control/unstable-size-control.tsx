@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { type RefObject, useRef } from 'react';
+import { type RefObject } from 'react';
 import { type CreateOptions, sizePropTypeUtil, type SizePropValue } from '@elementor/editor-props';
 
 import { type SetValueMeta, useBoundProp } from '../../bound-prop-context';
 import ControlActions from '../../control-actions/control-actions';
 import { createControl } from '../../create-control';
+import { usePickedUnit } from '../../hooks/use-picked-unit';
 import { SizeComponent } from './size-component';
 import { type SizeVariant } from './types';
 import { isExtendedUnit } from './utils/is-extended-unit';
@@ -32,16 +33,14 @@ export const UnstableSizeControl = createControl(
 			placeholder: boundPropPlaceholder,
 			restoreValue,
 		} = useBoundProp( sizePropTypeUtil );
-		const lastNonAutoValue = useRef< SizePropValue[ 'value' ] | null >( null );
-		const clearedUnit = useRef< SizePropValue[ 'value' ][ 'unit' ] | null >( null );
+		const { pickedUnit, setPickedUnit } = usePickedUnit( propPlaceholder ?? boundPropPlaceholder );
+		const pickedValue = pickedUnit ? ( { size: '', unit: pickedUnit } as SizePropValue[ 'value' ] ) : null;
 
-		const { sizeValue: resolvedSizeValue, placeholder } = resolveBoundPropValue(
-			value ?? lastNonAutoValue.current,
+		const { sizeValue, placeholder } = resolveBoundPropValue(
+			value ?? pickedValue,
 			boundPropPlaceholder,
 			propPlaceholder
 		);
-
-		const sizeValue = applyClearedUnit( resolvedSizeValue, value, clearedUnit.current );
 
 		const units = getSizeUnits( propType, variant );
 		const defaultUnit = getDefaultUnit( propType );
@@ -50,7 +49,6 @@ export const UnstableSizeControl = createControl(
 			const isRequired = propType.settings.required;
 
 			if ( shouldNullifyValue( value ) && ! isRequired ) {
-				clearedUnit.current = value?.unit ?? null;
 				setValue( null );
 			}
 
@@ -60,25 +58,29 @@ export const UnstableSizeControl = createControl(
 		};
 
 		const handleChange = ( newValue: SizePropValue[ 'value' ], options?: CreateOptions, meta?: SetValueMeta ) => {
-			clearedUnit.current = null;
+			if ( isTransitioningFromExtendedUnit( newValue, sizeValue ) ) {
+				setPickedUnit( newValue.unit );
 
-			if ( isTransitioningFromExtendedUnit( newValue, value ) ) {
-				lastNonAutoValue.current = newValue;
+				if ( value ) {
+					setValue( null );
+				}
 
-				setValue( null );
 				return;
 			}
 
-			setValue( newValue, options, {
-				...meta,
-				validation: () => {
-					if ( propType.settings.required ) {
-						return newValue.size !== '';
-					}
+			const validation = () => {
+				if ( propType.settings.required ) {
+					return newValue.size !== '';
+				}
 
-					return meta?.validation ? meta.validation( newValue ) : true;
-				},
-			} );
+				return meta?.validation ? meta.validation( newValue ) : true;
+			};
+
+			if ( validation() ) {
+				setPickedUnit( null );
+			}
+
+			setValue( newValue, options, { ...meta, validation } );
 		};
 
 		return (
@@ -99,21 +101,9 @@ export const UnstableSizeControl = createControl(
 	}
 );
 
-const applyClearedUnit = (
-	resolvedValue: SizePropValue[ 'value' ] | null,
-	boundValue: SizePropValue[ 'value' ] | null,
-	clearedUnit: SizePropValue[ 'value' ][ 'unit' ] | null
-): SizePropValue[ 'value' ] | null => {
-	if ( boundValue || ! resolvedValue || ! clearedUnit ) {
-		return resolvedValue;
-	}
-
-	return { ...resolvedValue, unit: clearedUnit } as SizePropValue[ 'value' ];
-};
-
 const isTransitioningFromExtendedUnit = (
 	nextValue: SizePropValue[ 'value' ],
-	previousValue: SizePropValue[ 'value' ]
+	previousValue: SizePropValue[ 'value' ] | null
 ): boolean => {
-	return ! isExtendedUnit( nextValue.unit ) && isExtendedUnit( previousValue?.unit ) && nextValue.size === '';
+	return ! isExtendedUnit( nextValue.unit ) && !! previousValue && isExtendedUnit( previousValue.unit );
 };

@@ -27,6 +27,7 @@ class Module extends BaseModule {
 	const HANDLE_EDITOR               = 'elementor-editor-interactions';
 	const JS_CONFIG_OBJECT            = 'ElementorInteractionsConfig';
 	const SCRIPT_ID_INTERACTIONS_DATA = 'elementor-interactions-data';
+	const SCRIPT_ID_INTERACTIONS_CONFIG = 'elementor-interactions-config';
 	/**
 	 * Code effects returned by this filter are kept on page saves by users who can't author code, so add only code
 	 * the site already runs. A non-array return falls back to the document's stored code effects.
@@ -101,7 +102,12 @@ class Module extends BaseModule {
 			fn ( Plain_Resolvers_Registry $registry ) => $registry->register( Code_Effect_Param_Prop_Type::get_key(), new Code_Effect_Param_Plain_Resolver() )
 		);
 
+		add_action( 'init', [ Code_Effect_Source_Store::class, 'register_post_type' ] );
+		( new Code_Effect_Source_Rest_API() )->register_hooks();
+
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
+		add_action( 'elementor/document/before_save', [ $this, 'mark_validated_elements_save' ], 10, 2 );
+		add_filter( 'elementor/document/update_elements_meta', [ $this, 'wrap_validated_elements_update' ], 10, 3 );
 		add_action( 'elementor/document/after_save', [ $this, 'handle_interactions_cache' ], 10, 2 );
 
 		// Collect interactions from documents before they render (header, footer, post content)
@@ -121,21 +127,40 @@ class Module extends BaseModule {
 	 * @return array
 	 */
 	public function handle_interactions( $data, $document ) {
-		$validation = new Validation( $this->get_trusted_code_effects( $data, $document ) );
+		$validation = new Validation( self::get_trusted_code_effects( $data, $document ) );
 		$document_after_sanitization = $validation->sanitize( $data );
 
 		$validation->validate();
 
 		$parser = new Parser( $document->get_main_id() );
-		return $parser->assign_interaction_ids( $document_after_sanitization );
+		$data_with_ids = $parser->assign_interaction_ids( $document_after_sanitization );
+
+		if ( isset( $data_with_ids['elements'] ) ) {
+			$data_with_ids['elements'] = Code_Effect_Code_Refs::store_in_elements( $data_with_ids['elements'] );
+		}
+
+		return $data_with_ids;
+	}
+
+	/**
+	 * Marked here rather than on the data filter, which also runs for saves that never write elements.
+	 */
+	public function mark_validated_elements_save( Document $document, $data ): void {
+		if ( isset( $data['elements'] ) && is_array( $data['elements'] ) ) {
+			Validated_Save::mark( $document->get_id() );
+		}
+	}
+
+	public function wrap_validated_elements_update( callable $update, Document $document, string $elements_json ): callable {
+		return fn() => Validated_Save::run_if_marked( $document->get_id(), $elements_json, $update );
 	}
 
 	/**
 	 * A save that isn't authoring code keeps only code effects whose code matches one of these: the document's
 	 * stored ones, plus what a filter adds from other trusted sources (code the site already runs).
 	 */
-	private function get_trusted_code_effects( $data, $document ): array {
-		$stored = Stored_Code_Effects::collect( $document );
+	public static function get_trusted_code_effects( array $data, ?Document $document = null ): array {
+		$stored = $document instanceof Document ? Stored_Code_Effects::collect( $document ) : [];
 		$trusted = apply_filters( self::TRUSTED_CODE_EFFECTS_FILTER, $stored, $data, $document );
 
 		return is_array( $trusted ) ? $trusted : $stored;

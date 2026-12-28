@@ -197,6 +197,25 @@ describe( 'filterEmptyValues', () => {
 				},
 			},
 		},
+		{
+			value: { $$type: 'size', value: { size: '', unit: 'auto' } },
+			expected: { $$type: 'size', value: { size: '', unit: 'auto' } },
+		},
+		{
+			value: {
+				$$type: 'dimensions',
+				value: {
+					'inline-start': { $$type: 'size', value: { size: '', unit: 'auto' } },
+					'inline-end': null,
+				},
+			},
+			expected: {
+				$$type: 'dimensions',
+				value: {
+					'inline-start': { $$type: 'size', value: { size: '', unit: 'auto' } },
+				},
+			},
+		},
 	] )( 'should filter empty values from %s', ( { value, expected } ) => {
 		expect( filterEmptyValues( value ) ).toStrictEqual( expected );
 	} );
