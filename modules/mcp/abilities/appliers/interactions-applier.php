@@ -12,6 +12,7 @@ use Elementor\Modules\Interactions\Fired_Events;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Props\Code_Effect_Option_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Prop_Type;
@@ -490,11 +491,45 @@ class Interactions_Applier {
 			);
 		}
 
+		$off_list_keys = $this->find_off_list_number_params( $plain_item );
+
+		if ( ! empty( $off_list_keys ) ) {
+			$warnings->add(
+				'code_effect_param_number_not_allowed',
+				sprintf(
+					'Interaction at index %d: param(s) %s use control "number", which is only allowed for names ending in %s. Use control "size" with "units" instead.',
+					$item_index,
+					implode( ', ', $off_list_keys ),
+					implode( ', ', Code_Effect_Param_Prop_Type::NUMBER_NAMES )
+				),
+				$config_id
+			);
+		}
+
 		$warnings->add(
 			'interaction_invalid',
 			sprintf( 'Interaction at index %d was not saved because it is invalid. Check trigger, animation.effect, animation.type, animation.direction and timing_config (required, with units and no negative values) against elementor://interactions/schema.', $item_index ),
 			$config_id
 		);
+	}
+
+	private function find_off_list_number_params( array $plain_item ): array {
+		$options = $plain_item['animation']['code_effect']['options'] ?? [];
+		$keys = [];
+
+		foreach ( is_array( $options ) ? $options : [] as $option ) {
+			$params = is_array( $option ) && is_array( $option['params'] ?? null ) ? $option['params'] : [];
+
+			foreach ( $params as $param ) {
+				$key = is_array( $param ) ? ( $param['key'] ?? null ) : null;
+
+				if ( is_string( $key ) && Code_Effect_Param_Prop_Type::NUMBER_CONTROL === ( $param['control'] ?? null ) && ! Code_Effect_Param_Prop_Type::is_number_name( $key ) ) {
+					$keys[] = $key;
+				}
+			}
+		}
+
+		return array_values( array_unique( $keys ) );
 	}
 
 	private function find_too_long_code_options( array $plain_item ): array {
