@@ -24,6 +24,21 @@ class Event_Value {
 			&& self::is_valid_listener( $interaction_value, $animation_value );
 	}
 
+	public static function has_event( array $interaction_value ): bool {
+		if ( Presets::EVENT_TRIGGER === ( $interaction_value['trigger']['value'] ?? null ) ) {
+			return true;
+		}
+
+		$animation_value = $interaction_value['animation']['value'] ?? null;
+
+		if ( ! is_array( $animation_value ) ) {
+			return false;
+		}
+
+		return isset( $animation_value[ self::FIRES_EVENT_KEY ] )
+			|| isset( $animation_value[ self::EVENT_KEY ] );
+	}
+
 	public static function get_fired_event( array $interaction_value ): ?string {
 		return self::get_name( $interaction_value['animation']['value'] ?? null, self::FIRES_EVENT_KEY );
 	}
