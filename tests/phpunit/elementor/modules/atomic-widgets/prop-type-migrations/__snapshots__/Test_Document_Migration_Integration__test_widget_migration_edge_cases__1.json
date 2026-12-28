@@ -63,7 +63,7 @@
     "id": "container-with-old-string",
     "settings": {
       "tag": {
-        "$$type": "string",
+        "$$type": "html-tag",
         "value": "div"
       }
     },

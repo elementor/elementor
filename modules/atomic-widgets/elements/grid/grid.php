@@ -4,8 +4,9 @@ namespace Elementor\Modules\AtomicWidgets\Elements\Grid;
 use Elementor\Core\Breakpoints\Manager as Breakpoints_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Has_Element_Template;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Has_Phrasing_Content;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Container_Html_Tag;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Html_Tag_Computer;
-use Elementor\Modules\AtomicWidgets\PropDependencies\Manager as Dependency_Manager;
 use Elementor\Modules\AtomicWidgets\PropTypes\Grid_Track_Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Layout_Direction_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
@@ -14,7 +15,6 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\AtomicWidgets\Controls\Section;
-use Elementor\Modules\AtomicWidgets\Controls\Types\Html_Tag_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Link_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Text_Control;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
@@ -27,7 +27,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Grid extends Atomic_Element_Base {
-	use Has_Element_Template;
+	const LAYOUT_TAGS = [ 'div', 'header', 'section', 'article', 'aside', 'footer' ];
+
+	use Has_Element_Template, Has_Phrasing_Content {
+		Has_Phrasing_Content::build_template_context insteadof Has_Element_Template;
+	}
 
 	const BASE_STYLE_KEY = 'base';
 
@@ -63,33 +67,10 @@ class Grid extends Atomic_Element_Base {
 	}
 
 	protected static function define_props_schema(): array {
-		$tag_dependencies = Dependency_Manager::make( Dependency_Manager::RELATION_AND )
-			->where( [
-				'operator' => 'ne',
-				'path' => [ 'link', 'destination' ],
-				'nestedPath' => [ 'group' ],
-				'value' => 'action',
-				'newValue' => [
-					'$$type' => 'string',
-					'value' => 'button',
-				],
-			] )->where( [
-				'operator' => 'not_exist',
-				'path' => [ 'link', 'destination' ],
-				'newValue' => [
-					'$$type' => 'string',
-					'value' => 'a',
-				],
-			] )->get();
-
 		return [
 			'classes' => Classes_Prop_Type::make()
 				->default( [] ),
-			'tag' => String_Prop_Type::make()
-				->enum( [ 'div', 'header', 'section', 'article', 'aside', 'footer', 'a', 'button' ] )
-				->default( 'div' )
-				->description( 'The HTML tag for the grid container. One of: div, header, section, article, aside, footer, a (link), or button.' )
-				->set_dependencies( $tag_dependencies ),
+			'tag' => Container_Html_Tag::make_prop( 'grid', self::LAYOUT_TAGS ),
 			'link' => Link_Prop_Type::make(),
 			'attributes' => Attributes_Prop_Type::make()->meta( Overridable_Prop_Type::ignore() ),
 		];
@@ -101,37 +82,7 @@ class Grid extends Atomic_Element_Base {
 				->set_label( __( 'Settings', 'elementor' ) )
 				->set_id( 'settings' )
 				->set_items( [
-					Html_Tag_Control::bind_to( 'tag' )
-						->set_options( [
-							[
-								'value' => 'div',
-								'label' => 'Div',
-							],
-							[
-								'value' => 'header',
-								'label' => 'Header',
-							],
-							[
-								'value' => 'section',
-								'label' => 'Section',
-							],
-							[
-								'value' => 'article',
-								'label' => 'Article',
-							],
-							[
-								'value' => 'aside',
-								'label' => 'Aside',
-							],
-							[
-								'value' => 'footer',
-								'label' => 'Footer',
-							],
-						])
-						->set_label( esc_html__( 'HTML Tag', 'elementor' ) )
-						->set_fallback_labels( [
-							'a' => 'a (link)',
-						] ),
+					Container_Html_Tag::make_control( self::LAYOUT_TAGS ),
 					Link_Control::bind_to( 'link' )
 						->set_placeholder( __( 'Type or paste your URL', 'elementor' ) )
 						->set_label( __( 'Link', 'elementor' ) )

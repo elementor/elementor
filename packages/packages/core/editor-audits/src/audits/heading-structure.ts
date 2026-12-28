@@ -27,6 +27,8 @@ type Settings = Record< string, unknown >;
 
 const HEADING_LEVELS = [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ] as const;
 
+const HEADING_CONTAINER_TYPES = [ 'e-flexbox', 'e-div-block', 'e-grid' ];
+
 const HEADING_CONTROLS_REGISTRY: HeadingControlsRegistry = {
 	// Core
 	heading: [ { control: 'header_size', requiresNonEmpty: 'title' } ],
@@ -150,7 +152,10 @@ function hasAnyRequiredText( settings: Settings, keys?: string[] ): boolean {
 	return keys.some( ( key ) => isNonEmptyString( settings[ key ] ) );
 }
 
-function parseHeadingLevel( raw: unknown ): number | null {
+function parseHeadingLevel( value: unknown ): number | null {
+	// Atomic elements store the tag as a prop value: `{ $$type, value }`.
+	const raw = typeof value === 'object' && null !== value && 'value' in value ? value.value : value;
+
 	if ( typeof raw !== 'string' ) {
 		return null;
 	}
@@ -220,10 +225,25 @@ function extractHeadingsFromWidget( elementId: string, widgetType: string, setti
 	return headings;
 }
 
+function hasActiveLink( settings: Settings | undefined ): boolean {
+	const link = settings?.link as { value?: { destination?: unknown } } | null | undefined;
+
+	return !! link?.value?.destination;
+}
+
 function extractPageHeadings( tree: Parameters< typeof walkElements >[ 0 ] ): PageHeading[] {
 	const headings: PageHeading[] = [];
 
 	walkElements( tree, ( node ) => {
+		// An atomic container can itself be a heading made of parts. A link makes it an `a` instead.
+		if ( HEADING_CONTAINER_TYPES.includes( node.elType ) ) {
+			if ( ! hasActiveLink( node.settings ) ) {
+				pushHeading( headings, node.id, node.settings?.tag );
+			}
+
+			return;
+		}
+
 		if ( node.elType !== 'widget' || ! node.widgetType ) {
 			return;
 		}

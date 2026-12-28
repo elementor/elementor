@@ -2,6 +2,9 @@
 
 namespace Elementor\Modules\AtomicWidgets\Utils;
 
+use Elementor\Modules\AtomicWidgets\Elements\Base\Phrasing_Content;
+use Elementor\Modules\AtomicWidgets\PropTypes\Html_Tag_Prop_Type;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -11,13 +14,16 @@ class Nesting_Guard {
 	const CODE_LINK_REMOVED = 'nesting_link_removed';
 	const CODE_ELEMENT_REMOVED = 'nesting_element_removed';
 	const CODE_MOVE_SKIPPED = 'nesting_move_skipped';
+	const CODE_TAG_REMOVED = 'nesting_tag_removed';
 
 	const ACTION_LINK_REMOVED = 'link_removed';
 	const ACTION_ELEMENT_REMOVED = 'element_removed';
+	const ACTION_TAG_REMOVED = 'tag_removed';
 
 	const KIND_LINK_IN_LINK = 'link_in_link';
 	const KIND_MENU_IN_LINK = 'menu_in_link';
 	const KIND_MENU_IN_MENU = 'menu_in_menu';
+	const KIND_BLOCK_IN_PHRASING = 'block_in_phrasing';
 
 	const MENU_TYPE = Menu_Element_Types::MENU;
 	const SUBMENU_TYPE = Menu_Element_Types::SUBMENU;
@@ -28,8 +34,11 @@ class Nesting_Guard {
 	 *
 	 * - A link nested in another link loses its link (the element stays, the outer link wins).
 	 * - A Menu nested in a link or in another Menu is removed (a Menu is allowed inside a Submenu).
+	 * - An element whose markup is block content (anything but containers, headings, paragraphs, buttons,
+	 *   images and SVGs) is removed from a heading, paragraph, inline or button container.
 	 * - When a touched element would wrap existing links or Menus, its own link is dropped instead,
-	 *   so an edit never damages elements it did not touch.
+	 *   and when it would turn into a heading, paragraph, inline or button container around block content,
+	 *   its tag is dropped, so an edit never damages elements it did not touch.
 	 *
 	 * @param array    $nodes     Element tree (or subtrees) to sanitize.
 	 * @param array    $ancestors Ancestor chain, outermost first, that the nodes are placed under and cannot be changed.
@@ -48,7 +57,7 @@ class Nesting_Guard {
 		$context = self::context_from_ancestors( $ancestors );
 		$omitted = [];
 
-		$clean = self::sanitize_nodes( $nodes, $context['anchor'], $context['menu'], [], $run, $omitted );
+		$clean = self::sanitize_nodes( $nodes, $context, [], $run, $omitted );
 
 		return [
 			'nodes' => $clean,
@@ -104,8 +113,18 @@ class Nesting_Guard {
 		return false;
 	}
 
-	private static function sanitize_nodes( array $nodes, ?array $anchor, ?array $menu, array $path, array $run, array &$omitted ): array {
+	/**
+	 * @param array $nodes   Elements to sanitize.
+	 * @param array $context The closest link ('anchor'), Menu ('menu') and heading, paragraph, inline or button
+	 *                       container ('phrasing') the nodes sit in, each null when there is none.
+	 * @param int[] $path    Position of the nodes' parent in the tree.
+	 * @param array $run     Labeler, baseline and touched ids of this run.
+	 * @param array $omitted Collects what was left out, and why.
+	 */
+	private static function sanitize_nodes( array $nodes, array $context, array $path, array $run, array &$omitted ): array {
 		$clean = [];
+		$anchor = $context['anchor'];
+		$phrasing = $context['phrasing'];
 
 		foreach ( $nodes as $index => $node ) {
 			if ( ! is_array( $node ) ) {
@@ -121,7 +140,7 @@ class Nesting_Guard {
 			];
 
 			if ( self::MENU_TYPE === $type ) {
-				$menu_conflict = self::find_menu_conflict( $anchor, $menu );
+				$menu_conflict = self::find_menu_conflict( $anchor, $context['menu'] );
 
 				if ( $menu_conflict && ! self::is_known( $run, $menu_conflict['kind'], $node, $menu_conflict['container']['node'] ) ) {
 					$omitted[] = self::menu_removed_entry( $menu_conflict, $entry_node, $run );
@@ -129,7 +148,13 @@ class Nesting_Guard {
 				}
 			}
 
+			if ( $phrasing && ! Phrasing_Content::is_safe_element_type( $type ) && ! self::is_known( $run, self::KIND_BLOCK_IN_PHRASING, $node, $phrasing['node'] ) ) {
+				$omitted[] = self::block_removed_entry( $phrasing, $entry_node, $run );
+				continue;
+			}
+
 			$is_anchor = self::is_anchor( $node );
+			$is_touched = isset( $run['touched'][ (string) ( $node['id'] ?? '' ) ] );
 
 			if ( $is_anchor && $anchor && ! self::is_known( $run, self::KIND_LINK_IN_LINK, $node, $anchor['node'] ) ) {
 				$node['settings'] = self::strip_link( $node['settings'] );
@@ -137,8 +162,8 @@ class Nesting_Guard {
 				$is_anchor = false;
 			}
 
-			if ( $is_anchor && ! $anchor && isset( $run['touched'][ (string) ( $node['id'] ?? '' ) ] ) ) {
-				$blocker = self::find_first_conflict_below( $node, $entry_node, $run );
+			if ( $is_anchor && ! $anchor && $is_touched ) {
+				$blocker = self::find_first_conflict_below( $node, $entry_node, self::empty_context( [ 'anchor' => $entry_node ] ), $run, self::KIND_LINK_IN_LINK );
 
 				if ( $blocker ) {
 					$node['settings'] = self::strip_link( $node['settings'] );
@@ -147,10 +172,25 @@ class Nesting_Guard {
 				}
 			}
 
+			$is_phrasing = self::is_phrasing_container( $node );
+
+			if ( $is_phrasing && ! $phrasing && $is_touched ) {
+				$blocker = self::find_first_conflict_below( $node, $entry_node, self::empty_context( [ 'phrasing' => $entry_node ] ), $run, self::KIND_BLOCK_IN_PHRASING );
+
+				if ( $blocker ) {
+					unset( $node['settings']['tag'] );
+					$omitted[] = self::wrapping_tag_removed_entry( $entry_node, $type, $blocker, $run );
+					$is_phrasing = false;
+				}
+			}
+
 			$node['elements'] = self::sanitize_nodes(
 				$node['elements'] ?? [],
-				$anchor ?? ( $is_anchor ? $entry_node : null ),
-				self::next_menu( $type, $entry_node, $menu ),
+				[
+					'anchor' => $anchor ?? ( $is_anchor ? $entry_node : null ),
+					'menu' => self::next_menu( $type, $entry_node, $context['menu'] ),
+					'phrasing' => $phrasing ?? ( $is_phrasing ? $entry_node : null ),
+				],
 				$node_path,
 				$run,
 				$omitted
@@ -162,14 +202,39 @@ class Nesting_Guard {
 		return $clean;
 	}
 
-	private static function find_first_conflict_below( array $node, array $entry_node, array $run ): ?array {
+	private static function empty_context( array $overrides = [] ): array {
+		return array_merge(
+			[
+				'anchor' => null,
+				'menu' => null,
+				'phrasing' => null,
+			],
+			$overrides
+		);
+	}
+
+	/**
+	 * @param array  $node       The element that would wrap the content.
+	 * @param array  $entry_node The element with its path.
+	 * @param array  $context    The context the element would give its content.
+	 * @param array  $run        Labeler, baseline and touched ids of this run.
+	 * @param string $kind       The conflict the element would cause: block content in a phrasing container,
+	 *                           or any link or Menu conflict.
+	 */
+	private static function find_first_conflict_below( array $node, array $entry_node, array $context, array $run, string $kind ): ?array {
 		$probe = [];
 		$probe_run = $run;
 		$probe_run['touched'] = [];
 
-		self::sanitize_nodes( $node['elements'] ?? [], $entry_node, null, $entry_node['path'], $probe_run, $probe );
+		self::sanitize_nodes( $node['elements'] ?? [], $context, $entry_node['path'], $probe_run, $probe );
 
-		return $probe[0] ?? null;
+		foreach ( $probe as $entry ) {
+			if ( ( self::KIND_BLOCK_IN_PHRASING === $kind ) === ( self::KIND_BLOCK_IN_PHRASING === $entry['kind'] ) ) {
+				return $entry;
+			}
+		}
+
+		return null;
 	}
 
 	private static function find_menu_conflict( ?array $anchor, ?array $menu ): ?array {
@@ -239,6 +304,42 @@ class Nesting_Guard {
 		];
 	}
 
+	private static function block_removed_entry( array $phrasing, array $entry_node, array $run ): array {
+		return [
+			'code' => self::CODE_ELEMENT_REMOVED,
+			'kind' => self::KIND_BLOCK_IN_PHRASING,
+			'element_id' => self::describe( $entry_node, $run ),
+			'element_type' => self::get_type( $entry_node['node'] ),
+			'action' => self::ACTION_ELEMENT_REMOVED,
+			'reason' => sprintf(
+				'<%1$s> cannot be placed inside a heading, paragraph, inline or button container, because only inline content can go there (containers, headings, paragraphs, buttons, images and SVGs). It sits inside <%2$s id="%3$s">, which renders as <%4$s>, so the element and its content were left out. Place it outside that container, or give the container a layout tag such as div.',
+				self::get_type( $entry_node['node'] ),
+				self::get_type( $phrasing['node'] ),
+				self::describe( $phrasing, $run ),
+				self::get_tag( $phrasing['node'] )
+			),
+			'conflicts_with' => self::describe( $phrasing, $run ),
+			'path' => $entry_node['path'],
+		];
+	}
+
+	private static function wrapping_tag_removed_entry( array $entry_node, string $type, array $blocker, array $run ): array {
+		return [
+			'code' => self::CODE_TAG_REMOVED,
+			'kind' => self::KIND_BLOCK_IN_PHRASING,
+			'element_id' => self::describe( $entry_node, $run ),
+			'element_type' => $type,
+			'action' => self::ACTION_TAG_REMOVED,
+			'reason' => sprintf(
+				'This element contains <%1$s id="%2$s">, which cannot sit inside a heading, paragraph, inline or button container. The tag was not applied and the element keeps its default tag, so the existing content stays untouched.',
+				$blocker['element_type'],
+				$blocker['element_id']
+			),
+			'conflicts_with' => $blocker['element_id'],
+			'path' => $entry_node['path'],
+		];
+	}
+
 	private static function wrapping_link_removed_entry( array $entry_node, string $type, array $blocker, array $run ): array {
 		return [
 			'code' => self::CODE_LINK_REMOVED,
@@ -259,6 +360,7 @@ class Nesting_Guard {
 	private static function context_from_ancestors( array $ancestors ): array {
 		$anchor = null;
 		$menu = null;
+		$phrasing = null;
 
 		foreach ( array_values( $ancestors ) as $position => $ancestor ) {
 			if ( ! is_array( $ancestor ) ) {
@@ -272,11 +374,13 @@ class Nesting_Guard {
 
 			$anchor = $anchor ?? ( self::is_anchor( $ancestor ) ? $entry : null );
 			$menu = self::next_menu( self::get_type( $ancestor ), $entry, $menu );
+			$phrasing = $phrasing ?? ( self::is_phrasing_container( $ancestor ) ? $entry : null );
 		}
 
 		return [
 			'anchor' => $anchor,
 			'menu' => $menu,
+			'phrasing' => $phrasing,
 		];
 	}
 
@@ -308,6 +412,25 @@ class Nesting_Guard {
 		}
 
 		return self::has_link_destination( $settings['link'] ?? null ) || self::has_anchor_tag( $settings['tag'] ?? null );
+	}
+
+	/**
+	 * A container whose tag is a heading, paragraph, inline or button tag. An active link wins over the tag,
+	 * so a linked container renders as a link (or an action button) and holds anything a link can.
+	 */
+	private static function is_phrasing_container( array $node ): bool {
+		if ( 'widget' === ( $node['elType'] ?? 'widget' ) ) {
+			return false;
+		}
+
+		return ! self::has_link_destination( $node['settings']['link'] ?? null ) && Html_Tag_Prop_Type::is_phrasing_tag( self::get_tag( $node ) );
+	}
+
+	private static function get_tag( array $node ): ?string {
+		$tag = is_array( $node['settings'] ?? null ) ? ( $node['settings']['tag'] ?? null ) : null;
+		$value = is_array( $tag ) ? ( $tag['value'] ?? null ) : $tag;
+
+		return is_string( $value ) ? strtolower( trim( $value ) ) : null;
 	}
 
 	private static function strip_link( $settings ): array {

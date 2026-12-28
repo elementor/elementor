@@ -19,6 +19,8 @@ import { initTabsModelExtensions } from './legacy/tabs-model-extensions';
 import { initCanvasMcp } from './mcp/canvas-mcp';
 import { mcpDescription } from './mcp/mcp-description';
 import { initMenuPlacementPrevention } from './menu-structure/prevent-menu-placement-commands';
+import { initBlockInPhrasingPrevention } from './phrasing-structure/prevent-block-in-phrasing-commands';
+import { initPhrasingChildrenSync } from './phrasing-structure/sync-phrasing-children';
 import { initLinkInLinkPrevention } from './prevent-link-in-link-commands';
 import { initStructureLock } from './structure-lock/init-structure-lock';
 import { initStyleCommands } from './style-commands/init-style-commands';
@@ -29,6 +31,8 @@ export function init() {
 
 	initMenuPlacementPrevention();
 	initLinkInLinkPrevention();
+	initBlockInPhrasingPrevention();
+	initPhrasingChildrenSync();
 	initFormNestingPrevention();
 	initFormAncestorEnforcement();
 	initHiddenFieldHint();

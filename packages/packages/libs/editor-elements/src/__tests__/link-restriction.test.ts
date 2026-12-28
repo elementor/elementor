@@ -29,6 +29,33 @@ describe( 'link-restriction', () => {
 		delete ( window as unknown as { elementor?: unknown } ).elementor;
 	} );
 
+	describe( 'button containers', () => {
+		it( 'treats a container whose tag is button as anchored, so no link goes inside it', () => {
+			// Arrange.
+			document.body.innerHTML = `
+				<button class="e-con" data-id="button-container">
+					<span data-id="label">Label</span>
+				</button>
+			`;
+
+			// Act & Assert.
+			expect( isElementAnchored( 'button-container' ) ).toBe( true );
+			expect( getAnchoredAncestorId( 'label' ) ).toBe( 'button-container' );
+		} );
+
+		it( 'does not treat an ordinary button widget as anchored', () => {
+			// Arrange.
+			document.body.innerHTML = `
+				<div data-id="section">
+					<div data-id="button-widget"><button class="e-button-base">Click</button></div>
+				</div>
+			`;
+
+			// Act & Assert.
+			expect( getAnchoredDescendantId( 'section' ) ).toBeNull();
+		} );
+	} );
+
 	describe( 'doesElementHaveAnchorTag', () => {
 		it( 'should return true if the element has an anchor tag', () => {
 			// Arrange

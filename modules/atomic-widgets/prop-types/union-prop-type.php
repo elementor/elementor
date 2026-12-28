@@ -74,7 +74,18 @@ class Union_Prop_Type implements Prop_Type {
 	}
 
 	public function get_prop_type( $type ): ?Transformable_Prop_Type {
-		return $this->prop_types[ $type ] ?? null;
+		if ( isset( $this->prop_types[ $type ] ) ) {
+			return $this->prop_types[ $type ];
+		}
+
+		// A variant that took over values of another type (see Html_Tag_Prop_Type) still owns them.
+		foreach ( $this->prop_types as $prop_type ) {
+			if ( method_exists( $prop_type, 'accepts_legacy_type' ) && $prop_type->accepts_legacy_type( $type ) ) {
+				return $prop_type;
+			}
+		}
+
+		return null;
 	}
 
 	public function get_prop_type_from_value( $value ): ?Prop_Type {

@@ -1,0 +1,32 @@
+{
+  "up": [
+    {
+      "op": {
+        "fn": "set",
+        "path": "$$type",
+        "value": "html-tag"
+      }
+    }
+  ],
+  "down": [
+    {
+      "op": {
+        "fn": "set",
+        "path": "value",
+        "value": "div"
+      },
+      "condition": {
+        "fn": "in",
+        "path": "value",
+        "value": ["h1", "h2", "h3", "h4", "h5", "h6", "p", "span"]
+      }
+    },
+    {
+      "op": {
+        "fn": "set",
+        "path": "$$type",
+        "value": "string"
+      }
+    }
+  ]
+}

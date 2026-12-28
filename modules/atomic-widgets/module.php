@@ -181,6 +181,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Perspective_Origin_Prop_
 use Elementor\Modules\AtomicWidgets\Utils\Atomic_Prop_Remap;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\AtomicWidgets\Utils\Nesting_Save_Guard;
+use Elementor\Modules\AtomicWidgets\Utils\Phrasing_Save_Normalizer;
 use Elementor\Modules\AtomicWidgets\Utils\Utils;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Self_Hosted_Video\Atomic_Self_Hosted_Video;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Transformers\Styles\Span_Transformer;
@@ -327,6 +328,7 @@ class Module extends BaseModule {
 		( new Pro_Promotion_Data_Preservation() )->register_hooks();
 		Custom_Attributes_Trust::register_hooks();
 		( new Nesting_Save_Guard() )->register();
+		( new Phrasing_Save_Normalizer() )->register();
 
 		add_filter( 'elementor/allowed_html_wrapper_tags', [ $this, 'add_inline_html_tags' ] );
 	}

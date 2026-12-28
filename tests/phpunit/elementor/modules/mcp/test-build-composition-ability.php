@@ -327,6 +327,33 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( '<e-menu', $result['resolved_xml'] );
 	}
 
+	public function test_execute__leaves_out_block_content_inside_a_heading_container_and_saves_inline_children() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="headline"><e-paragraph configuration-id="before"/><e-divider configuration-id="divider"/><e-div-block configuration-id="words"/></e-flexbox>',
+			'element_config' => [
+				'headline' => [ 'tag' => 'h2' ],
+				'before' => [ 'paragraph' => 'Build sites' ],
+			],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( [ 'element_removed' ], array_column( $result['omitted'], 'action' ) );
+		$this->assertSame( 'divider', $result['omitted'][0]['element_id'] );
+		$this->assertStringNotContainsString( '<e-divider', $result['resolved_xml'] );
+
+		$headline = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertSame( 'h2', $headline['settings']['tag']['value'] );
+		$this->assertSame( [ 'e-paragraph', 'e-div-block' ], array_map( fn( $child ) => $child['widgetType'] ?? $child['elType'], $headline['elements'] ) );
+		$this->assertSame( [ 'span', 'span' ], array_map( fn( $child ) => $child['settings']['tag']['value'] ?? null, $headline['elements'] ) );
+	}
+
 	public function test_execute__allows_link_inside_unlinked_container() {
 		// Arrange
 		$this->act_as_admin();

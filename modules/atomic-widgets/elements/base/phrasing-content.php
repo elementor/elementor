@@ -1,0 +1,89 @@
+<?php
+
+namespace Elementor\Modules\AtomicWidgets\Elements\Base;
+
+use Elementor\Modules\AtomicWidgets\PropTypes\Html_Tag_Prop_Type;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Keeps the inside of a heading, paragraph, inline or button container valid HTML.
+ *
+ * Those tags may hold only inline (phrasing) content, so a container rendered with one of them
+ * pushes a render context, and the containers, headings and paragraphs inside it render as `span`.
+ * A link (`a`) or `button` is kept, unless it would sit inside a button.
+ *
+ * The editor already writes `span` to the children's settings when the parent's tag changes.
+ * This is the safety net for content that didn't go through the editor (the MCP, imports, older data).
+ * During a single-element render in the editor the context is empty, so the element's own tag is used.
+ */
+class Phrasing_Content {
+	const CONTEXT_KEY = 'phrasing-content';
+
+	/**
+	 * Element types whose markup is inline (phrasing) content, so they can sit inside a heading,
+	 * paragraph, inline or button container. Containers, headings and paragraphs render as `span` there.
+	 */
+	const SAFE_ELEMENT_TYPES = [
+		'e-flexbox',
+		'e-div-block',
+		'e-grid',
+		'e-heading',
+		'e-paragraph',
+		'e-button',
+		'e-image',
+		'e-svg',
+	];
+
+	public static function get_safe_element_types(): array {
+		/**
+		 * Filters the element types allowed inside a heading, paragraph, inline or button container.
+		 *
+		 * @param string[] $types Element types whose markup is inline content.
+		 */
+		return apply_filters( 'elementor/atomic-widgets/phrasing-content/element-types', self::SAFE_ELEMENT_TYPES );
+	}
+
+	public static function is_safe_element_type( string $type ): bool {
+		return in_array( $type, self::get_safe_element_types(), true );
+	}
+
+	public static function define_context( string $tag ): array {
+		$parent = Render_Context::get( self::CONTEXT_KEY );
+
+		// Inside a phrasing container every descendant passes the context on, links included.
+		if ( empty( $parent ) && ! Html_Tag_Prop_Type::is_phrasing_tag( $tag ) ) {
+			return [];
+		}
+
+		return [
+			[
+				'context_key' => self::CONTEXT_KEY,
+				'context' => [
+					'tag' => $tag,
+					'inside_button' => ! empty( $parent['inside_button'] ) || Html_Tag_Prop_Type::BUTTON_TAG === $tag,
+				],
+			],
+		];
+	}
+
+	public static function is_inside_phrasing_container(): bool {
+		return ! empty( Render_Context::get( self::CONTEXT_KEY ) );
+	}
+
+	public static function resolve_child_tag( string $tag ): string {
+		$context = Render_Context::get( self::CONTEXT_KEY );
+
+		if ( empty( $context ) || Html_Tag_Prop_Type::INLINE_TAG === $tag ) {
+			return $tag;
+		}
+
+		if ( in_array( $tag, Html_Tag_Prop_Type::LINK_TAGS, true ) && empty( $context['inside_button'] ) ) {
+			return $tag;
+		}
+
+		return Html_Tag_Prop_Type::INLINE_TAG;
+	}
+}
