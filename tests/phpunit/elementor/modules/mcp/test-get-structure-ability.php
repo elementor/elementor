@@ -391,10 +391,7 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$child = $root['elements'][0];
 		$this->assertSame( 'widget1', $child['id'] );
 		$this->assertSame(
-			[
-				'tag' => 'h2',
-				'title' => 'Hello',
-			],
+			[ 'title' => 'Hello' ],
 			$child['settings']
 		);
 		$this->assertSame( [ 'css' => '' ], $child['styles'] );
@@ -914,7 +911,7 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'secret-key', wp_json_encode( $node ) );
 	}
 
-	public function test_execute__returns_only_defaults_when_only_sensitive_props_are_set() {
+	public function test_execute__returns_only_default_text_when_only_sensitive_props_are_set() {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->factory()->post->create();
@@ -931,15 +928,12 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertSame(
-			[
-				'tag' => 'h2',
-				'title' => 'This is a title',
-			],
+			[ 'title' => 'This is a title' ],
 			$node['settings']
 		);
 	}
 
-	public function test_execute__returns_schema_defaults_for_unset_settings() {
+	public function test_execute__returns_default_text_when_unset() {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->factory()->post->create();
@@ -963,21 +957,20 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		);
 	}
 
-	public function test_serialize_settings__omits_generated_css_id_default() {
+	public function test_execute__omits_non_text_defaults() {
 		// Arrange
-		$props_schema = [
-			'_cssid' => String_Prop_Type::make()->default( 'e-form-input-1' )->meta( 'llm_configurable', true ),
-			'type' => String_Prop_Type::make()->default( 'text' ),
-		];
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
 
-		$method = new \ReflectionMethod( Get_Structure_Ability::class, 'serialize_settings_for_llm' );
-		$method->setAccessible( true );
+		$this->mock_document_with_elements( $post_id, [
+			$this->make_atomic_widget( 'block1', 'e-div-block', [], 'e-div-block' ),
+		] );
 
 		// Act
-		$settings = $method->invoke( $this->ability, $props_schema, [] );
+		$node = $this->read_node_with_content( $post_id, 'block1' );
 
 		// Assert
-		$this->assertSame( [ 'type' => 'text' ], $settings );
+		$this->assertEquals( (object) [], $node['settings'] );
 	}
 
 	public function test_execute__keeps_cleared_text_empty() {

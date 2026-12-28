@@ -104,19 +104,18 @@ describe( 'selected-element-resource', () => {
 		expect( properties ).toEqual( { 'form-name': { $$type: 'string', value: 'Contact' } } );
 	} );
 
-	it( 'falls back to schema defaults for unset atomic props', async () => {
+	it( 'falls back to the schema default only for unset text props', async () => {
 		// Arrange.
 		jest.mocked( getWidgetsCache ).mockReturnValue( {
 			'e-heading': {
 				atomic_props_schema: {
-					title: { ...stringProp(), default: { $$type: 'string', value: 'This is a title' } },
-					subtitle: { ...stringProp(), default: { $$type: 'string', value: 'Default subtitle' } },
+					title: { ...stringProp(), default: { $$type: 'escaped-html', value: 'This is a title' } },
+					subtitle: { ...stringProp(), default: { $$type: 'escaped-html', value: 'Default subtitle' } },
 					tag: { ...stringProp(), default: { $$type: 'string', value: 'h2' } },
 					link: { ...stringProp(), default: null },
-					_cssid: { ...stringProp(), default: { $$type: 'string', value: 'e-form-input-1' } },
 					api_key: {
 						...stringProp( { sensitive: true } ),
-						default: { $$type: 'string', value: 'secret' },
+						default: { $$type: 'escaped-html', value: 'secret' },
 					},
 				},
 			},
@@ -125,8 +124,7 @@ describe( 'selected-element-resource', () => {
 		givenSelectedContainer(
 			{ elType: 'widget', widgetType: 'e-heading' },
 			{
-				subtitle: { $$type: 'string', value: '' },
-				tag: { $$type: 'string', value: 'h1' },
+				subtitle: { $$type: 'escaped-html', value: '' },
 			}
 		);
 
@@ -135,9 +133,8 @@ describe( 'selected-element-resource', () => {
 
 		// Assert.
 		expect( properties ).toEqual( {
-			title: { $$type: 'string', value: 'This is a title' },
-			subtitle: { $$type: 'string', value: '' },
-			tag: { $$type: 'string', value: 'h1' },
+			title: { $$type: 'escaped-html', value: 'This is a title' },
+			subtitle: { $$type: 'escaped-html', value: '' },
 		} );
 	} );
 } );

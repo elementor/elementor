@@ -1,6 +1,6 @@
 import { getContainer, getSelectedElements, getWidgetsCache, type V1Element } from '@elementor/editor-elements';
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
-import { type PropsSchema, Schema } from '@elementor/editor-props';
+import { escapedHtmlPropTypeUtil, type PropsSchema, Schema } from '@elementor/editor-props';
 import {
 	__privateListenTo as listenTo,
 	commandEndEvent,
@@ -178,7 +178,7 @@ function getElementProperties(
 
 	const filtered: Record< string, unknown > = {};
 
-	for ( const [ key, value ] of Object.entries( withSchemaDefaults( settings, propsSchema ) ) ) {
+	for ( const [ key, value ] of Object.entries( withTextDefaults( settings, propsSchema ) ) ) {
 		if ( value === undefined || value === null || value === '' ) {
 			continue;
 		}
@@ -198,10 +198,10 @@ function getElementProperties(
 	return Object.keys( filtered ).length > 0 ? filtered : null;
 }
 
-function withSchemaDefaults( settings: Record< string, unknown >, propsSchema: PropsSchema = {} ) {
+function withTextDefaults( settings: Record< string, unknown >, propsSchema: PropsSchema = {} ) {
 	const defaults = Object.fromEntries(
 		Object.entries( propsSchema )
-			.filter( ( [ key ] ) => ! Schema.nonConfigurablePropKeys.includes( key ) )
+			.filter( ( [ , propType ] ) => escapedHtmlPropTypeUtil.isValid( propType.default ) )
 			.map( ( [ key, propType ] ) => [ key, settings[ key ] ?? propType.default ] )
 	);
 

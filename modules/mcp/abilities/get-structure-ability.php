@@ -3,6 +3,7 @@
 namespace Elementor\Modules\Mcp\Abilities;
 
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
 use Elementor\Modules\AtomicWidgets\Styles\Local_Style_Serializer;
@@ -280,7 +281,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 
 		// Sensitive props (e.g. API keys) are never returned to agents.
 		$props_schema = Prop_Sensitivity::without_sensitive_props( $props_schema );
-		$raw_settings += $this->get_readable_defaults( $props_schema );
+		$raw_settings += $this->get_text_defaults( $props_schema );
 
 		[ $serialized, $static_schema ] = $this->split_dynamic_settings( $props_schema, $raw_settings );
 
@@ -291,25 +292,10 @@ class Get_Structure_Ability extends Abstract_Ability {
 		return ! empty( $serialized ) ? $serialized : (object) [];
 	}
 
-	private function get_readable_defaults( array $props_schema ): array {
-		$defaults = [];
-		// Form fields' `_cssid` default is a per-request counter, not the ID the field renders with.
-		$readable_schema = array_diff_key( $props_schema, array_flip( Widget_Context_Helper::NON_CONFIGURABLE_PROP_KEYS ) );
+	private function get_text_defaults( array $props_schema ): array {
+		$defaults = array_map( fn( $prop_type ) => $prop_type instanceof Prop_Type ? $prop_type->get_default() : null, $props_schema );
 
-		foreach ( $readable_schema as $key => $prop_type ) {
-			if ( ! ( $prop_type instanceof Prop_Type ) || ! Widget_Context_Helper::is_prop_key_configurable( $key, $prop_type ) ) {
-				continue;
-			}
-
-			$default = $prop_type->get_default();
-			$is_empty_default = in_array( $default['value'] ?? null, [ null, '', [] ], true );
-
-			if ( ! $is_empty_default ) {
-				$defaults[ $key ] = $default;
-			}
-		}
-
-		return $defaults;
+		return array_filter( $defaults, fn( $default ) => Escaped_Html_Prop_Type::get_key() === ( $default['$$type'] ?? null ) );
 	}
 
 	private function resolve_rendered_settings( array $props_schema, $raw_settings ): array {
