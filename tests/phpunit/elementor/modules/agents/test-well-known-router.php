@@ -164,6 +164,13 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		$this->assertInstanceOf( Auth_Md::class, $active['auth.md'] );
 	}
 
+	public function test_is_endpoint_active__checks_only_the_requested_slug() {
+		// Act & Assert
+		$this->assertTrue( $this->router->is_endpoint_active( 'auth.md' ) );
+		$this->assertFalse( $this->router->is_endpoint_active( 'poppy.json' ) );
+		$this->assertFalse( $this->router->is_endpoint_active( 'missing.json' ) );
+	}
+
 	public function test_auth_md__generates_authentication_markdown() {
 		// Arrange
 		$auth_md = new Auth_Md();
