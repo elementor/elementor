@@ -18,8 +18,7 @@ type PresetControl = {
 };
 
 const PRESET_CONTROLS: Record< PresetControlType, PresetControl > = {
-	'inline-toggle': { Control: PresetToggle, layout: 'row' },
-	'full-width-toggle': { Control: PresetToggle, layout: 'column' },
+	toggle: { Control: PresetToggle, layout: 'column' },
 	select: { Control: PresetSelect, layout: 'row' },
 };
 
