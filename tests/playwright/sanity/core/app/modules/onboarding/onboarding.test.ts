@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { wpCli } from '../../../../../assets/wp-cli';
 import { parallelTest as test } from '../../../../../parallelTest';
 import WpAdminPage from '../../../../../pages/wp-admin-page';
 import {
@@ -25,14 +26,9 @@ test.describe( 'Onboarding @onboarding', () => {
 		await context.close();
 	} );
 
-	test.afterAll( async ( { browser, apiRequests }, testInfo ) => {
-		const context = await browser.newContext();
-		const page = await context.newPage();
-		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
-		await wpAdmin.activateTheme( originalActiveTheme );
-		await wpAdmin.resetExperiments();
-		await page.close();
-		await context.close();
+	test.afterAll( async () => {
+		await wpCli( `wp theme activate ${ originalActiveTheme }` );
+		await wpCli( 'wp elementor experiments deactivate e_onboarding' );
 	} );
 
 	test( 'Connect screen shows upgrade and guest continue reaches theme selection', async ( { page } ) => {
