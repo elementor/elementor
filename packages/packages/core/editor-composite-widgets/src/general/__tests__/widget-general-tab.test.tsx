@@ -49,6 +49,7 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 					{
 						'data-control-variant': control.value.props?.controlVariant,
 						'data-layout': control.value.meta?.layout,
+						'data-has-promotion': 'promotion' in ( control.value.props ?? {} ),
 					},
 					`${ control.value.label } -> ${ element.id }`
 				),
@@ -188,6 +189,42 @@ describe( '<WidgetGeneralTab />', () => {
 			expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).not.toHaveAttribute( 'data-layout' );
 		}
 	);
+
+	it( "should leave out the atom's promotion and keep its other props", () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+		const paragraphType = createMockElementType( {
+			key: 'e-paragraph',
+			controls: [
+				{
+					type: 'control',
+					value: {
+						bind: 'paragraph',
+						label: 'paragraph',
+						type: 'inline-editing',
+						props: { promotion: { label: 'Improve', content: 'Promotion content' } },
+					},
+				},
+			],
+		} );
+
+		jest.mocked( getElementType ).mockImplementation( ( type ) =>
+			type === 'e-paragraph' ? paragraphType : ELEMENT_TYPES[ type ] ?? null
+		);
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		const field = screen.getByText( `Text -> ${ fixture.label.id }` );
+
+		expect( field ).toHaveAttribute( 'data-has-promotion', 'false' );
+		expect( field ).toHaveAttribute( 'data-control-variant', 'compact' );
+	} );
 
 	it( "should render the root's own settings after the fields", () => {
 		// Arrange
