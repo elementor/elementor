@@ -89,6 +89,33 @@ describe( 'VariablesSelection', () => {
 		} );
 	} );
 
+	describe( 'Header', () => {
+		it.each( [
+			{ variableType: 'color', expectedTitle: 'Color variables' },
+			{ variableType: 'font', expectedTitle: 'Font variables' },
+			{ variableType: 'size', expectedTitle: 'Size variables' },
+		] )( 'should show "$expectedTitle" as the title for $variableType', ( { variableType, expectedTitle } ) => {
+			// Arrange.
+			( variablesRegistry.getVariableType as jest.Mock ).mockReturnValue( { ...mockVariableType, variableType } );
+			( useFilteredVariables as jest.Mock ).mockReturnValue( {
+				list: [],
+				hasMatches: false,
+				isSourceNotEmpty: false,
+				hasNoCompatibleVariables: false,
+			} );
+
+			// Act.
+			renderWithTheme(
+				<TestWrapper>
+					<VariablesSelection { ...defaultProps } />
+				</TestWrapper>
+			);
+
+			// Assert.
+			expect( screen.getByText( expectedTitle ) ).toBeInTheDocument();
+		} );
+	} );
+
 	describe( 'Search', () => {
 		it( 'should filter variables when searching', () => {
 			// Arrange.
