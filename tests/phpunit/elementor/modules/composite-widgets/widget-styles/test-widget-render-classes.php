@@ -3,7 +3,7 @@
 namespace Elementor\Testing\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
@@ -41,7 +41,7 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 
 		$rendered_parts = new Rendered_Widget_Parts();
 		$rendered_parts->register_hooks();
-		( new Widget_Render_Classes( fn () => $this->registry->all(), $rendered_parts, new Initial_States( Core_Widgets::make( [] ) ) ) )->register_hooks();
+		( new Widget_Render_Classes( fn () => $this->registry->all(), $rendered_parts, new Initial_States( Native_Widgets::make( [] ) ) ) )->register_hooks();
 	}
 
 	public function tearDown(): void {

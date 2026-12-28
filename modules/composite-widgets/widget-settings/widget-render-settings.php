@@ -5,7 +5,7 @@ namespace Elementor\Modules\CompositeWidgets\WidgetSettings;
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -20,10 +20,10 @@ class Widget_Render_Settings {
 	const FILTER = 'elementor/atomic-widgets/render/settings';
 	const SETTING_KEY = 'handler_settings';
 
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 
-	public function __construct( Core_Widgets $core_widgets ) {
-		$this->core_widgets = $core_widgets;
+	public function __construct( Native_Widgets $native_widgets ) {
+		$this->native_widgets = $native_widgets;
 	}
 
 	public function register_hooks(): void {
@@ -37,14 +37,14 @@ class Widget_Render_Settings {
 
 		$marker = Widget_Markers::sanitize_widget( $element->get_data( Widget_Markers::WIDGET_KEY ) );
 
-		if ( empty( $marker ) || ! $this->core_widgets->has_frontend_handlers( $marker['id'] ) ) {
+		if ( empty( $marker ) || ! $this->native_widgets->has_frontend_handlers( $marker['id'] ) ) {
 			return $settings;
 		}
 
 		$settings[ self::SETTING_KEY ] = [
 			'handler' => $marker['id'],
 			'values' => Render_Props_Resolver::for_settings()->resolve(
-				$this->core_widgets->get_settings_schema( $marker['id'] ),
+				$this->native_widgets->get_settings_schema( $marker['id'] ),
 				$marker[ Widget_Markers::CONFIG_KEY ] ?? []
 			),
 		];

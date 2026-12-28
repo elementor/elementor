@@ -4,10 +4,10 @@ namespace Elementor\Testing\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Initial_States;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Plugin;
@@ -21,12 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/../fixtures/initial-state-widget-fixture.php';
 
 class Test_Initial_States extends Elementor_Test_Base {
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->core_widgets = Core_Widgets::make( [ Initial_State_Widget_Fixture::class ] );
+		$this->native_widgets = Native_Widgets::make( [ Initial_State_Widget_Fixture::class ] );
 	}
 
 	/**
@@ -37,7 +37,7 @@ class Test_Initial_States extends Elementor_Test_Base {
 		$definition = Initial_State_Widget_Fixture::definition()->build();
 		$rendered_parts = new Rendered_Widget_Parts();
 		$rendered_parts->register_hooks();
-		( new Widget_Render_Classes( fn () => [ Initial_State_Widget_Fixture::ID => $definition ], $rendered_parts, new Initial_States( $this->core_widgets ) ) )->register_hooks();
+		( new Widget_Render_Classes( fn () => [ Initial_State_Widget_Fixture::ID => $definition ], $rendered_parts, new Initial_States( $this->native_widgets ) ) )->register_hooks();
 
 		// Act.
 		$html = $this->render_cards( $position );
@@ -60,7 +60,7 @@ class Test_Initial_States extends Elementor_Test_Base {
 
 	public function test_validate__accepts_a_repeater_item_with_a_number_setting() {
 		// Act.
-		$result = Widget_Definition_Validator::make( $this->core_widgets )->validate( Initial_State_Widget_Fixture::definition()->build() );
+		$result = Widget_Definition_Validator::make( $this->native_widgets )->validate( Initial_State_Widget_Fixture::definition()->build() );
 
 		// Assert.
 		$this->assertTrue( $result->is_valid(), $result->errors()->to_string() );
@@ -74,7 +74,7 @@ class Test_Initial_States extends Elementor_Test_Base {
 		$definition = Initial_State_Widget_Fixture::definition()->initial_state( $part, $state, $setting )->build();
 
 		// Act.
-		$result = Widget_Definition_Validator::make( $this->core_widgets )->validate( $definition );
+		$result = Widget_Definition_Validator::make( $this->native_widgets )->validate( $definition );
 
 		// Assert.
 		$this->assertSame( "initial_states.1.{$invalid_key}: " . Definition_Error_Codes::INITIAL_STATE_INVALID, $result->errors()->to_string() );

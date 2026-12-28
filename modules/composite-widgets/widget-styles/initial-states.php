@@ -4,8 +4,8 @@ namespace Elementor\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -17,10 +17,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Initial_States {
 	const FIRST_POSITION = 1;
 
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 
-	public function __construct( Core_Widgets $core_widgets ) {
-		$this->core_widgets = $core_widgets;
+	public function __construct( Native_Widgets $native_widgets ) {
+		$this->native_widgets = $native_widgets;
 	}
 
 	/**
@@ -52,7 +52,7 @@ class Initial_States {
 
 	private function get_position( array $widget_marker, string $setting ): int {
 		$schema = array_intersect_key(
-			$this->core_widgets->get_settings_schema( $widget_marker['id'] ),
+			$this->native_widgets->get_settings_schema( $widget_marker['id'] ),
 			[ $setting => true ]
 		);
 		$settings = Render_Props_Resolver::for_settings()->resolve( $schema, $widget_marker[ Widget_Markers::CONFIG_KEY ] ?? [] );
