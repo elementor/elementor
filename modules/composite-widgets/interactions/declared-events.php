@@ -3,10 +3,10 @@
 namespace Elementor\Modules\CompositeWidgets\Interactions;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\Interactions\Fired_Events;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 
@@ -23,11 +23,11 @@ class Declared_Events {
 	/** @var callable(): Widgets_Definitions_Registry */
 	private $get_registry;
 
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 
-	public function __construct( callable $get_registry, Core_Widgets $core_widgets ) {
+	public function __construct( callable $get_registry, Native_Widgets $native_widgets ) {
 		$this->get_registry = $get_registry;
-		$this->core_widgets = $core_widgets;
+		$this->native_widgets = $native_widgets;
 	}
 
 	public function register_hooks(): void {
@@ -85,7 +85,7 @@ class Declared_Events {
 	}
 
 	private function find_owner_index( array $branch ): ?int {
-		$owners = array_filter( $branch, fn ( array $element ) => $this->core_widgets->has_frontend_handlers( $this->get_widget_id( $element ) ) );
+		$owners = array_filter( $branch, fn ( array $element ) => $this->native_widgets->has_frontend_handlers( $this->get_widget_id( $element ) ) );
 
 		return array_key_last( $owners );
 	}

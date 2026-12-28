@@ -28,6 +28,7 @@ use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Resolved_Widget_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
@@ -65,7 +66,7 @@ class Module extends BaseModule {
 
 	private ?Widgets_Definitions_Registry $registry = null;
 	private ?Closed_Structure $closed_structure = null;
-	private ?Core_Widgets $core_widgets = null;
+	private ?Native_Widgets $native_widgets = null;
 	/**
 	 * The site provider loads its saved widget documents while the registry is built, and each load runs
 	 * the lock sync, which needs the registry: without this flag the build would start over without end.
@@ -138,20 +139,23 @@ class Module extends BaseModule {
 		( new Site_Widgets_Visibility( fn () => $definitions_cache->get() ) )->register_hooks();
 		( new Legacy_Panel_Widgets() )->register_hooks();
 		( new Definition_Code_Effects( fn () => $this->get_registry() ) )->register_hooks();
-		( new Declared_Events( fn () => $this->get_registry(), $this->get_core_widgets() ) )->register_hooks();
-		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();
+		( new Declared_Events( fn () => $this->get_registry(), $this->get_native_widgets() ) )->register_hooks();
+		( new Widget_Config_Parser( $this->get_native_widgets() ) )->register_hooks();
 
 		$rendered_parts = new Rendered_Widget_Parts();
 		$rendered_parts->register_hooks();
 
-		( new Widget_Render_Settings( $this->get_core_widgets() ) )->register_hooks();
-		( new Widget_Render_Parts( $this->get_core_widgets(), $rendered_parts ) )->register_hooks();
-		( new Widget_Scripts( $this->get_core_widgets() ) )->register_hooks();
+		$resolved_settings = new Resolved_Widget_Settings( $this->get_native_widgets() );
+		$resolved_settings->register_hooks();
+
+		( new Widget_Render_Settings( $this->get_native_widgets(), $resolved_settings ) )->register_hooks();
+		( new Widget_Render_Parts( $this->get_native_widgets(), $rendered_parts ) )->register_hooks();
+		( new Widget_Scripts( $this->get_native_widgets() ) )->register_hooks();
 
 		add_filter(
 			Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER,
-			fn ( $schema, string $widget_id ) => $this->get_core_widgets()->has( $widget_id )
-				? $this->get_core_widgets()->get_settings_schema( $widget_id )
+			fn ( $schema, string $widget_id ) => $this->get_native_widgets()->has( $widget_id )
+				? $this->get_native_widgets()->get_settings_schema( $widget_id )
 				: $schema,
 			10,
 			2
@@ -159,7 +163,7 @@ class Module extends BaseModule {
 
 		$post_widget_ids = new Post_Widget_Ids();
 
-		( new Widget_Render_Classes( fn () => $definitions_cache->get(), $rendered_parts, new Initial_States( $this->get_core_widgets() ) ) )->register_hooks();
+		( new Widget_Render_Classes( fn () => $definitions_cache->get(), $rendered_parts, new Initial_States( $this->get_native_widgets(), $resolved_settings ) ) )->register_hooks();
 		$post_widget_ids->register_hooks();
 		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
 		( new Live_Copies_Notifier() )->register_hooks();
@@ -208,7 +212,7 @@ class Module extends BaseModule {
 
 			try {
 				$this->registry = new Widgets_Definitions_Registry(
-					Widget_Definition_Validator::make( $this->get_core_widgets() ),
+					Widget_Definition_Validator::make( $this->get_native_widgets() ),
 					new Definition_Migrator( Migrations_Orchestrator::make() ),
 					fn ( Site_Definitions_Registrar $registrar ) => do_action( self::REGISTER_SITE_HOOK, $registrar )
 				);
@@ -224,12 +228,12 @@ class Module extends BaseModule {
 		return $this->registry;
 	}
 
-	public function get_core_widgets(): Core_Widgets {
-		if ( null === $this->core_widgets ) {
-			$this->core_widgets = Core_Widgets::make();
+	public function get_native_widgets(): Native_Widgets {
+		if ( null === $this->native_widgets ) {
+			$this->native_widgets = Native_Widgets::make();
 		}
 
-		return $this->core_widgets;
+		return $this->native_widgets;
 	}
 
 	public function get_closed_structure(): Closed_Structure {
@@ -241,7 +245,7 @@ class Module extends BaseModule {
 	}
 
 	private function register_core_definitions( Widgets_Definitions_Registry $registry ): void {
-		foreach ( $this->get_core_widgets()->get_classes() as $widget_class ) {
+		foreach ( $this->get_native_widgets()->get_classes() as $widget_class ) {
 			$registry->register( $widget_class::definition() );
 		}
 	}
@@ -250,7 +254,7 @@ class Module extends BaseModule {
 	 * Activating or deactivating Pro changes the native widgets without changing Core's version.
 	 */
 	private function add_native_widgets_revision( array $parts ): array {
-		$parts[ self::NATIVE_WIDGETS_REVISION_KEY ] = array_keys( $this->get_core_widgets()->get_classes() );
+		$parts[ self::NATIVE_WIDGETS_REVISION_KEY ] = array_keys( $this->get_native_widgets()->get_classes() );
 
 		return $parts;
 	}
@@ -337,11 +341,11 @@ class Module extends BaseModule {
 	 */
 	private function has_frontend_handlers( array $definition ): bool {
 		return Widget_Definition::SOURCE_CODE === $definition['source']
-			&& $this->get_core_widgets()->has_frontend_handlers( $definition['id'] );
+			&& $this->get_native_widgets()->has_frontend_handlers( $definition['id'] );
 	}
 
 	private function build_editor_keywords( array $definition ): array {
-		$keywords = $this->get_core_widgets()->get_keywords( $definition['id'] );
+		$keywords = $this->get_native_widgets()->get_keywords( $definition['id'] );
 
 		return empty( $keywords ) ? [] : [ self::EDITOR_KEYWORDS_KEY => $keywords ];
 	}

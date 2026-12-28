@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * site widgets included. Each class has an `ID` constant, a static `definition()` and optionally `KEYWORDS`;
  * only the definition asked for is built.
  */
-class Core_Widgets {
+class Native_Widgets {
 	/**
 	 * @internal Not a public API yet.
 	 */

@@ -5,8 +5,9 @@ namespace Elementor\Testing\Modules\CompositeWidgets\WidgetSettings;
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Resolved_Widget_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Scripts;
@@ -27,14 +28,14 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 	const HANDLER_SETTINGS_KEY = 'handler_settings';
 	const LATE_PRIORITY = 20;
 
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 	private Widget_Render_Settings $render_settings;
 
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->core_widgets = Core_Widgets::make( [ Settings_Widget_Fixture::class, Handler_Widget_Fixture::class, Icon_Button::class ] );
-		$this->render_settings = new Widget_Render_Settings( $this->core_widgets );
+		$this->native_widgets = Native_Widgets::make( [ Settings_Widget_Fixture::class, Handler_Widget_Fixture::class, Icon_Button::class ] );
+		$this->render_settings = new Widget_Render_Settings( $this->native_widgets, new Resolved_Widget_Settings( $this->native_widgets ) );
 		$this->render_settings->register_hooks();
 	}
 
@@ -110,7 +111,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 		// Arrange.
 		$rendered_parts = new Rendered_Widget_Parts();
 		$rendered_parts->register_hooks();
-		( new Widget_Render_Parts( $this->core_widgets, $rendered_parts ) )->register_hooks();
+		( new Widget_Render_Parts( $this->native_widgets, $rendered_parts ) )->register_hooks();
 		$root = $this->make_root( $widget_id, [], [
 			[
 				'id' => 'label',
@@ -155,7 +156,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 	public function test_add_root_script_depends__adds_the_widget_scripts_to_a_rendered_copy() {
 		// Arrange.
 		$root = $this->make_root( Settings_Widget_Fixture::ID );
-		$scripts = new Widget_Scripts( $this->core_widgets );
+		$scripts = new Widget_Scripts( $this->native_widgets );
 
 		// Act.
 		$scripts->add_root_script_depends( $root );
@@ -179,7 +180,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 	public function test_add_root_script_depends__ignores_an_invalid_marker() {
 		// Arrange.
 		$root = $this->make_root( 'Not A Widget Id' );
-		$scripts = new Widget_Scripts( $this->core_widgets );
+		$scripts = new Widget_Scripts( $this->native_widgets );
 
 		// Act.
 		$scripts->add_root_script_depends( $root );
@@ -191,7 +192,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 	public function test_add_root_script_depends__ignores_widgets_without_handlers() {
 		// Arrange.
 		$root = $this->make_root( Icon_Button::ID );
-		$scripts = new Widget_Scripts( $this->core_widgets );
+		$scripts = new Widget_Scripts( $this->native_widgets );
 
 		// Act.
 		$scripts->add_root_script_depends( $root );
@@ -202,8 +203,8 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 
 	public function test_enqueue_all_scripts__enqueues_every_core_widget_handler() {
 		// Arrange.
-		$scripts = new Widget_Scripts( $this->core_widgets );
-		$this->core_widgets->register_frontend_handlers();
+		$scripts = new Widget_Scripts( $this->native_widgets );
+		$this->native_widgets->register_frontend_handlers();
 
 		// Act.
 		$scripts->enqueue_all_scripts();

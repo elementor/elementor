@@ -1,4 +1,10 @@
-import { getContainer, getContainerPart, getContainerWidgetMarker, type V1Element } from '@elementor/editor-elements';
+import {
+	type ElementID,
+	getContainer,
+	getContainerPart,
+	getContainerWidgetMarker,
+	type V1Element,
+} from '@elementor/editor-elements';
 import { numberPropTypeUtil } from '@elementor/editor-props';
 
 import { findOwnerWidgetRoot } from '../closed-structure/find-locking-widget-root';
@@ -11,23 +17,31 @@ const FIRST_POSITION = 1;
 
 // Same rule as the PHP `Initial_States`, except that the item previewed in the panel replaces the setting, and that
 // a dynamic value shows the setting's default, since only the server resolves it before the first paint.
-export function getInitialStateClasses( elementId: string ): string[] {
+export function getInitialStateClasses( elementId: ElementID ): string[] {
+	const item = findItemWithInitialState( elementId );
+
+	if ( ! item ) {
+		return [];
+	}
+
+	return item.initialStates
+		.filter( ( initialState ) => elementId === getItemIdInState( item.root, item.definition, initialState ) )
+		.map( ( { state } ) => state );
+}
+
+export function getInitialStateOwnerId( elementId: ElementID ): ElementID | null {
+	return findItemWithInitialState( elementId )?.root.id ?? null;
+}
+
+function findItemWithInitialState( elementId: ElementID ) {
 	const container = getContainer( elementId );
 	const part = getContainerPart( container );
 	const root = container && part ? findOwnerWidgetRoot( container ) : null;
 	const marker = getContainerWidgetMarker( root );
 	const definition = marker ? getCompositeWidgetDefinition( marker.id ) : null;
+	const initialStates = definition?.initial_states?.filter( ( initialState ) => initialState.part === part ) ?? [];
 
-	if ( ! root || ! definition ) {
-		return [];
-	}
-
-	return ( definition.initial_states ?? [] )
-		.filter(
-			( initialState ) =>
-				initialState.part === part && elementId === getItemIdInState( root, definition, initialState )
-		)
-		.map( ( { state } ) => state );
+	return root && definition && initialStates.length ? { root, definition, initialStates } : null;
 }
 
 function getItemIdInState(

@@ -3,13 +3,13 @@
 namespace Elementor\Testing\Modules\CompositeWidgets\Interactions;
 
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Interactions\Declared_Events;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Handler_Widget_Fixture;
@@ -26,14 +26,14 @@ require_once __DIR__ . '/../fixtures/initial-state-widget-fixture.php';
 class Test_Declared_Events extends Elementor_Test_Base {
 	const NOT_FIRED_WARNING = 'interaction_event_not_fired';
 
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 	private Widget_Definition_Validator $validator;
 
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->core_widgets = Core_Widgets::make( [ Handler_Widget_Fixture::class, Initial_State_Widget_Fixture::class ] );
-		$this->validator = Widget_Definition_Validator::make( $this->core_widgets );
+		$this->native_widgets = Native_Widgets::make( [ Handler_Widget_Fixture::class, Initial_State_Widget_Fixture::class ] );
+		$this->validator = Widget_Definition_Validator::make( $this->native_widgets );
 	}
 
 	public function tearDown(): void {
@@ -49,7 +49,7 @@ class Test_Declared_Events extends Elementor_Test_Base {
 		// Arrange.
 		$registry = new Widgets_Definitions_Registry( $this->validator, new Definition_Migrator( Migrations_Orchestrator::make() ) );
 		$registry->register( Handler_Widget_Fixture::definition() );
-		( new Declared_Events( fn () => $registry, $this->core_widgets ) )->register_hooks();
+		( new Declared_Events( fn () => $registry, $this->native_widgets ) )->register_hooks();
 		$node = [];
 		$index = [ $element_id => &$node ];
 

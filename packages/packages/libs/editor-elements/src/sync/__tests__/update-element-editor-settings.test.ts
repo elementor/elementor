@@ -39,6 +39,22 @@ describe( 'updateElementEditorSettings', () => {
 		);
 	} );
 
+	it( 'should not mark the document as modified for a setting that is never saved', () => {
+		// Arrange.
+		const element = createMockContainer( 'test-element-id' );
+
+		// Act.
+		updateElementEditorSettings( {
+			elementId: 'test-element-id',
+			settings: { preview_item_id: 'item' },
+			markAsModified: false,
+		} );
+
+		// Assert.
+		expect( element.model.set ).toHaveBeenCalledWith( 'editor_settings', { preview_item_id: 'item' } );
+		expect( runCommandSync ).not.toHaveBeenCalled();
+	} );
+
 	it( 'should handle element with no existing editor settings', () => {
 		// Arrange.
 		const elementId = 'test-element-id';

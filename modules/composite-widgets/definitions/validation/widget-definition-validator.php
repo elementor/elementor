@@ -3,8 +3,8 @@
 namespace Elementor\Modules\CompositeWidgets\Definitions\Validation;
 
 use Elementor\Core\Utils\Api\Parse_Result;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Template_Interactions;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -21,8 +21,8 @@ class Widget_Definition_Validator {
 	private Events_Rules $events_rules;
 	private Template_Interactions $template_interactions;
 
-	public static function make( ?Core_Widgets $core_widgets = null ): self {
-		$core_widgets ??= Core_Widgets::make();
+	public static function make( ?Native_Widgets $native_widgets = null ): self {
+		$native_widgets ??= Native_Widgets::make();
 		$variable_references = new Variable_References();
 		$style_props_rules = new Style_Props_Rules();
 
@@ -32,9 +32,9 @@ class Widget_Definition_Validator {
 			new Fields_Rules(),
 			new Style_Preset_Rules( $variable_references, $style_props_rules, new Widget_Style_Rules( $style_props_rules ) ),
 			new Interactions_Rules(),
-			new Settings_Rules( $core_widgets ),
+			new Settings_Rules( $native_widgets ),
 			new Initial_States_Rules(),
-			new Events_Rules( $core_widgets ),
+			new Events_Rules( $native_widgets ),
 			Template_Interactions::make()
 		);
 	}

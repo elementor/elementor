@@ -3,8 +3,8 @@
 namespace Elementor\Modules\CompositeWidgets\Definitions\Validation;
 
 use Elementor\Core\Utils\Api\Parse_Errors;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\Interactions\Presets;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,10 +21,10 @@ class Events_Rules {
 		Widget_Definition::EVENT_LABEL_KEY,
 	];
 
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 
-	public function __construct( Core_Widgets $core_widgets ) {
-		$this->core_widgets = $core_widgets;
+	public function __construct( Native_Widgets $native_widgets ) {
+		$this->native_widgets = $native_widgets;
 	}
 
 	/**
@@ -83,7 +83,7 @@ class Events_Rules {
 
 	private function supports_events( array $definition ): bool {
 		return Widget_Definition::SOURCE_CODE === $definition['source']
-			&& $this->core_widgets->has_frontend_handlers( $definition['id'] );
+			&& $this->native_widgets->has_frontend_handlers( $definition['id'] );
 	}
 
 	private function is_event_name( $name ): bool {

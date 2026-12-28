@@ -36,6 +36,8 @@ class Initial_States_Rules {
 		$item_parts = array_column( Repeaters::get_entries( $definition ), Repeaters::ITEM_KEY );
 		$number_settings = $this->get_number_settings( $definition, $setting_keys );
 
+		$used_states = [];
+
 		foreach ( $initial_states as $index => $initial_state ) {
 			$state_path = "{$path}.{$index}";
 
@@ -57,6 +59,17 @@ class Initial_States_Rules {
 			if ( ! in_array( $initial_state[ Widget_Definition::INITIAL_STATE_SETTING_KEY ] ?? null, $number_settings, true ) ) {
 				$errors->add( $state_path . '.' . Widget_Definition::INITIAL_STATE_SETTING_KEY, Definition_Error_Codes::INITIAL_STATE_INVALID );
 			}
+
+			$used_state = [
+				$initial_state[ Widget_Definition::INITIAL_STATE_PART_KEY ] ?? null,
+				$initial_state[ Widget_Definition::INITIAL_STATE_STATE_KEY ] ?? null,
+			];
+
+			if ( in_array( $used_state, $used_states, true ) ) {
+				$errors->add( $state_path, Definition_Error_Codes::INITIAL_STATE_INVALID );
+			}
+
+			$used_states[] = $used_state;
 		}
 	}
 
