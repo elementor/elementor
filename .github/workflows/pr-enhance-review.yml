@@ -5,282 +5,32 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
-env:
-  REVIEW_ENVIRONMENT: stg
-
 jobs:
-  check-label:
-    name: Check Auto-Reviewed Label
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && startsWith(github.repository, 'elementor/')
-    outputs:
-      should_skip: ${{ steps.check.outputs.should_skip == 'true' || steps.filter.outputs.reviewable == 'false' }}
-    permissions:
-      pull-requests: read
-    
-    steps:
-      - name: Check for skip or auto-reviewed labels
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          PR_NUMBER="${{ github.event.pull_request.number }}"
-          echo "Checking if PR #$PR_NUMBER has 'skip-review' or 'auto-reviewed' label..."
-
-          LABELS=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json labels --jq '.labels[].name')
-
-          if echo "$LABELS" | grep -qi "^skip-review$"; then
-            echo "✅ PR has 'skip-review' label, skipping review"
-            echo "should_skip=true" >> "$GITHUB_OUTPUT"
-          elif echo "$LABELS" | grep -q "^auto-reviewed$"; then
-            echo "✅ PR already has 'auto-reviewed' label, skipping review"
-            echo "should_skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No skip label found, proceeding with review"
-            echo "should_skip=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Detect release-metadata-only changes
-        if: steps.check.outputs.should_skip != 'true'
-        uses: dorny/paths-filter@v4
-        id: filter
-        with:
-          token: ${{ github.token }}
-          predicate-quantifier: 'every'
-          filters: |
-            reviewable:
-              - '!changelog.txt'
-              - '!readme.txt'
-
   review:
-    name: Review (${{ matrix.agent }})
-    runs-on: ubuntu-latest
-    needs: [check-label]
-    if: |
-      github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.check-label.outputs.should_skip != 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        agent: [critical, quality]
-    concurrency:
-      group: pr-enhance-review-${{ github.repository }}-${{ github.event.pull_request.number }}-${{ matrix.agent }}
-      cancel-in-progress: true
+    name: AI Review
+    if: github.event_name == 'pull_request' && startsWith(github.repository, 'elementor/')
     permissions:
       contents: read
-      pull-requests: read
       id-token: write
-    env:
-      AGENT: ${{ matrix.agent }}
-      BASE_REF: ${{ github.event.pull_request.base.ref }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      SCRIPTS: .pr-review-engine/.github/scripts/pr-review
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Checkout PR head
-        run: git checkout "$PR_HEAD_SHA"
-
-      - name: Checkout review scripts and prompts from the base branch
-        uses: actions/checkout@v6
-        with:
-          path: .pr-review-engine
-          ref: ${{ github.event.pull_request.base.sha }}
-          persist-credentials: false
-          sparse-checkout: |
-            .github/pr-instructions
-            .github/scripts/pr-review
-          sparse-checkout-cone-mode: false
-
-      - name: Build review context
-        id: context
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CONFIG_PATH: .github/pr-review-config.json
-        run: |
-          if git cat-file -e "origin/${BASE_REF}:${CONFIG_PATH}" 2>/dev/null; then
-            REVIEW_CONFIG="$(git show "origin/${BASE_REF}:${CONFIG_PATH}" | jq -c .)"
-            export REVIEW_CONFIG
-          fi
-          bash "$SCRIPTS/build-review-context.sh" --agent "$AGENT" --output "$RUNNER_TEMP/context.md"
-
-      - name: Build review prompt
-        if: steps.context.outputs.review_mode != 'skip'
-        run: |
-          bash "$SCRIPTS/build-review-prompt.sh" --agent "$AGENT" --base-ref "$BASE_REF" --output "$RUNNER_TEMP/prompt.md"
-
-      - name: Install Cursor CLI
-        if: steps.context.outputs.review_mode != 'skip'
-        run: |
-          curl https://cursor.com/install -fsS | bash
-          echo "$HOME/.cursor/bin" >> "$GITHUB_PATH"
-
-      - name: Login to GCP
-        id: gcp-auth
-        if: steps.context.outputs.review_mode != 'skip' && vars.GCP_PROJECT_ID != '' && vars.GCP_PROJECT_ID_NUM != ''
-        uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: 'projects/${{ vars.GCP_PROJECT_ID_NUM }}/locations/global/workloadIdentityPools/${{ env.REVIEW_ENVIRONMENT }}-pool/providers/github-provider'
-          service_account: 'github-actions-sa@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com'
-
-      - name: Read Cursor creds secret
-        id: cursor-creds
-        if: steps.gcp-auth.outcome == 'success'
-        uses: google-github-actions/get-secretmanager-secrets@v3
-        with:
-          secrets: |-
-            cursor-token:${{ vars.GCP_PROJECT_ID }}/app-github-cursor-token
-
-      - name: Extract Cursor API key
-        id: extract-cursor-api-key
-        if: steps.gcp-auth.outcome == 'success'
-        env:
-          CURSOR_CREDS_JSON: ${{ steps.cursor-creds.outputs.cursor-token }}
-        run: |
-          key=$(jq -r '.CURSOR_API_KEY' <<< "$CURSOR_CREDS_JSON")
-          if [ -z "$key" ] || [ "$key" = "null" ]; then
-            echo "CURSOR_API_KEY missing from secret" >&2
-            exit 1
-          fi
-          echo "::add-mask::$key"
-          echo "CURSOR_API_KEY=$key" >> "$GITHUB_OUTPUT"
-
-      # google-github-actions/auth writes this file into the workspace, where the agent could read it.
-      - name: Delete GCP credentials file
-        if: steps.context.outputs.review_mode != 'skip'
-        run: rm -f "$GITHUB_WORKSPACE"/gha-creds-*.json
-
-      - name: Run review agent
-        id: agent
-        if: steps.context.outputs.review_mode != 'skip'
-        env:
-          CURSOR_API_KEY: ${{ steps.extract-cursor-api-key.outputs.CURSOR_API_KEY }}
-          DIFF_BASE_SHA: ${{ steps.context.outputs.diff_base }}
-          REVIEW_MODEL: ${{ vars.PR_REVIEW_MODEL || 'claude-sonnet-5-5-medium' }}
-        run: |
-          if [ -z "$CURSOR_API_KEY" ]; then
-            echo "::error::Set the Actions variables GCP_PROJECT_ID and GCP_PROJECT_ID_NUM for Cursor WIF auth."
-            exit 1
-          fi
-          REVIEW_CONTEXT="$(cat "$RUNNER_TEMP/context.md")"
-          export REVIEW_CONTEXT
-          bash "$SCRIPTS/run-review-agent.sh" \
-            --prompt "$RUNNER_TEMP/prompt.md" \
-            --model "$REVIEW_MODEL" \
-            --raw-output "$RUNNER_TEMP/raw-output.txt" \
-            --result "$RUNNER_TEMP/findings.json" \
-            --label "Review ($AGENT)" \
-            --timeout-base 300 \
-            --timeout-max 600
-          sed -n 's/^duration_seconds=//p' "$GITHUB_OUTPUT" > "$RUNNER_TEMP/duration_seconds"
-
-      - name: Upload findings
-        if: steps.context.outputs.review_mode != 'skip'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ai-review-${{ matrix.agent }}
-          path: |
-            ${{ runner.temp }}/findings.json
-            ${{ runner.temp }}/duration_seconds
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
-  post-review:
-    name: Post Review (${{ matrix.agent }})
-    runs-on: ubuntu-latest
-    needs: [review]
-    if: ${{ !cancelled() && needs.review.result != 'skipped' && needs.review.result != 'cancelled' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        agent: [critical, quality]
-    permissions:
-      contents: read
+      issues: write
       pull-requests: write
+    uses: elementor/elementor-editor-github-actions/.github/workflows/pr-enhance-review.yml@ED-27002-shared-pr-enhance-review
+    with:
+      reviewers: '["critical", "quality"]'
 
-    steps:
-      - name: Checkout review scripts from the base branch
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          persist-credentials: false
-          sparse-checkout: .github/scripts/pr-review
-          sparse-checkout-cone-mode: false
-
-      - name: Download findings
-        uses: actions/download-artifact@v4
-        with:
-          pattern: ai-review-${{ matrix.agent }}
-          path: ${{ runner.temp }}/findings
-          merge-multiple: true
-
-      - name: Post review
-        env:
-          AGENT: ${{ matrix.agent }}
-          FINDINGS_DIR: ${{ runner.temp }}/findings
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REVIEW_MODEL: ${{ vars.PR_REVIEW_MODEL || 'claude-sonnet-5-5-medium' }}
-        run: |
-          if [ ! -f "$FINDINGS_DIR/findings.json" ]; then
-            echo "No findings from the $AGENT agent, nothing to post"
-            exit 0
-          fi
-          DURATION_SECONDS="$(cat "$FINDINGS_DIR/duration_seconds")"
-          export DURATION_SECONDS
-          bash .github/scripts/pr-review/post-review-results.sh --agent "$AGENT" --result "$FINDINGS_DIR/findings.json"
-
+  # Branch rulesets require this exact check name, and jobs inside a reusable workflow get a prefixed name.
   enhanced-review:
     name: Enhanced Code Review
     runs-on: ubuntu-latest
-    needs: [check-label, review, post-review]
-    if: always() && (needs.check-label.result == 'failure' || needs.review.result != 'skipped')
+    needs: [review]
+    if: always() && needs.review.result != 'skipped'
     permissions: {}
-
     steps:
-      - name: Check review results
+      - name: Check review result
         env:
           REVIEW_RESULT: ${{ needs.review.result }}
-          POST_RESULT: ${{ needs.post-review.result }}
         run: |
-          echo "Review: $REVIEW_RESULT, post: $POST_RESULT"
-          if [ "$REVIEW_RESULT" != "success" ] || [ "$POST_RESULT" != "success" ]; then
-            echo "::error::The AI review did not complete. See the Review and Post Review jobs."
+          if [ "$REVIEW_RESULT" != "success" ]; then
+            echo "::error::The AI review did not complete ($REVIEW_RESULT). See the AI Review jobs."
             exit 1
           fi
-
-  add-label:
-    name: Add Auto-Reviewed Label
-    runs-on: ubuntu-latest
-    needs: [enhanced-review]
-    if: success() && github.event_name == 'pull_request'
-    permissions:
-      pull-requests: write
-      issues: write
-    
-    steps:
-      - name: Add auto-reviewed label
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          PR_NUMBER="${{ github.event.pull_request.number }}"
-          
-          # Create label if it doesn't exist
-          echo "Ensuring 'auto-reviewed' label exists..."
-          gh label create "auto-reviewed" \
-            --repo "${{ github.repository }}" \
-            --description "PR has been automatically reviewed by CI" \
-            --color "0e8a16" \
-            --force 2>/dev/null || true
-          
-          echo "Adding 'auto-reviewed' label to PR #$PR_NUMBER..."
-          gh pr edit "$PR_NUMBER" --repo "${{ github.repository }}" --add-label "auto-reviewed"
-          echo "✅ Label added successfully"
