@@ -1,5 +1,6 @@
 import { register } from '@elementor/frontend-handlers';
 import { Alpine } from '@elementor/alpinejs';
+import { getAnchorId } from './url-matcher';
 import { getItems, getToggle, getItemsId, resolveItemsId, getFirstFocusable } from './utils';
 
 const scrollLockOwners = new Set();
@@ -17,6 +18,27 @@ const isPinned = ( element ) => {
 };
 
 const isEditMode = () => Boolean( window.elementorFrontend?.isEditMode?.() );
+
+const isSamePageAnchorClick = ( event, menu ) => {
+	if ( event.defaultPrevented || ( event.button && 0 !== event.button ) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
+		return false;
+	}
+
+	const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+	const link = target?.closest( 'a[href]' );
+
+	if ( ! link || ! getItems( menu )?.contains( link ) || link.hasAttribute( 'download' ) ) {
+		return false;
+	}
+
+	const linkTarget = link.getAttribute( 'target' )?.toLowerCase();
+
+	if ( linkTarget && '_self' !== linkTarget ) {
+		return false;
+	}
+
+	return Boolean( getAnchorId( link.getAttribute( 'href' ) ) );
+};
 
 register( {
 	elementType: 'e-menu',
@@ -76,6 +98,7 @@ register( {
 				}
 
 				this.open = false;
+				this.syncOverlayScroll();
 
 				if ( restoreFocus ) {
 					getToggle( this.$el )?.focus();
@@ -85,6 +108,11 @@ register( {
 			root: {
 				':data-e-open'() {
 					return this.open ? 'true' : undefined;
+				},
+				'@click'( event ) {
+					if ( this.open && ! isEditMode() && isSamePageAnchorClick( event, this.$el ) ) {
+						this.close();
+					}
 				},
 				'@resize.window'() {
 					if ( this.open ) {
