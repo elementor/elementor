@@ -76,6 +76,32 @@ describe( 'usePoppyFix', () => {
 		expect( result.current.isPoppyEnabled ).toBe( true );
 	} );
 
+	it( 'does not report a user action for a status that was already blocked on load', async () => {
+		// Arrange
+		fetchPoppyStatus.mockResolvedValue( { status: BLOCKED_STATUS, document: null } );
+		const props = getProps( { initialEnabled: true, hasPoppyRow: true } );
+		const { result } = renderHook( () => usePoppyFix( props ) );
+
+		// Act
+		await act( async () => {} );
+
+		// Assert
+		expect( result.current.poppyFixMessage ).toBe( 'OAuth conflict' );
+		expect( result.current.hasPoppyFixAction ).toBe( false );
+	} );
+
+	it.each( [ 'applyPoppyFix', 'undoPoppyFix' ] )( 'reports a user action after %s', async ( action ) => {
+		// Arrange
+		const props = getProps();
+		const { result } = renderHook( () => usePoppyFix( props ) );
+
+		// Act
+		await act( () => result.current[ action ]() );
+
+		// Assert
+		expect( result.current.hasPoppyFixAction ).toBe( true );
+	} );
+
 	it( 'keeps the row turned on without rescanning during the cooldown', async () => {
 		// Arrange
 		const props = getProps( { canRescan: false } );

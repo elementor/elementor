@@ -1,4 +1,3 @@
-import { ArrowUpRightIcon } from '@elementor/icons';
 import Button from '@elementor/ui/Button';
 import Chip from '@elementor/ui/Chip';
 import Stack from '@elementor/ui/Stack';
@@ -6,7 +5,6 @@ import { __, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 import { TARGET_LOCATION_NEW_STANDARDS_ROW, TARGET_NAME_RESCAN } from '../../analytics/agent-ready-events';
-import { EXPAND_MODULE_QUERY_PARAM, MODULE_AGENT_DISCOVERY } from '../../constants';
 import {
 	getNewStandardStateLabel,
 	POPPY_DISCOVERY_CHECK_ID,
@@ -20,19 +18,8 @@ const rowActionSx = {
 	fontWeight: 500,
 };
 
-const getPoppySettingUrl = ( agentAccessUrl ) => {
-	const url = new URL( agentAccessUrl, window.location.href );
-
-	url.searchParams.set( EXPAND_MODULE_QUERY_PARAM, MODULE_AGENT_DISCOVERY );
-
-	return url.toString();
-};
-
 export const NewStandardBadge = ( { state, isAwaitingRescan = false } ) => (
-	<Stack direction="row" alignItems="center" gap={ 0.5 }>
-		<Chip size="tiny" shape="rounded" variant="standard" color="info" label={ __( 'New standard', 'elementor' ) } />
-		<Chip size="tiny" shape="rounded" variant="outlined" label={ isAwaitingRescan ? __( 'Turned on, waiting for rescan', 'elementor' ) : getNewStandardStateLabel( state ) } />
-	</Stack>
+	<Chip size="tiny" shape="rounded" variant="outlined" label={ isAwaitingRescan ? __( 'Turned on, waiting for rescan', 'elementor' ) : getNewStandardStateLabel( state ) } />
 );
 
 NewStandardBadge.propTypes = {
@@ -62,9 +49,11 @@ ExplainButton.propTypes = {
 	onExplain: PropTypes.func.isRequired,
 };
 
-const RescanToConfirmButton = ( { flow } ) => {
+const RescanButton = ( { flow } ) => {
 	const nextScanLabel = useNextScanLabel( flow.retryAt );
 	const isCoolingDown = '' !== nextScanLabel;
+	const isAwaitingConfirmation = flow.isPoppyTurnedOnSinceScan && ! flow.isPoppyBlocked;
+	const label = isAwaitingConfirmation ? __( 'Rescan to confirm', 'elementor' ) : __( 'Rescan', 'elementor' );
 
 	return (
 		<Button
@@ -75,58 +64,29 @@ const RescanToConfirmButton = ( { flow } ) => {
 			onClick={ () => flow.startScan( { targetName: TARGET_NAME_RESCAN, targetLocation: TARGET_LOCATION_NEW_STANDARDS_ROW } ) }
 			sx={ rowActionSx }
 		>
-			{ isCoolingDown ? nextScanLabel : __( 'Rescan to confirm', 'elementor' ) }
+			{ isCoolingDown ? nextScanLabel : label }
 		</Button>
 	);
 };
 
-RescanToConfirmButton.propTypes = {
+RescanButton.propTypes = {
 	flow: PropTypes.object.isRequired,
 };
 
-const ReviewSettingLink = ( { check, agentAccessUrl } ) => (
-	<Button
-		variant="text"
-		color="inherit"
-		size="small"
-		href={ getPoppySettingUrl( agentAccessUrl ) }
-		aria-label={ sprintf(
-			/* Translators: %s: Check title. */
-			__( 'Review setting: %s', 'elementor' ),
-			check.title,
-		) }
-		endIcon={ <ArrowUpRightIcon fontSize="tiny" /> }
-		sx={ rowActionSx }
-	>
-		{ __( 'Review setting', 'elementor' ) }
-	</Button>
-);
-
-ReviewSettingLink.propTypes = {
-	check: PropTypes.object.isRequired,
-	agentAccessUrl: PropTypes.string.isRequired,
-};
-
-const PoppyEnabledActions = ( { check, flow, agentAccessUrl } ) => (
+const PoppyEnabledActions = ( { flow } ) => (
 	<Stack direction="row" alignItems="center" gap={ 1 }>
-		{ flow.isPoppyTurnedOnSinceScan && (
-			<Button variant="text" color="secondary" size="small" disabled={ flow.isPoppyFixSaving } onClick={ flow.undoPoppyFix }>
-				{ __( 'Undo', 'elementor' ) }
-			</Button>
-		) }
-		{ flow.isPoppyTurnedOnSinceScan && ! flow.isPoppyBlocked
-			? <RescanToConfirmButton flow={ flow } />
-			: <ReviewSettingLink check={ check } agentAccessUrl={ agentAccessUrl } /> }
+		<Button variant="text" color="secondary" size="small" disabled={ flow.isPoppyFixSaving } onClick={ flow.undoPoppyFix }>
+			{ __( 'Undo', 'elementor' ) }
+		</Button>
+		<RescanButton flow={ flow } />
 	</Stack>
 );
 
 PoppyEnabledActions.propTypes = {
-	check: PropTypes.object.isRequired,
 	flow: PropTypes.object.isRequired,
-	agentAccessUrl: PropTypes.string.isRequired,
 };
 
-export const NewStandardActions = ( { check, flow, agentAccessUrl } ) => {
+export const NewStandardActions = ( { check, flow } ) => {
 	if ( STATES_WITHOUT_ACTIONS.includes( check.state ) ) {
 		return null;
 	}
@@ -136,7 +96,7 @@ export const NewStandardActions = ( { check, flow, agentAccessUrl } ) => {
 	}
 
 	if ( flow.isPoppyEnabled ) {
-		return <PoppyEnabledActions check={ check } flow={ flow } agentAccessUrl={ agentAccessUrl } />;
+		return <PoppyEnabledActions flow={ flow } />;
 	}
 
 	return (
@@ -153,5 +113,4 @@ export const NewStandardActions = ( { check, flow, agentAccessUrl } ) => {
 NewStandardActions.propTypes = {
 	check: PropTypes.object.isRequired,
 	flow: PropTypes.object.isRequired,
-	agentAccessUrl: PropTypes.string.isRequired,
 };

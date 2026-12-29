@@ -8,6 +8,9 @@ import {
 	CHECK_STATUS_PASS,
 	normalizeCheckId,
 	normalizeCheckStatus,
+	STAGE_ACT,
+	STAGE_IDENTIFY,
+	STAGE_REACH,
 } from './scanner-constants';
 
 export const POPPY_DISCOVERY_CHECK_ID = 'pap-discovery';
@@ -20,14 +23,15 @@ export const NEW_STANDARD_STATE_UNVERIFIED = 'unverified';
 
 export const STATES_WITHOUT_ACTIONS = [ NEW_STANDARD_STATE_PASS, NEW_STANDARD_STATE_NOT_APPLICABLE ];
 
-const NEW_STANDARD_CHECK_IDS = [
-	POPPY_DISCOVERY_CHECK_ID,
-	'pap-issuer-binding',
-	'pap-auth-config',
-	'pap-interfaces',
-	'pap-endpoint-enforcement',
-	'pap-cross-protocol',
-];
+// Placement is fixed here, so it doesn't depend on the `task` or `layer` in the scan response.
+const NEW_STANDARD_STAGES = {
+	[ POPPY_DISCOVERY_CHECK_ID ]: STAGE_REACH,
+	'pap-interfaces': STAGE_IDENTIFY,
+	'pap-cross-protocol': STAGE_IDENTIFY,
+	'pap-issuer-binding': STAGE_ACT,
+	'pap-auth-config': STAGE_ACT,
+	'pap-endpoint-enforcement': STAGE_ACT,
+};
 
 const NEW_STANDARD_STATES = [
 	NEW_STANDARD_STATE_PASS,
@@ -67,7 +71,9 @@ const getStateFromStatus = ( check ) => {
 	}
 };
 
-export const isNewStandardCheck = ( check ) => NEW_STANDARD_CHECK_IDS.includes( normalizeCheckId( check?.id ) );
+export const isNewStandardCheck = ( check ) => Object.prototype.hasOwnProperty.call( NEW_STANDARD_STAGES, normalizeCheckId( check?.id ) );
+
+export const getNewStandardStage = ( checkId ) => NEW_STANDARD_STAGES[ normalizeCheckId( checkId ) ];
 
 export const getNewStandardState = ( check ) => (
 	NEW_STANDARD_STATES.includes( check.state ) ? check.state : getStateFromStatus( check )
@@ -76,7 +82,6 @@ export const getNewStandardState = ( check ) => (
 export const getNewStandardDotStatus = ( state ) => STATE_DOT_STATUSES[ state ];
 
 export const getNewStandardStateLabel = ( state ) => ( {
-	[ NEW_STANDARD_STATE_PASS ]: __( 'Set up', 'elementor' ),
 	[ NEW_STANDARD_STATE_PARTIAL ]: __( 'Partial', 'elementor' ),
 	[ NEW_STANDARD_STATE_NOT_SET_UP ]: __( 'Not set up', 'elementor' ),
 	[ NEW_STANDARD_STATE_NOT_APPLICABLE ]: __( 'Not applicable', 'elementor' ),

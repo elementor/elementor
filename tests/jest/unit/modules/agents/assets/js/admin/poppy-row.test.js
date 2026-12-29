@@ -18,7 +18,6 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/components/agent-discovery/
 jest.mock( '@elementor/ui/Alert', () => ( { children } ) => <div role="alert">{ children }</div> );
 jest.mock( '@elementor/ui/Box', () => ( { children } ) => <div>{ children }</div> );
 jest.mock( '@elementor/ui/Button', () => ( { children, onClick } ) => <button type="button" onClick={ onClick }>{ children }</button> );
-jest.mock( '@elementor/ui/Chip', () => ( { label } ) => <span>{ label }</span> );
 jest.mock( '@elementor/ui/Infotip', () => ( { children } ) => children );
 jest.mock( '@elementor/ui/Link', () => ( { children, href } ) => <a href={ href }>{ children }</a> );
 jest.mock( '@elementor/ui/Stack', () => ( { children } ) => <div>{ children }</div> );
@@ -52,7 +51,7 @@ describe( 'PoppyRow', () => {
 
 		// Assert
 		expect( screen.getByRole( 'switch', { name: SWITCH_LABEL } ).checked ).toBe( false );
-		expect( screen.getByText( 'New standard' ) ).toBeTruthy();
+		expect( screen.queryByText( 'New standard' ) ).toBeNull();
 		expect( screen.getByRole( 'button', { name: 'Preview' } ) ).toBeTruthy();
 		expect( screen.queryByRole( 'link', { name: 'View file' } ) ).toBeNull();
 	} );

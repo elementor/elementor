@@ -82,7 +82,7 @@ class Test_Dashboard_Overview_Block extends Elementor_Test_Base {
 		$this->assertSame( 2, $count );
 	}
 
-	public function test_get_fixes_count__ignores_new_standard_checks() {
+	public function test_get_fixes_count__counts_failing_new_standard_checks() {
 		// Arrange
 		$report = [
 			'score' => 50,
@@ -90,6 +90,9 @@ class Test_Dashboard_Overview_Block extends Elementor_Test_Base {
 				[ 'id' => 'a', 'status' => 'fail' ],
 				[ 'id' => 'pap-discovery', 'status' => 'partial' ],
 				[ 'id' => 'pap-auth-config', 'status' => 'fail' ],
+				[ 'id' => 'pap-interfaces', 'status' => 'neutral' ],
+				[ 'id' => 'pap-cross-protocol', 'status' => 'na' ],
+				[ 'id' => 'pap-issuer-binding', 'status' => 'pass' ],
 			],
 		];
 
@@ -97,24 +100,7 @@ class Test_Dashboard_Overview_Block extends Elementor_Test_Base {
 		$count = $this->block->get_fixes_count( $report );
 
 		// Assert
-		$this->assertSame( 1, $count );
-	}
-
-	public function test_get_fixes_count__ignores_new_standard_checks_with_different_case_and_padding() {
-		// Arrange
-		$report = [
-			'score' => 50,
-			'checks' => [
-				[ 'id' => 'a', 'status' => 'fail' ],
-				[ 'id' => ' PAP-Discovery ', 'status' => 'partial' ],
-			],
-		];
-
-		// Act
-		$count = $this->block->get_fixes_count( $report );
-
-		// Assert
-		$this->assertSame( 1, $count );
+		$this->assertSame( 3, $count );
 	}
 
 	public function test_get_cta_url__targets_scanner_page() {

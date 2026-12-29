@@ -282,10 +282,13 @@ export const useScannerFlow = ( {
 		setDirtyModuleKeys( ( current ) => withDirtyModuleKey( current, moduleKey, isEnabled, initialModuleEnabledRef.current ) );
 	}, [] );
 
+	const hasPoppyRow = [ scan?.checks, scan?.passingChecks, scan?.notApplicableChecks ]
+		.some( ( checks ) => ( checks ?? [] ).some( ( check ) => POPPY_DISCOVERY_CHECK_ID === check.id ) );
+
 	const { syncPoppyWithDiscovery, ...poppyFix } = usePoppyFix( {
 		initialEnabled: Boolean( agentDiscoveryConfig?.poppy?.enabled ),
 		isActivated,
-		hasPoppyRow: ( scan?.newStandards ?? [] ).some( ( check ) => POPPY_DISCOVERY_CHECK_ID === check.id ),
+		hasPoppyRow,
 		scanRanAt: scan?.ranAt,
 		canRescan: ! isRetryAhead( retryAt ),
 		rescan: runScan,
@@ -574,6 +577,7 @@ export const useScannerFlow = ( {
 		visibleChecks,
 		ringScore: getBaseScore( scan ),
 		ringDurationMs,
+		hasPoppyRow,
 		needsRescanForScore: hasPendingFixes( visibleChecks, resolvedIds ) || hasDirtyModuleChecks( visibleChecks, dirtyModuleKeys ),
 		resolvedIds,
 		moduleEnabled,

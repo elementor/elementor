@@ -41,6 +41,18 @@ describe( 'PassingTable', () => {
 		expect( screen.getByText( 'Sitemap exists' ) ).toBeTruthy();
 	} );
 
+	it( 'shows no state chip on a passed Poppy row', () => {
+		// Arrange
+		render( <PassingTable checks={ [ getCheck( { id: 'pap-discovery', title: 'Poppy', isNewStandard: true, state: 'pass' } ) ] } /> );
+
+		// Act
+		expandCard();
+
+		// Assert
+		expect( screen.getByText( 'Poppy' ) ).toBeTruthy();
+		expect( screen.queryByText( 'Set up' ) ).toBeNull();
+	} );
+
 	it( 'shows what it means and what we found when a passed row is expanded', () => {
 		// Arrange
 		render( <PassingTable checks={ [ getCheck() ] } /> );

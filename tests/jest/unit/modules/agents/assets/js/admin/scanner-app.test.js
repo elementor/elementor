@@ -1263,6 +1263,67 @@ describe( 'Agent Ready scanner', () => {
 	} );
 } );
 
+describe( 'Poppy rows', () => {
+	const FAILING_CHECK_COUNT = 5;
+
+	const getPoppyReport = () => {
+		const report = getLastReport();
+
+		return {
+			...report,
+			checks: [
+				...Array.from( { length: FAILING_CHECK_COUNT }, ( _, index ) => ( { id: `custom-${ index }`, label: `Custom ${ index }`, layer: 'accessibility', status: 'fail', earned: 0, possible: 1, scorable: true } ) ),
+				{ id: 'pap-discovery', label: 'Discovery', status: 'neutral', message: 'Not set up' },
+				{ id: 'pap-interfaces', label: 'PAP interfaces', status: 'neutral' },
+				{ id: 'pap-auth-config', label: 'PAP auth', status: 'na' },
+			],
+		};
+	};
+
+	const showAllNotActivatedChecks = () => {
+		renderScanner( { lastReport: getPoppyReport() } );
+		showFixChecks();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show all' } ) );
+	};
+
+	beforeEach( () => {
+		openAngieWithPrompt.mockReset().mockResolvedValue( undefined );
+	} );
+
+	it( 'lists not applicable Poppy checks behind the toggle', () => {
+		// Arrange
+		renderScanner( { lastReport: getPoppyReport() } );
+		expect( screen.queryByText( 'PAP auth' ) ).toBeNull();
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: '1 not applicable' } ) );
+
+		// Assert
+		expect( screen.getByText( 'PAP auth' ) ).toBeTruthy();
+	} );
+
+	it( 'explains a Poppy row with AI from the not activated card', () => {
+		// Arrange
+		showAllNotActivatedChecks();
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Explain with AI: PAP interfaces' } ) );
+
+		// Assert
+		expect( openAngieWithPrompt ).toHaveBeenCalledWith( expect.stringContaining( 'Explain the "PAP interfaces" finding' ) );
+	} );
+
+	it( 'disables Create for me with a reason before activation', () => {
+		// Act
+		showAllNotActivatedChecks();
+
+		// Assert
+		const button = within( getRowByTitle( 'Personal agent file (Poppy)' ) ).getByRole( 'button', { name: 'Create for me' } );
+		expect( button.disabled ).toBe( true );
+		expect( getActionReason( button ) ).toBe( NOT_ACTIVATED_REASON );
+	} );
+} );
+
 describe( 'getScoreTier', () => {
 	it( 'uses the Figma boundaries for low, mid and high scores', () => {
 		// Assert

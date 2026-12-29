@@ -20,10 +20,13 @@ import {
 	getExplainPrompt,
 	getNewStandardCopyOverride,
 	getNewStandardDotStatus,
+	getNewStandardStage,
 	getNewStandardState,
 	getNotApplicableReason,
 	isNewStandardCheck,
 	NEW_STANDARD_STATE_NOT_APPLICABLE,
+	NEW_STANDARD_STATE_PARTIAL,
+	NEW_STANDARD_STATE_PASS,
 	STATES_WITHOUT_ACTIONS,
 } from './scanner-new-standards';
 import { normalizeReadinessScore, READINESS_SCORE_MAX } from './scanner-score';
@@ -136,8 +139,13 @@ const toNewStandardCheck = ( check ) => {
 		id,
 		title,
 		technicalName: check.label,
+		isNewStandard: true,
+		stage: getNewStandardStage( id ),
+		points: 0,
+		priority: null,
 		status: getNewStandardDotStatus( state ),
 		state,
+		description: whatItMeans,
 		evidence,
 		explanation: { whatItMeans, howToFix },
 		fixPrompt: getExplainPrompt( { title, evidence, whatItMeans } ),
@@ -145,6 +153,21 @@ const toNewStandardCheck = ( check ) => {
 };
 
 const byPointsDescending = ( first, second ) => second.points - first.points;
+
+// Poppy rows are unscored: they join the lists but never the stages.
+const toNewStandardLists = ( checks ) => {
+	const rows = checks.map( toNewStandardCheck );
+	const isIssue = ( row ) => NEW_STANDARD_STATE_PARTIAL === row.state;
+	const isApplicable = ( row ) => NEW_STANDARD_STATE_NOT_APPLICABLE !== row.state;
+	const isPassing = ( row ) => NEW_STANDARD_STATE_PASS === row.state;
+
+	return {
+		issues: rows.filter( isIssue ),
+		uncounted: rows.filter( ( row ) => isApplicable( row ) && ! isIssue( row ) && ! isPassing( row ) ),
+		passing: rows.filter( isPassing ),
+		notApplicable: rows.filter( ( row ) => ! isApplicable( row ) ),
+	};
+};
 
 const toRetryTimestamp = ( retryAt ) => {
 	const timestamp = retryAt ? Date.parse( retryAt ) : Number.NaN;
@@ -182,20 +205,27 @@ export const toScanResult = ( report, retryAt = null ) => {
 	const reportChecks = report?.checks ?? [];
 	const checks = reportChecks.filter( ( check ) => ! isNewStandardCheck( check ) );
 	const activeWeight = getActiveWeight( layers );
+	const newStandards = toNewStandardLists( reportChecks.filter( isNewStandardCheck ) );
+	const issues = checks
+		.filter( isListedAsFix )
+		.map( ( check ) => toFailingCheck( check, layers, activeWeight ) );
 
 	return {
 		score: normalizeReadinessScore( report?.score ),
 		ranAt: report?.scannedAt ?? null,
 		retryAt: retryAt ?? report?.retryAt ?? null,
 		stages: toStages( checks ),
-		checks: checks
-			.filter( isListedAsFix )
-			.map( ( check ) => toFailingCheck( check, layers, activeWeight ) )
-			.sort( byPointsDescending ),
-		passingChecks: checks
-			.filter( ( check ) => CHECK_STATUS_PASS === check.status )
-			.map( ( check ) => toPassingCheck( check, layers, activeWeight ) ),
-		newStandards: reportChecks.filter( isNewStandardCheck ).map( toNewStandardCheck ),
+		checks: [
+			...[ ...issues, ...newStandards.issues ].sort( byPointsDescending ),
+			...newStandards.uncounted,
+		],
+		passingChecks: [
+			...checks
+				.filter( ( check ) => CHECK_STATUS_PASS === check.status )
+				.map( ( check ) => toPassingCheck( check, layers, activeWeight ) ),
+			...newStandards.passing,
+		],
+		notApplicableChecks: newStandards.notApplicable,
 		history: toHistory( report?.scoringHistory ),
 		outsideScan: { status: OUTSIDE_SCAN_STATUS_OK, reason: null },
 		activation: { scoreAfter: null },
@@ -209,7 +239,7 @@ export const toFailedScanResult = ( reason = null ) => ( {
 	stages: [],
 	checks: [],
 	passingChecks: [],
-	newStandards: [],
+	notApplicableChecks: [],
 	history: [],
 	outsideScan: { status: OUTSIDE_SCAN_STATUS_FAILED, reason },
 	activation: { scoreAfter: null },

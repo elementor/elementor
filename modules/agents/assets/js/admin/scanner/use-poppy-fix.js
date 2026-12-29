@@ -35,6 +35,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 	const [ status, setStatus ] = useState( null );
 	const [ hasCheckFailed, setHasCheckFailed ] = useState( false );
 	const [ statusRevision, setStatusRevision ] = useState( 0 );
+	const [ hasFixAction, setHasFixAction ] = useState( false );
 	const isMountedRef = useRef( true );
 	const latestRef = useRef( {} );
 	const loadedStatusScanRef = useRef( null );
@@ -54,6 +55,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 	useEffect( () => {
 		setIsTurnedOnSinceScan( false );
 		setSaveError( '' );
+		setHasFixAction( false );
 	}, [ scanRanAt ] );
 
 	useEffect( () => {
@@ -86,6 +88,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 
 	const applyFix = async () => {
 		trackPoppyFixClicked();
+		setHasFixAction( true );
 		setSaveError( '' );
 		setIsSaving( true );
 
@@ -134,6 +137,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 	};
 
 	const undoFix = async () => {
+		setHasFixAction( true );
 		setSaveError( '' );
 		setIsSaving( true );
 
@@ -162,6 +166,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 
 	const syncWithDiscovery = useCallback( ( isDiscoveryEnabled ) => {
 		syncGenerationRef.current += 1;
+		setHasFixAction( false );
 		setIsEnabled( isDiscoveryEnabled );
 		setIsTurnedOnSinceScan( false );
 		loadedStatusScanRef.current = null;
@@ -189,6 +194,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 		isPoppyAwaitingRescan: isTurnedOnSinceScan && isEnabled && ! isBlocked && ! isCheckFailed,
 		poppyFixDisabledReason: isActivated ? null : NOT_ACTIVATED_REASON,
 		poppyFixError: saveError,
+		hasPoppyFixAction: hasFixAction,
 		poppyFixMessage: getFixMessage(),
 		syncPoppyWithDiscovery: syncWithDiscovery,
 		applyPoppyFix: applyFix,

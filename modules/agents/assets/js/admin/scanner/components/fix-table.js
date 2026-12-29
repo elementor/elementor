@@ -7,7 +7,9 @@ import PropTypes from 'prop-types';
 
 import { getToggleModuleKey } from '../scanner-check-settings';
 import { FIX_WITH_TOGGLE, REDUCED_MOTION_SX, SCANNER_COLORS, SCANNER_LAYOUT, SCANNER_MOTION } from '../scanner-constants';
+import { POPPY_DISCOVERY_CHECK_ID } from '../scanner-new-standards';
 import { FixRow } from './fix-row';
+import { NewStandardActions, NewStandardBadge } from './new-standard-actions';
 
 const ROW_RISE = '3px';
 const SKELETON_TITLE_WIDTH = '55%';
@@ -74,6 +76,12 @@ TableHeader.propTypes = {
 	children: PropTypes.node.isRequired,
 };
 
+// Poppy rows replace the priority chip and the default row action with their own.
+const getNewStandardSlots = ( check, flow ) => ( check.isNewStandard ? {
+	badge: <NewStandardBadge state={ check.state } isAwaitingRescan={ POPPY_DISCOVERY_CHECK_ID === check.id && !! flow.isPoppyAwaitingRescan } />,
+	actions: <NewStandardActions check={ check } flow={ flow } />,
+} : {} );
+
 const SkeletonRow = () => (
 	<Stack direction="row" alignItems="center" gap={ 3 } minHeight={ SCANNER_LAYOUT.fixRowMinHeight } p={ 2 } boxSizing="border-box" borderBottom={ 1 } borderColor="divider">
 		<Skeleton variant="circular" width={ SCANNER_LAYOUT.statusDotSize } height={ SCANNER_LAYOUT.statusDotSize } />
@@ -96,6 +104,7 @@ export const FixTableRows = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl
 					<Box key={ check.id } sx={ rowAppearSx }>
 						<FixRow
 							check={ check }
+							{ ...getNewStandardSlots( check, flow ) }
 							isOpen={ !! flow.openIds[ check.id ] }
 							isResolved={ moduleKey ? !! flow.moduleEnabled?.[ moduleKey ] : !! flow.resolvedIds?.[ check.id ] }
 							isSaving={ !! flow.savingCheckIds?.[ check.id ] || !! ( moduleKey && flow.savingModuleKeys?.[ moduleKey ] ) }

@@ -31,9 +31,9 @@ const SCAN_WITH_POPPY_ROW = {
 	ranAt: '2026-12-22T10:00:00Z',
 	retryAt: null,
 	stages: [],
-	checks: [],
+	checks: [ { id: 'pap-discovery', state: 'not-set-up' } ],
 	passingChecks: [],
-	newStandards: [ { id: 'pap-discovery', state: 'not_set_up' } ],
+	notApplicableChecks: [],
 	outsideScan: { status: 'ok', reason: null },
 	activation: { scoreAfter: null },
 };
@@ -120,6 +120,23 @@ describe( 'useScannerFlow Poppy sync', () => {
 
 		// Assert
 		expect( result.current.isPoppyEnabled ).toBe( false );
+	} );
+
+	it.each( [ 'checks', 'passingChecks', 'notApplicableChecks' ] )( 'loads the Poppy status when the discovery row is in %s', async ( list ) => {
+		// Arrange
+		const initialScan = { ...SCAN_WITH_POPPY_ROW, checks: [], [ list ]: [ { id: 'pap-discovery' } ] };
+
+		// Act
+		await act( async () => {
+			renderHook( () => useScannerFlow( {
+				isActivated: true,
+				initialScan,
+				agentDiscoveryConfig: { enabled: true, poppy: { enabled: true } },
+			} ) );
+		} );
+
+		// Assert
+		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'checks the status again once Agent discovery is saved back on', async () => {

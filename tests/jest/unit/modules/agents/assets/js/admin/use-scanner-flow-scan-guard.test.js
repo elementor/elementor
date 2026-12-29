@@ -29,7 +29,7 @@ const initialScan = {
 	stages: [],
 	checks: [],
 	passingChecks: [],
-	newStandards: [],
+	notApplicableChecks: [],
 	outsideScan: { status: 'ok', reason: null },
 	activation: { scoreAfter: null },
 };
