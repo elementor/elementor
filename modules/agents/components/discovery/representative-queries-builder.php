@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\Agents\Components\Discovery;
 
+use Elementor\Core\Utils\Woocommerce_Coming_Soon;
 use Elementor\Modules\Agents\Classes\Post_Noindex;
 use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
 
@@ -205,7 +206,7 @@ class Representative_Queries_Builder {
 	}
 
 	private function get_woocommerce_queries(): array {
-		if ( ! $this->is_woocommerce_active() ) {
+		if ( ! $this->is_woocommerce_active() || Woocommerce_Coming_Soon::is_enabled() ) {
 			return [];
 		}
 
@@ -377,7 +378,7 @@ class Representative_Queries_Builder {
 				continue;
 			}
 
-			if ( Post_Noindex::is_noindex( $post->ID ) ) {
+			if ( ! $this->is_listable( $post ) ) {
 				continue;
 			}
 
@@ -447,7 +448,7 @@ class Representative_Queries_Builder {
 				continue;
 			}
 
-			if ( Post_Noindex::is_noindex( $post->ID ) ) {
+			if ( ! $this->is_listable( $post ) ) {
 				continue;
 			}
 
@@ -460,7 +461,15 @@ class Representative_Queries_Builder {
 		return $pages;
 	}
 
+	private function is_listable( \WP_Post $post ): bool {
+		return ! Post_Noindex::is_noindex( $post->ID ) && ! Woocommerce_Coming_Soon::is_hidden_from_public( $post );
+	}
+
 	private function get_non_empty_categories(): array {
+		if ( Woocommerce_Coming_Soon::is_whole_site_hidden() ) {
+			return [];
+		}
+
 		$categories = get_categories( [
 			'hide_empty' => true,
 			'orderby'    => 'count',
@@ -521,7 +530,7 @@ class Representative_Queries_Builder {
 		foreach ( $contact_patterns as $pattern ) {
 			$page = get_page_by_path( $pattern );
 
-			if ( $page && 'publish' === $page->post_status && ! Post_Noindex::is_noindex( $page->ID ) ) {
+			if ( $page && 'publish' === $page->post_status && $this->is_listable( $page ) ) {
 				return $page;
 			}
 		}
@@ -537,7 +546,7 @@ class Representative_Queries_Builder {
 		] );
 
 		foreach ( $pages as $page ) {
-			if ( in_array( $page->post_title, $title_patterns, true ) && ! Post_Noindex::is_noindex( $page->ID ) ) {
+			if ( in_array( $page->post_title, $title_patterns, true ) && $this->is_listable( $page ) ) {
 				return $page;
 			}
 		}
