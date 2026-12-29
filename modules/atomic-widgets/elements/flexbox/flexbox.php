@@ -65,8 +65,6 @@ class Flexbox extends Atomic_Element_Base {
 			'link' => Link_Prop_Type::make(),
 			'attributes' => Attributes_Prop_Type::make()->meta( Overridable_Prop_Type::ignore() ),
 		];
-
-		return $schema;
 	}
 
 	protected function define_atomic_controls(): array {
