@@ -22,6 +22,7 @@ export const AgentAccessOffBanner = ( {
 	retryAt,
 	isBusy = false,
 	isTurningOn = false,
+	isPoppySaving = false,
 	onRescan,
 	onTurnBackOn,
 } ) => {
@@ -52,7 +53,7 @@ export const AgentAccessOffBanner = ( {
 						variant="contained"
 						size="small"
 						onClick={ onTurnBackOn }
-						disabled={ isTurningOn || isBusy }
+						disabled={ isTurningOn || isBusy || isPoppySaving }
 						startIcon={ isTurningOn ? <CircularProgress size={ SPINNER_SIZE } color="inherit" /> : null }
 						sx={ scannerButtonSx.activate }
 					>
@@ -70,6 +71,7 @@ AgentAccessOffBanner.propTypes = {
 	retryAt: PropTypes.string,
 	isBusy: PropTypes.bool,
 	isTurningOn: PropTypes.bool,
+	isPoppySaving: PropTypes.bool,
 	onRescan: PropTypes.func.isRequired,
 	onTurnBackOn: PropTypes.func.isRequired,
 };

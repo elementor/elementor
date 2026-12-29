@@ -588,6 +588,151 @@ describe( 'toScanResult', () => {
 	} );
 } );
 
+describe( 'toScanResult new standards', () => {
+	const getNewStandardReport = () => {
+		const report = getReport();
+
+		return {
+			...report,
+			checks: [
+				...report.checks,
+				{ id: 'pap-discovery', label: 'Personal agent file (Poppy)', layer: 'discovery', task: 'Find', status: 'partial', scorable: true, earned: 0, possible: 2, message: 'Partial' },
+				{ id: 'pap-auth-config', label: 'PAP auth', layer: 'accessibility', task: 'Read', status: 'pass', scorable: true, earned: 2, possible: 2 },
+				{ id: 'pap-interfaces', label: 'PAP interfaces', layer: 'usability', task: 'Act', status: 'fail', scorable: true, earned: 0, possible: 2 },
+			],
+		};
+	};
+
+	it( 'keeps the score and stages identical with and without new standard rows', () => {
+		// Arrange
+		const baseline = toScanResult( getReport() );
+
+		// Act
+		const result = toScanResult( getNewStandardReport() );
+
+		// Assert
+		expect( result.score ).toBe( baseline.score );
+		expect( result.stages ).toEqual( baseline.stages );
+	} );
+
+	it( 'places rows by their state, after all real issues when uncounted', () => {
+		// Arrange
+		const baseline = toScanResult( getReport() );
+		const report = getReport();
+		report.checks = [
+			{ id: 'pap-discovery', label: 'Discovery', status: 'neutral', message: 'Not set up' },
+			{ id: 'pap-cross-protocol', label: 'Cross protocol', status: 'neutral' },
+			...report.checks,
+			{ id: 'pap-interfaces', label: 'PAP interfaces', status: 'fail' },
+			{ id: 'pap-auth-config', label: 'PAP auth', status: 'pass' },
+			{ id: 'pap-issuer-binding', label: 'PAP issuer', status: 'na' },
+		];
+
+		// Act
+		const result = toScanResult( report );
+
+		// Assert
+		expect( result.checks.map( ( check ) => check.id ) ).toEqual( [
+			...baseline.checks.map( ( check ) => check.id ),
+			'pap-interfaces',
+			'pap-discovery',
+			'pap-cross-protocol',
+		] );
+		expect( result.passingChecks.map( ( check ) => check.id ) ).toEqual( [ ...baseline.passingChecks.map( ( check ) => check.id ), 'pap-auth-config' ] );
+		expect( result.notApplicableChecks.map( ( check ) => check.id ) ).toEqual( [ 'pap-issuer-binding' ] );
+	} );
+
+	it.each( [
+		[ 'pap-discovery', STAGE_REACH ],
+		[ 'pap-interfaces', STAGE_IDENTIFY ],
+		[ 'pap-cross-protocol', STAGE_IDENTIFY ],
+		[ 'pap-issuer-binding', STAGE_ACT ],
+		[ 'pap-auth-config', STAGE_ACT ],
+		[ 'pap-endpoint-enforcement', STAGE_ACT ],
+	] )( 'places %s in its own stage regardless of the task and layer', ( id, stage ) => {
+		// Arrange
+		const report = { ...getReport(), checks: [ { id, label: id, task: 'Commerce', layer: 'payments', status: 'partial' } ] };
+
+		// Act
+		const [ row ] = toScanResult( report ).checks;
+
+		// Assert
+		expect( row ).toMatchObject( { stage, points: 0, priority: null, isNewStandard: true } );
+	} );
+
+	it( 'returns the new standard rows with their state and no AI prompt', () => {
+		// Act
+		const result = toScanResult( getNewStandardReport() );
+
+		// Assert
+		const rows = [ ...result.checks, ...result.passingChecks ].filter( ( check ) => check.isNewStandard );
+		expect( rows.map( ( check ) => [ check.id, check.state ] ) ).toEqual( [
+			[ 'pap-discovery', 'partial' ],
+			[ 'pap-interfaces', 'partial' ],
+			[ 'pap-auth-config', 'pass' ],
+		] );
+		expect( rows.filter( ( row ) => 'fixPrompt' in row ) ).toEqual( [] );
+	} );
+
+	it( 'gives a not applicable row without a message a generic reason', () => {
+		// Arrange
+		const report = { ...getReport(), checks: [ { id: 'pap-interfaces', label: 'PAP interfaces', status: 'na', message: '' } ] };
+
+		// Act
+		const [ row ] = toScanResult( report ).notApplicableChecks;
+
+		// Assert
+		expect( row.evidence ).toBe( 'This check does not apply to your site.' );
+	} );
+
+	it( 'normalizes the id of a new standard row', () => {
+		// Arrange
+		const report = { ...getReport(), checks: [ { id: ' PAP-Auth-Config ', label: 'PAP auth', status: 'pass' } ] };
+
+		// Act
+		const [ row ] = toScanResult( report ).passingChecks;
+
+		// Assert
+		expect( row.id ).toBe( 'pap-auth-config' );
+	} );
+
+	it( 'overrides the discovery row copy', () => {
+		// Arrange
+		const report = { ...getReport(), checks: [ { id: 'pap-discovery', label: 'Raw label', description: 'Raw description', status: 'neutral', message: 'Not set up' } ] };
+
+		// Act
+		const [ row ] = toScanResult( report ).checks;
+
+		// Assert
+		expect( row.title ).toBe( 'Personal agent file (Poppy)' );
+		expect( row.explanation.whatItMeans ).toContain( '/.well-known/poppy.json' );
+		expect( row.explanation.howToFix ).toBe( 'Turn on Personal agent access in Agent Ready settings. If you already publish your own poppy.json, we keep it.' );
+	} );
+
+	it.each( [ 'pass', 'na' ] )( 'gives a %s new standard row an empty how to fix', ( status ) => {
+		// Arrange
+		const report = { ...getReport(), checks: [
+			{ id: 'pap-discovery', label: 'Discovery', status, message: 'Done', fix: 'Do something.' },
+			{ id: 'pap-auth-config', label: 'PAP auth', status, message: 'Done', fix: 'Do something.' },
+		] };
+
+		// Act
+		const { passingChecks, notApplicableChecks } = toScanResult( report );
+		const rows = [ ...passingChecks, ...notApplicableChecks ];
+
+		// Assert
+		expect( rows.map( ( row ) => row.explanation.howToFix ) ).toEqual( [ '', '' ] );
+	} );
+
+	it( 'returns no not applicable rows for a report without new standards', () => {
+		// Act
+		const result = toScanResult( getReport() );
+
+		// Assert
+		expect( result.notApplicableChecks ).toEqual( [] );
+	} );
+} );
+
 describe( 'toFailedScanResult', () => {
 	it( 'marks the outside scan as failed with the given reason', () => {
 		// Act
