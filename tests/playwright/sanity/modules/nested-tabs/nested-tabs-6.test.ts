@@ -10,12 +10,8 @@ test.describe( 'Nested Tabs tests (e_font_icon_svg: active) @nested-tabs', () =>
 		await wpCli( 'wp elementor experiments activate e_font_icon_svg' );
 	} );
 
-	test.afterAll( async ( { browser, apiRequests }, testInfo ) => {
-		const context = await browser.newContext();
-		const page = await context.newPage();
-		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
-		await wpAdmin.resetExperiments();
-		await page.close();
+	test.afterAll( async () => {
+		await wpCli( 'wp elementor experiments deactivate e_font_icon_svg' );
 	} );
 
 	test( `Check visibility of icon svg file when font icons experiment is active`, async ( { page, apiRequests }, testInfo ) => {
