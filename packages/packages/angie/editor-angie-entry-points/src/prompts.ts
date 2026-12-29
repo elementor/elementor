@@ -109,26 +109,30 @@ const IMAGE_APPROVAL = "Show the image and wait for the user's approval before i
 const joinInstructions = ( ...lines: Array< string | false | undefined > ): string =>
 	lines.filter( ( line ): line is string => Boolean( line ) ).join( '\n' );
 
+const DEFAULT_BREAKPOINT = 'desktop';
+
 /**
  * The editor can be on a smaller breakpoint than desktop. Without this the agent writes styles to desktop,
  * which applies to every screen size.
  *
- * @param context - The hidden agent context to add the active breakpoint to.
+ * @param context            - The hidden agent context to add the active breakpoint to.
+ * @param buildInstruction   - Optional builder for the breakpoint instruction (defaults to configure-element).
  */
-const withActiveBreakpoint = ( context: AngieAgentContext ): AngieAgentContext => {
+const withActiveBreakpoint = (
+	context: AngieAgentContext,
+	buildInstruction: ( breakpoint: string ) => string = ( breakpoint ) =>
+		`The editor is on the "${ breakpoint }" breakpoint. Unless the user names another screen size, write style changes to this breakpoint only: pass breakpoint "${ breakpoint }" to configure-element.`
+): AngieAgentContext => {
 	const activeBreakpoint = getActiveBreakpoint();
 
-	if ( ! activeBreakpoint ) {
+	if ( ! activeBreakpoint || DEFAULT_BREAKPOINT === activeBreakpoint ) {
 		return context;
 	}
 
 	return {
 		...context,
 		activeBreakpoint,
-		instructions: joinInstructions(
-			context.instructions,
-			`The editor is on the "${ activeBreakpoint }" breakpoint. Unless the user names another screen size, write style changes to this breakpoint only: pass breakpoint "${ activeBreakpoint }" to configure-element.`
-		),
+		instructions: joinInstructions( context.instructions, buildInstruction( activeBreakpoint ) ),
 	};
 };
 
@@ -173,15 +177,22 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 	classSelector: ( elementId: string, classLabel: string ) => {
 		const safeLabel = sanitizeAngiePromptQuotedLabel( classLabel );
 
-		return atomic( `Edit the "${ safeLabel }" class on ${ describeElement( elementId ) }.`, {
-			entryPoint: 'atomic-class-selector',
-			elementId,
-			classLabel: safeLabel,
-			instructions: joinInstructions(
-				readAndKeep( 'class styles' ),
-				'This is a global class: changing it changes every element that uses it. Make the change without asking first, then tell the user how many elements it affected, and offer to apply it to this element only instead.'
-			),
-		} );
+		return atomic(
+			`Edit the "${ safeLabel }" class on ${ describeElement( elementId ) }.`,
+			withActiveBreakpoint(
+				{
+					entryPoint: 'atomic-class-selector',
+					elementId,
+					classLabel: safeLabel,
+					instructions: joinInstructions(
+						readAndKeep( 'class styles' ),
+						'This is a global class: changing it changes every element that uses it. Make the change without asking first, then tell the user how many elements it affected, and offer to apply it to this element only instead.'
+					),
+				},
+				( breakpoint ) =>
+					`The editor is on the "${ breakpoint }" breakpoint. Unless the user names another screen size, write style changes to this breakpoint only: wrap them in @media(--${ breakpoint }) { ... }.`
+			)
+		);
 	},
 	componentInstance: ( { componentId, elementId }: ComponentInstanceHeaderProps ) =>
 		atomic( 'Edit this component.', {

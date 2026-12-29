@@ -280,6 +280,31 @@ describe( 'ANGIE_PROMPTS', () => {
 			expect( agentContext?.instructions ).toContain( 'configure-element' );
 		} );
 
+		it( 'adds the active breakpoint with @media guidance to the class selector prompt', () => {
+			// Arrange
+			givenActiveBreakpoint( 'tablet' );
+
+			// Act
+			const { agentContext } = ANGIE_PROMPTS.classSelector( ELEMENT_ID, 'hero' );
+
+			// Assert
+			expect( agentContext ).toMatchObject( { activeBreakpoint: 'tablet' } );
+			expect( agentContext?.instructions ).toContain( '@media(--tablet)' );
+			expect( agentContext?.instructions ).not.toContain( 'configure-element' );
+		} );
+
+		it( 'omits the breakpoint when desktop is active', () => {
+			// Arrange
+			givenActiveBreakpoint( 'desktop' );
+
+			// Act
+			const { agentContext } = ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } );
+
+			// Assert
+			expect( agentContext ).not.toHaveProperty( 'activeBreakpoint' );
+			expect( agentContext?.instructions ).not.toContain( 'configure-element' );
+		} );
+
 		it( 'keeps the visible prompt unchanged when a breakpoint is active', () => {
 			// Arrange
 			givenActiveBreakpoint( 'tablet' );
