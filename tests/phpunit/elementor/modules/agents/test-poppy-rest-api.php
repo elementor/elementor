@@ -23,6 +23,7 @@ class Test_Poppy_Rest_Api extends Elementor_Test_Base {
 		$settings = new Agent_Ready_Settings( new Content_Generator( new Prompt_Injection_Sanitizer() ) );
 		$settings->ensure_option_exists();
 		$settings->activate();
+		$settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, Agent_Ready_Settings::POPPY_ENABLED_KEY, false );
 
 		do_action( 'rest_api_init' );
 	}

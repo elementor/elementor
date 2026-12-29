@@ -3,6 +3,7 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Components\Discovery\Organization_Identity;
 use Elementor\Modules\Agents\Content_Generator;
 use Elementor\Modules\Agents\Module;
 use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
@@ -428,14 +429,87 @@ class Test_Agent_Ready_Settings extends Elementor_Test_Base {
 		$this->assertTrue( $this->settings->is_llms_enabled() );
 	}
 
-	public function test_is_poppy_enabled__false_after_activation() {
+	public function test_is_poppy_enabled__true_after_activation() {
 		// Act & Assert
+		$this->assertTrue( $this->settings->is_agent_discovery_enabled() );
+		$this->assertTrue( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_activate__leaves_poppy_off_when_agent_discovery_is_skipped() {
+		// Arrange
+		delete_option( Agent_Ready_Settings::OPTION );
+		$this->settings->ensure_option_exists();
+
+		// Act
+		$this->settings->activate( [ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ] );
+
+		// Assert
+		$this->assertFalse( $this->settings->get_module_settings( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY )[ Agent_Ready_Settings::POPPY_ENABLED_KEY ] );
+	}
+
+	public function test_rest_update__turns_poppy_on_when_agent_discovery_is_turned_on() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => false, 'poppy_enabled' => false ],
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => true ],
+		] );
+
+		// Assert
+		$this->assertTrue( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_rest_update__respects_explicit_poppy_value_when_agent_discovery_is_turned_on() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => false ],
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => true, 'poppy_enabled' => false ],
+		] );
+
+		// Assert
 		$this->assertTrue( $this->settings->is_agent_discovery_enabled() );
 		$this->assertFalse( $this->settings->is_poppy_enabled() );
 	}
 
+	public function test_rest_update__keeps_poppy_off_when_agent_discovery_is_already_on() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'poppy_enabled' => false ],
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => true ],
+		] );
+
+		// Assert
+		$this->assertFalse( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_rest_update__first_write_turning_agent_discovery_on_stores_poppy_on() {
+		// Arrange
+		delete_option( Agent_Ready_Settings::OPTION );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => true ],
+		] );
+
+		// Assert
+		$this->assertTrue( $this->settings->get_module_settings( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY )[ Agent_Ready_Settings::POPPY_ENABLED_KEY ] );
+	}
+
 	public function test_is_poppy_enabled__false_for_a_stored_option_without_the_poppy_key() {
 		// Arrange
+		delete_option( Agent_Ready_Settings::OPTION );
+		remove_all_filters( 'sanitize_option_' . Agent_Ready_Settings::OPTION );
 		update_option( Agent_Ready_Settings::OPTION, [
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => true ],
 		] );
@@ -470,8 +544,24 @@ class Test_Agent_Ready_Settings extends Elementor_Test_Base {
 		$this->assertTrue( $this->settings->is_poppy_enabled() );
 	}
 
-	public function test_is_poppy_enabled__false_while_agent_discovery_is_off() {
+	public function test_is_poppy_enabled__true_while_agent_discovery_is_off() {
 		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => false ],
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'poppy_enabled' => true ],
+		] );
+
+		// Assert
+		$this->assertFalse( $this->settings->is_agent_discovery_enabled() );
+		$this->assertTrue( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_is_poppy_enabled__explicit_value_wins_when_discovery_is_turned_off() {
+		// Act
 		$this->put_settings( [
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [
 				'enabled'       => false,
@@ -479,8 +569,77 @@ class Test_Agent_Ready_Settings extends Elementor_Test_Base {
 			],
 		] );
 
+		// Assert
+		$this->assertTrue( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_is_poppy_enabled__false_until_agent_ready_is_activated() {
+		// Arrange
+		delete_option( Agent_Ready_Settings::OPTION );
+		$this->settings->ensure_option_exists();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, Agent_Ready_Settings::POPPY_ENABLED_KEY, true );
+
 		// Act & Assert
 		$this->assertFalse( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_rest_update__purges_the_poppy_url_when_a_poppy_only_site_turns_it_on_and_off() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT => [ 'enabled' => false ],
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT => [ 'enabled' => false ],
+			Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL => [ 'enabled' => false ],
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => false ],
+			Agent_Ready_Settings::MODULE_BROWSER_TOOLS => [ 'enabled' => false ],
+		] );
+		$purges = [];
+		add_action( 'elementor/agents/purge_urls', static function ( $urls ) use ( &$purges ) {
+			$purges[] = $urls;
+		} );
+
+		// Act
+		$this->put_settings( [ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'poppy_enabled' => true ] ] );
+		$purged_on_enable = array_merge( [], ...$purges );
+		$purges = [];
+		$this->put_settings( [ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'poppy_enabled' => false ] ] );
+		$purged_on_disable = array_merge( [], ...$purges );
+		remove_all_actions( 'elementor/agents/purge_urls' );
+
+		// Assert
+		$this->assertContains( home_url( '/.well-known/poppy.json' ), $purged_on_enable );
+		$this->assertContains( home_url( '/.well-known/poppy.json' ), $purged_on_disable );
+	}
+
+	/**
+	 * @dataProvider provide_poppy_only_input_options
+	 */
+	public function test_poppy_input_change__purges_only_the_poppy_url( string $option, array $value ) {
+		// Arrange
+		$this->put_settings( [ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => false ] ] );
+		$this->put_settings( [ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'poppy_enabled' => true ] ] );
+		delete_option( $option );
+		$purges = [];
+		add_action( 'elementor/agents/purge_urls', static function ( $urls, $purge_all ) use ( &$purges ) {
+			$purges[] = [ $urls, $purge_all ];
+		}, 10, 2 );
+
+		// Act
+		update_option( $option, $value );
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		delete_option( $option );
+
+		// Assert
+		$this->assertNotEmpty( $purges );
+		foreach ( $purges as $purge ) {
+			$this->assertSame( [ [ home_url( '/.well-known/poppy.json' ) ], false ], $purge );
+		}
+	}
+
+	public function provide_poppy_only_input_options(): array {
+		return [
+			'theme mods'   => [ 'theme_mods_poppy_test', [ 'custom_logo' => 1 ] ],
+			'organization' => [ Organization_Identity::YOAST_TITLES_OPTION, [ 'company_name' => 'Acme' ] ],
+		];
 	}
 
 	public function test_is_browser_tools_enabled__true_after_activation() {
