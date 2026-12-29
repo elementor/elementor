@@ -66,6 +66,28 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( [], $settings['elementsPresets'] );
 	}
 
+	public function test_import_export_experiment__is_registered_when_the_module_loads() {
+		// Arrange.
+		new Module();
+
+		// Act.
+		$feature = Plugin::$instance->experiments->get_features( Module::IMPORT_EXPORT_EXPERIMENT_NAME );
+
+		// Assert.
+		$this->assertTrue( $feature['hidden'] );
+	}
+
+	public function test_import_export_experiment__is_declared_hidden_and_inactive_by_default() {
+		// Act.
+		$data = Module::get_import_export_experimental_data();
+
+		// Assert.
+		$this->assertSame( Module::IMPORT_EXPORT_EXPERIMENT_NAME, $data['name'] );
+		$this->assertTrue( $data['hidden'] );
+		$this->assertSame( Experiments_Manager::STATE_INACTIVE, $data['default'] );
+		$this->assertSame( Experiments_Manager::RELEASE_STATUS_DEV, $data['release_status'] );
+	}
+
 	public function test_native_widgets_filter__registers_a_widget_hooked_after_the_module_is_constructed() {
 		// Arrange.
 		$module = new Module();
