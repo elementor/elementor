@@ -1,5 +1,12 @@
 == Changelog ==
 
+= 4.4.5 - 2026-12-29 =
+
+* Tweak: Added the variable type to the variable popover header
+* Fix: Improved code security enforcement across attributes and input handling [IN PROGRESS]
+* Fix: Standalone WordPress MCP Adapter may fail to load when Elementor MCP is disabled ([#37547](https://github.com/elementor/elementor/issues/37547))
+* Fix: Pro license information may not be preserved during migration to Elementor One
+
 = 4.4.4 - 2026-12-21 =
 
 * Fix: Improved code security enforcement across permissions and data handling

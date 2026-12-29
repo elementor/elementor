@@ -104,7 +104,11 @@ class Agent_Ready_Settings {
 
 		foreach ( array_keys( $this->get_module_sanitizers() ) as $module ) {
 			$enabled = ! in_array( $module, $skip_modules, true );
-			$settings[ $module ] = array_merge( $this->get_module_settings( $module ), [ 'enabled' => $enabled ] );
+			$settings[ $module ] = array_merge(
+				$this->get_module_settings( $module ),
+				$this->get_implied_settings( $module, [], [ 'enabled' => $enabled ] ),
+				[ 'enabled' => $enabled ]
+			);
 		}
 
 		$settings[ self::ACTIVATED_KEY ] = true;
@@ -174,7 +178,7 @@ class Agent_Ready_Settings {
 	}
 
 	public function is_poppy_enabled(): bool {
-		return $this->is_module_active( self::MODULE_AGENT_DISCOVERY )
+		return $this->is_activated()
 			&& (bool) $this->get_module_settings( self::MODULE_AGENT_DISCOVERY )[ self::POPPY_ENABLED_KEY ];
 	}
 
@@ -235,12 +239,29 @@ class Agent_Ready_Settings {
 			}
 
 			$stored_module = $stored[ $module ] ?? [];
-			$clean         = $sanitizer( array_merge( $stored_module, $incoming[ $module ] ) );
+			$clean         = $sanitizer(
+				array_merge(
+					$stored_module,
+					$this->get_implied_settings( $module, $stored_module, $incoming[ $module ] ),
+					$incoming[ $module ]
+				)
+			);
 
 			$stored[ $module ] = $this->restore_server_owned_keys( $module, $clean, $stored_module );
 		}
 
 		return $stored;
+	}
+
+	private function get_implied_settings( string $module, array $stored_module, array $incoming_module ): array {
+		if ( self::MODULE_AGENT_DISCOVERY !== $module || ! array_key_exists( 'enabled', $incoming_module ) ) {
+			return [];
+		}
+
+		$will_be_enabled = rest_sanitize_boolean( $incoming_module['enabled'] );
+		$is_toggled      = rest_sanitize_boolean( $stored_module['enabled'] ?? false ) !== $will_be_enabled;
+
+		return $is_toggled ? [ self::POPPY_ENABLED_KEY => $will_be_enabled ] : [];
 	}
 
 	/**

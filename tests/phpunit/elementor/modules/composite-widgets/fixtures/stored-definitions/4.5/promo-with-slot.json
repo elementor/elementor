@@ -1,0 +1,782 @@
+{
+	"id": "elementor/site/promo-slot-d4e5f6",
+	"version": 3,
+	"title": "Promo with a slot",
+	"description": "A heading and an optional slot, with presets at the limits.",
+	"source": "site",
+	"template": {
+		"elType": "e-flexbox",
+		"part": "root",
+		"elements": [
+			{
+				"elType": "widget",
+				"widgetType": "e-heading",
+				"part": "title",
+				"editor_settings": {
+					"title": "Title"
+				}
+			},
+			{
+				"elType": "widget",
+				"widgetType": "e-svg",
+				"part": "icon",
+				"editor_settings": {
+					"title": "Icon",
+					"decorative": true
+				}
+			},
+			{
+				"elType": "e-flexbox",
+				"part": "extra",
+				"slot": true,
+				"removed": true,
+				"editor_settings": {
+					"title": "Extra content"
+				}
+			}
+		]
+	},
+	"general": [
+		{
+			"section": "Content",
+			"fields": [
+				{
+					"label": "Title",
+					"target": {
+						"part": "title",
+						"prop": "title"
+					}
+				},
+				{
+					"label": "Slot",
+					"target": {
+						"part": "extra"
+					},
+					"removable": true
+				}
+			]
+		}
+	],
+	"style": {
+		"defaults": {
+			"title": {
+				"variants": [
+					{
+						"meta": {
+							"breakpoint": "desktop",
+							"state": null
+						},
+						"props": {
+							"color": {
+								"$$type": "color",
+								"value": "#222222"
+							}
+						}
+					}
+				]
+			}
+		},
+		"sections": [
+			{
+				"section": "Style",
+				"fields": [
+					{
+						"id": "tone_1",
+						"label": "Tone 1",
+						"default": "option_1",
+						"options": [
+							{
+								"id": "option_1",
+								"label": "Option 1",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111111"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_2",
+								"label": "Option 2",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111112"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_3",
+								"label": "Option 3",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111113"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_4",
+								"label": "Option 4",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111114"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_5",
+								"label": "Option 5",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111115"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_6",
+								"label": "Option 6",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111116"
+													}
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					},
+					{
+						"id": "tone_2",
+						"label": "Tone 2",
+						"default": "option_1",
+						"options": [
+							{
+								"id": "option_1",
+								"label": "Option 1",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111111"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_2",
+								"label": "Option 2",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111112"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_3",
+								"label": "Option 3",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111113"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_4",
+								"label": "Option 4",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111114"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_5",
+								"label": "Option 5",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111115"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_6",
+								"label": "Option 6",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111116"
+													}
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					},
+					{
+						"id": "tone_3",
+						"label": "Tone 3",
+						"default": "option_1",
+						"options": [
+							{
+								"id": "option_1",
+								"label": "Option 1",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111111"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_2",
+								"label": "Option 2",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111112"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_3",
+								"label": "Option 3",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111113"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_4",
+								"label": "Option 4",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111114"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_5",
+								"label": "Option 5",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111115"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_6",
+								"label": "Option 6",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111116"
+													}
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					},
+					{
+						"id": "tone_4",
+						"label": "Tone 4",
+						"default": "option_1",
+						"options": [
+							{
+								"id": "option_1",
+								"label": "Option 1",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111111"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_2",
+								"label": "Option 2",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111112"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_3",
+								"label": "Option 3",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111113"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_4",
+								"label": "Option 4",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111114"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_5",
+								"label": "Option 5",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111115"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_6",
+								"label": "Option 6",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111116"
+													}
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					},
+					{
+						"id": "tone_5",
+						"label": "Tone 5",
+						"default": "option_1",
+						"options": [
+							{
+								"id": "option_1",
+								"label": "Option 1",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111111"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_2",
+								"label": "Option 2",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111112"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_3",
+								"label": "Option 3",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111113"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_4",
+								"label": "Option 4",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111114"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_5",
+								"label": "Option 5",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111115"
+													}
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "option_6",
+								"label": "Option 6",
+								"styles": {
+									"title": {
+										"variants": [
+											{
+												"meta": {
+													"breakpoint": "desktop",
+													"state": null
+												},
+												"props": {
+													"color": {
+														"$$type": "color",
+														"value": "#111116"
+													}
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+}
