@@ -82,8 +82,9 @@ trait Has_Element_Template {
 			}
 
 			$context = $this->build_template_context();
-			$template_html = $renderer->render( $this->get_main_template(), $context );
 			$children_html = $this->render_children_to_html();
+			$context = $this->downgrade_conflicting_anchor_context( $context, $children_html );
+			$template_html = $renderer->render( $this->get_main_template(), $context );
 			$output = str_replace( $this->get_children_placeholder(), $children_html, $template_html );
 
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -161,5 +162,35 @@ trait Has_Element_Template {
 
 	protected function build_template_context(): array {
 		return $this->build_base_template_context();
+	}
+
+	private function downgrade_conflicting_anchor_context( array $context, string $children_html ): array {
+		if ( 'a' !== strtolower( trim( (string) ( $context['tag'] ?? '' ) ) ) ) {
+			return $context;
+		}
+
+		if ( ! $this->children_html_contains_link_or_menu( $children_html ) ) {
+			return $context;
+		}
+
+		$settings = is_array( $context['settings'] ?? null ) ? $context['settings'] : [];
+		unset( $settings['link'] );
+
+		if ( isset( $settings['tag'] ) && is_string( $settings['tag'] ) && 'a' === strtolower( trim( $settings['tag'] ) ) ) {
+			unset( $settings['tag'] );
+		}
+
+		$context['settings'] = $settings;
+		$context['tag'] = static::get_computed_html_tag( $settings );
+
+		return $context;
+	}
+
+	private function children_html_contains_link_or_menu( string $html ): bool {
+		if ( '' === $html ) {
+			return false;
+		}
+
+		return 1 === preg_match( '/<a(?:\s|>|\/)|data-element_type=["\']e-menu["\']/i', $html );
 	}
 }
