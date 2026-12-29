@@ -67,7 +67,6 @@ const toStages = ( checks ) => Object.values( LAYER_STAGES ).map( ( stageId ) =>
 		id: stageId,
 		earned: countedChecks.filter( ( check ) => CHECK_STATUS_PASS === getCheckStatus( check ) ).length,
 		total: countedChecks.length,
-		...( STAGE_COMMERCE === stageId && 0 === countedChecks.length ? { isComingSoon: true } : {} ),
 	};
 } );
 
