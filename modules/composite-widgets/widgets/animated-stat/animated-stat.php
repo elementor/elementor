@@ -50,15 +50,16 @@ class Animated_Stat implements Has_Frontend_Handlers {
 	 * Element id => what its render adds. A copy's root adds its row and number before they render, and each one takes
 	 * its own entry out when it's printed.
 	 *
-	 * @var array<string, array{part: string, is_rtl: bool, text: string, is_held?: bool}>
+	 * @var array<string, array{part: string, is_rtl: bool, text: string, buffer_level?: int}>
 	 */
 	private static array $pending = [];
 
 	/**
 	 * The whitespace between the row's parts. Each part's template ends in a line break, and between inline parts it
-	 * shows as a space: `12,500 +`. A space typed in a part's text is inside its tag, so it stays.
+	 * shows as a space: `12,500 +`. A space typed in a part's text is inside its tag, so it stays. Only the space before
+	 * a part goes, found by the `data-e-part` the handler reads too.
 	 */
-	const SPACE_BETWEEN_PARTS = '/(<\/[a-z0-9]+>)\s+(?=<[a-z0-9]+\s[^>]*\bdata-interaction-id=)/i';
+	const SPACE_BETWEEN_PARTS = '/(<\/[a-z0-9]+>)\s+(?=<[a-z0-9]+\s[^>]*\bdata-e-part=)/i';
 
 	// An empty element: its opening tag, the whitespace its template leaves inside, and its closing tag.
 	const EMPTY_ELEMENT = '/^(\s*<([a-z0-9]+)\b[^>]*>)\s*(<\/\2>\s*)$/i';
@@ -158,21 +159,26 @@ class Animated_Stat implements Has_Frontend_Handlers {
 			return;
 		}
 
-		self::$pending[ $element->get_id() ]['is_held'] = true;
 		ob_start();
+		self::$pending[ $element->get_id() ]['buffer_level'] = ob_get_level();
 	}
 
 	/**
 	 * @param mixed $element
 	 */
 	public static function print_part( $element ): void {
-		if ( ! $element instanceof Element_Base || empty( self::$pending[ $element->get_id() ]['is_held'] ) ) {
+		if ( ! $element instanceof Element_Base || ! isset( self::$pending[ $element->get_id() ]['buffer_level'] ) ) {
 			return;
 		}
 
 		$held = self::$pending[ $element->get_id() ];
 
 		unset( self::$pending[ $element->get_id() ] );
+
+		// Something in the part's render opened or closed a buffer of its own: its output is left as it is.
+		if ( ob_get_level() !== $held['buffer_level'] ) {
+			return;
+		}
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The part's own render, already escaped, and the number escaped below.
 		echo self::print_held( $held, (string) ob_get_clean() );

@@ -16,6 +16,7 @@ use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
 use Elementor\Modules\CompositeWidgets\Widgets\Animated_Stat\Animated_Stat;
 use Elementor\Modules\CompositeWidgets\Widgets\Animated_Stat\Animated_Stat_Number;
+use Elementor\Element_Base;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -300,6 +301,29 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 		// Assert.
 		$this->assertMatchesRegularExpression( '/>12,500<\/div><span[^>]*>\+<\/span>/', $html );
 		$this->assertMatchesRegularExpression( '/>12,500<\/div><span[^>]*> kilometers<\/span>/', $typed_space_html );
+		$this->assertSame( 0, ob_get_level() - $this->initial_ob_level );
+	}
+
+	public function test_render__a_part_that_leaves_a_buffer_open_prints_as_it_is() {
+		// Arrange.
+		$part = $this->createMock( Element_Base::class );
+		$part->method( 'get_id' )->willReturn( 'number-part' );
+		$pending = new \ReflectionProperty( Animated_Stat::class, 'pending' );
+		$pending->setAccessible( true );
+		$pending->setValue( null, [ 'number-part' => [ 'part' => 'number', 'is_rtl' => false, 'text' => '12,500' ] ] );
+
+		// Act.
+		Animated_Stat::hold_part( $part );
+		echo '<div data-e-part="number"></div>';
+		ob_start();
+		Animated_Stat::print_part( $part );
+		$inner = ob_get_clean();
+		$held = ob_get_clean();
+
+		// Assert.
+		$this->assertSame( '', $inner );
+		$this->assertSame( '<div data-e-part="number"></div>', $held );
+		$this->assertSame( [], $pending->getValue() );
 		$this->assertSame( 0, ob_get_level() - $this->initial_ob_level );
 	}
 
