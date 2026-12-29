@@ -248,7 +248,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * icon and content branches don't need per-index content, so they keep using their own
 	 * `define_default_children()` via `hydrate_default_children( true )`.
 	 *
-	 * @param int $index
 	 * @return array
 	 */
 	private function build_default_item( int $index ): array {
@@ -322,7 +321,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * Items read this through the render context to decide which one carries the `open`
 	 * attribute. Mirrors `Atomic_Tabs::get_tab_index()`.
 	 *
-	 * @param string $item_id
 	 * @return int|null
 	 */
 	private function get_item_index( string $item_id ) {
@@ -597,7 +595,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * for an accordion title/content subtree, and adding unused coverage would be guessing at
 	 * requirements rather than matching them.
 	 *
-	 * @param string $markdown
 	 * @return string
 	 */
 	private function strip_markdown_syntax( string $markdown ): string {

@@ -17,8 +17,6 @@ class Customization extends Base_Adapter {
 	/**
 	 * Check if compatibility is needed based on manifest version
 	 *
-	 * @param array $manifest_data
-	 * @param array $meta
 	 * @return bool
 	 */
 	public static function is_compatibility_needed( array $manifest_data, array $meta ) {
@@ -30,7 +28,6 @@ class Customization extends Base_Adapter {
 	/**
 	 * Adapt the manifest from old format to new format
 	 *
-	 * @param array $manifest_data
 	 * @return array
 	 */
 	public function adapt_manifest( array $manifest_data ) {

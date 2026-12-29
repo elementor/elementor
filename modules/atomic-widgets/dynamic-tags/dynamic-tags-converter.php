@@ -20,7 +20,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Dynamic_Tags_Converter {
 
 	/**
-	 * @param array $control
 	 * @return Plain_Prop_Type|Object_Prop_Type|null
 	 */
 	public static function convert_control_to_prop_type( array $control ) {

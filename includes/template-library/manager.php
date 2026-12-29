@@ -191,8 +191,6 @@ class Manager {
 	 *
 	 * Retrieve all the templates from all the registered sources.
 	 *
-	 * @param array $filter_sources
-	 * @param bool  $force_update
 	 * @return array
 	 */
 	public function get_templates( array $filter_sources = [], bool $force_update = false ): array {
@@ -595,8 +593,6 @@ class Manager {
 	 *
 	 * @since 1.0.0
 	 * @access public
-	 *
-	 * @param array $data
 	 *
 	 * @return mixed Whether the export succeeded or failed.
 	 */
@@ -1056,8 +1052,6 @@ class Manager {
 	 *
 	 * @since 2.3.0
 	 * @access public
-	 *
-	 * @param Ajax $ajax
 	 */
 	public function register_ajax_actions( Ajax $ajax ) {
 		$library_ajax_requests = [

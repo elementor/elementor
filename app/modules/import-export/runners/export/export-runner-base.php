@@ -9,8 +9,6 @@ abstract class Export_Runner_Base implements Runner_Interface {
 	/**
 	 * By the passed data we should decide if we want to run the export function of the runner or not.
 	 *
-	 * @param array $data
-	 *
 	 * @return bool
 	 */
 	abstract public function should_export( array $data );

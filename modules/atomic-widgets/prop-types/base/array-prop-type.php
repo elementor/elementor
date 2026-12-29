@@ -44,8 +44,6 @@ abstract class Array_Prop_Type implements Transformable_Prop_Type {
 	}
 
 	/**
-	 * @param Prop_Type $item_type
-	 *
 	 * @return $this
 	 */
 	public function set_item_type( Prop_Type $item_type ) {

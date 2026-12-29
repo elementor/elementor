@@ -12,9 +12,6 @@ trait Has_Settings {
 	protected array $settings = [];
 
 	/**
-	 * @param $key
-	 * @param $value
-	 *
 	 * @return $this
 	 */
 	public function setting( $key, $value ) {

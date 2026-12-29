@@ -20,8 +20,6 @@ class User_Favorites {
 
 	/**
 	 * User_Favorites constructor.
-	 *
-	 * @param $user_id
 	 */
 	public function __construct( $user_id ) {
 		$this->user_id = $user_id;
@@ -53,10 +51,6 @@ class User_Favorites {
 	}
 
 	/**
-	 * @param $vendor
-	 * @param $resource_name
-	 * @param $id
-	 *
 	 * @return bool
 	 */
 	public function exists( $vendor, $resource_name, $id ) {
@@ -88,10 +82,6 @@ class User_Favorites {
 	}
 
 	/**
-	 * @param $vendor
-	 * @param $resource_name
-	 * @param $id
-	 *
 	 * @return $this
 	 * @throws \Exception If the favorites cannot be added.
 	 */
@@ -110,10 +100,6 @@ class User_Favorites {
 	}
 
 	/**
-	 * @param $vendor
-	 * @param $resource_name
-	 * @param $id
-	 *
 	 * @return $this
 	 * @throws \Exception If the favorites cannot be removed.
 	 */
@@ -134,9 +120,6 @@ class User_Favorites {
 	}
 
 	/**
-	 * @param $vendor
-	 * @param $resource_name
-	 *
 	 * @return string
 	 */
 	private function get_key( $vendor, $resource_name ) {

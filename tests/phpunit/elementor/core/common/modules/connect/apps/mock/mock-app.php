@@ -67,8 +67,6 @@ class Mock_App extends Common_App {
 
 	/**
 	 * Set WP_Http - pass a mock for testing.
-	 *
-	 * @param $http_service
 	 */
 	public function set_http( $http_service ) {
 		$this->http = $http_service;

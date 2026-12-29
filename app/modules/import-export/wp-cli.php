@@ -93,9 +93,6 @@ class Wp_Cli extends \WP_CLI_Command {
 	 *
 	 * 4. wp elementor kit import path/to/elementor-kit.zip --unfilteredFilesUpload=enable
 	 *      - This will allow the import process to import unfiltered files.
-	 *
-	 * @param array $args
-	 * @param array $assoc_args
 	 */
 	public function import( array $args, array $assoc_args ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -231,8 +228,6 @@ class Wp_Cli extends \WP_CLI_Command {
 	 * Helper to get kit url by the kit id
 	 * TODO: Maybe extract it.
 	 *
-	 * @param $kit_id
-	 *
 	 * @return string
 	 */
 	private function get_url_from_library( $kit_id ) {
@@ -255,8 +250,6 @@ class Wp_Cli extends \WP_CLI_Command {
 	/**
 	 * Helper to get kit zip file path by the kit url
 	 * TODO: Maybe extract it.
-	 *
-	 * @param $url
 	 *
 	 * @return string
 	 */

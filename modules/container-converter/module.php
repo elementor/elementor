@@ -65,8 +65,6 @@ class Module extends \Elementor\Core\Base\Module {
 	/**
 	 * Add a convert button to sections.
 	 *
-	 * @param \Elementor\Controls_Stack $controls_stack
-	 *
 	 * @return void
 	 */
 	protected function add_section_convert_button( Controls_Stack $controls_stack ) {
@@ -96,8 +94,6 @@ class Module extends \Elementor\Core\Base\Module {
 
 	/**
 	 * Add a convert button to page settings.
-	 *
-	 * @param \Elementor\Controls_Stack $controls_stack
 	 *
 	 * @return void
 	 */

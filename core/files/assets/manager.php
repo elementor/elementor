@@ -48,8 +48,6 @@ class Manager {
 
 	/**
 	 * Add Asset
-	 *
-	 * @param $instance
 	 */
 	public function add_asset( $instance ) {
 		$this->asset_types[ $instance::get_name() ] = $instance;

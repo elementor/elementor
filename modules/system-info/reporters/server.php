@@ -430,7 +430,6 @@ class Server extends Base {
 	/**
 	 * Get path by path key.
 	 *
-	 * @param $path_key
 	 * @return string
 	 */
 	public function get_system_path( $path_key ): string {
@@ -461,7 +460,6 @@ class Server extends Base {
 	/**
 	 * Check the permissions of a path.
 	 *
-	 * @param $path
 	 * @return array{exists: bool, read: bool, write: bool, execute: bool}
 	 */
 	public function get_path_permissions( $path ): array {

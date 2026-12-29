@@ -59,8 +59,6 @@ class Personal_Data extends Base_Object {
 	/**
 	 * Add eraser to the list of erasers.
 	 *
-	 * @param $erasers
-	 *
 	 * @return array[]
 	 */
 	private function add_eraser( $erasers ) {

@@ -19,8 +19,6 @@ abstract class Data_Tag extends Base_Tag {
 	 * @since 2.0.0
 	 * @access protected
 	 * @abstract
-	 *
-	 * @param array $options
 	 */
 	abstract protected function get_value( array $options = [] );
 
@@ -35,8 +33,6 @@ abstract class Data_Tag extends Base_Tag {
 	/**
 	 * @since 2.0.0
 	 * @access public
-	 *
-	 * @param array $options
 	 *
 	 * @return mixed
 	 */

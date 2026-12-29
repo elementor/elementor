@@ -757,8 +757,6 @@ class Widgets_Manager {
 	 *
 	 * @since 2.0.0
 	 * @access public
-	 *
-	 * @param Ajax $ajax_manager
 	 */
 	public function register_ajax_actions( Ajax $ajax_manager ) {
 		$ajax_manager->register_ajax_action( 'render_widget', [ $this, 'ajax_render_widget' ] );
@@ -773,8 +771,6 @@ class Widgets_Manager {
 	}
 
 	/**
-	 * @param string $experiment_name
-	 * @param array  $classes
 	 * @return void
 	 */
 	public function register_promoted_active_widgets( string $experiment_name, array $classes ): void {

@@ -64,8 +64,6 @@ abstract class Object_Prop_Type implements Transformable_Prop_Type {
 	}
 
 	/**
-	 * @param array $shape
-	 *
 	 * @return $this
 	 */
 	public function set_shape( array $shape ) {

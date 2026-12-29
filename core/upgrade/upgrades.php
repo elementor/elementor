@@ -953,8 +953,6 @@ class Upgrades {
 		);
 	}
 	/**
-	 * @param $data
-	 *
 	 * @return array|mixed
 	 */
 	private static function iterate_containers( $data ) {
@@ -973,8 +971,6 @@ class Upgrades {
 	}
 
 	/**
-	 * @param $element
-	 *
 	 * @return array
 	 */
 	private static function maybe_convert_to_inner_container( $element ) {
@@ -988,8 +984,6 @@ class Upgrades {
 	}
 
 	/**
-	 * @param $element
-	 *
 	 * @return array
 	 */
 	private static function maybe_convert_to_grid_container( $element ) {
@@ -1005,9 +999,6 @@ class Upgrades {
 	}
 
 	/**
-	 * @param $post_id
-	 * @param $data
-	 *
 	 * @return void
 	 */
 	private static function save_updated_document( $post_id, $data ) {

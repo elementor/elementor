@@ -122,8 +122,6 @@ class Repository {
 	}
 
 	/**
-	 * @param $id
-	 *
 	 * @return array
 	 *
 	 * @throws WP_Error_Exception If download link retrieval fails or API errors occur.
@@ -139,8 +137,6 @@ class Repository {
 	}
 
 	/**
-	 * @param $id
-	 *
 	 * @return array
 	 *
 	 * @throws Error_404 If kit is not found.
@@ -160,8 +156,6 @@ class Repository {
 	}
 
 	/**
-	 * @param $id
-	 *
 	 * @return array
 	 *
 	 * @throws Error_404 If kit is not found.
@@ -292,8 +286,6 @@ class Repository {
 	}
 
 	/**
-	 * @param $manifest
-	 *
 	 * @return array
 	 */
 	private function transform_manifest_api_response( $manifest ) {
@@ -331,11 +323,6 @@ class Repository {
 		];
 	}
 
-	/**
-	 * @param Kit_Library    $kit_library
-	 * @param User_Favorites $user_favorites
-	 * @param Collection     $subscription_plans
-	 */
 	public function __construct( Kit_Library $kit_library, User_Favorites $user_favorites, Collection $subscription_plans ) {
 		$this->api = $kit_library;
 		$this->user_favorites = $user_favorites;

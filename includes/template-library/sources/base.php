@@ -396,7 +396,6 @@ abstract class Source_Base {
 	}
 
 	/**
-	 * @param int $template_id
 	 * @return \Elementor\Core\Base\Document|\WP_Error
 	 */
 	public function create_document_for_preview( int $template_id ) {
@@ -414,8 +413,6 @@ abstract class Source_Base {
 	}
 
 	/**
-	 * @param int    $template_id
-	 * @param string $error
 	 * @return string|\WP_Error
 	 * @throws \Exception If template processing fails or data validation errors occur.
 	 */

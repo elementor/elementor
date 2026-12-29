@@ -24,9 +24,6 @@ abstract class After extends Processor {
 	/**
 	 * Apply processor.
 	 *
-	 * @param $args
-	 * @param $result
-	 *
 	 * @return mixed
 	 */
 	abstract public function apply( $args, $result );

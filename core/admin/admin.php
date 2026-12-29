@@ -489,9 +489,6 @@ class Admin extends App {
 	 * Displays the Elementor dashboard widget - header section.
 	 * Fired by `elementor_dashboard_overview_widget` function.
 	 *
-	 * @param bool $show_versions
-	 * @param bool $is_create_post_enabled
-	 *
 	 * @return void
 	 * @since 3.12.0
 	 */
@@ -535,9 +532,6 @@ class Admin extends App {
 	 * Displays the Elementor dashboard widget - recently edited section.
 	 * Fired by `elementor_dashboard_overview_widget` function.
 	 *
-	 * @param array $args
-	 * @param bool  $show_heading
-	 *
 	 * @return void
 	 * @since 3.12.0
 	 */
@@ -571,9 +565,6 @@ class Admin extends App {
 	/**
 	 * Displays the Elementor dashboard widget - news and updates section.
 	 * Fired by `elementor_dashboard_overview_widget` function.
-	 *
-	 * @param int  $limit_feed
-	 * @param bool $show_heading
 	 *
 	 * @return void
 	 * @since 3.12.0

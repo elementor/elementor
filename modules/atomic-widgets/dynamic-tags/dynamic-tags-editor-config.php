@@ -58,8 +58,6 @@ class Dynamic_Tags_Editor_Config {
 	}
 
 	/**
-	 * @param string $name
-	 *
 	 * @return null|array{
 	 *       name: string,
 	 *       categories: string[],
@@ -174,8 +172,6 @@ class Dynamic_Tags_Editor_Config {
 	}
 
 	/**
-	 * @param $control
-	 *
 	 * @return Select_Control
 	 * @throws \Exception If control is missing options.
 	 */
@@ -284,8 +280,6 @@ class Dynamic_Tags_Editor_Config {
 	}
 
 	/**
-	 * @param $control
-	 *
 	 * @return Text_Control
 	 */
 	private function convert_text_control_to_atomic( $control ) {
@@ -299,8 +293,6 @@ class Dynamic_Tags_Editor_Config {
 	}
 
 	/**
-	 * @param $control
-	 *
 	 * @return Switch_Control
 	 */
 	private function convert_switch_control_to_atomic( $control ) {
@@ -309,8 +301,6 @@ class Dynamic_Tags_Editor_Config {
 	}
 
 	/**
-	 * @param $control
-	 *
 	 * @return Number_Control
 	 */
 	private function convert_number_control_to_atomic( $control ) {

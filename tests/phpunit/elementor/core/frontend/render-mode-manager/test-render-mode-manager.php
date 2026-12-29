@@ -59,10 +59,6 @@ class Test_Render_Mode_Manager extends Elementor_Test_Base {
 
 	/**
 	 * @dataProvider get_query_params
-	 *
-	 * @param $name
-	 * @param $post_id
-	 * @param $nonce
 	 */
 	public function test_it_should_set_default_render_mock_if_query_params_are_not_valid( $name, $post_id, $nonce ) {
 		$this->prepare( Render_Mode_Mock::class, $name, $post_id, $nonce );
@@ -87,12 +83,6 @@ class Test_Render_Mode_Manager extends Elementor_Test_Base {
 		];
 	}
 
-	/**
-	 * @param $render_mode_class_name
-	 * @param $name
-	 * @param $post_id
-	 * @param $nonce
-	 */
 	protected function prepare( $render_mode_class_name, $name, $post_id, $nonce ) {
 		$_GET[ Render_Mode_Manager::QUERY_STRING_PARAM_NAME ] = $name;
 		$_GET[ Render_Mode_Manager::QUERY_STRING_POST_ID ] = $post_id;

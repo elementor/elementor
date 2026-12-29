@@ -42,7 +42,6 @@ abstract class Background_Task_Manager extends BaseModule {
 		return $this->task_runner;
 	}
 	/**
-	 * @param $flag
 	 * @return void
 	 * // TODO: Replace with a db settings system.
 	 */

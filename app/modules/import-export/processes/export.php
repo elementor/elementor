@@ -76,8 +76,6 @@ class Export {
 
 	/**
 	 * Register a runner.
-	 *
-	 * @param Export_Runner_Base $runner_instance
 	 */
 	public function register( Export_Runner_Base $runner_instance ) {
 		$this->runners[ $runner_instance::get_name() ] = $runner_instance;

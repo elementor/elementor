@@ -38,8 +38,6 @@ class Tools extends Base_Category {
 	 * @since 2.3.0
 	 * @access public
 	 *
-	 * @param array $options
-	 *
 	 * @return array
 	 */
 	public function get_category_items( array $options = [] ) {

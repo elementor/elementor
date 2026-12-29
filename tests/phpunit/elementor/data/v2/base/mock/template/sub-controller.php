@@ -60,7 +60,6 @@ class Sub_Controller extends \Elementor\Data\V2\Base\Controller {
 	}
 
 	/**
-	 * @param $endpoint
 	 * @return \Elementor\Tests\Phpunit\Elementor\Data\V2\Base\Mock\Template\Endpoint
 	 */
 	public function do_register_endpoint( $endpoint ) {

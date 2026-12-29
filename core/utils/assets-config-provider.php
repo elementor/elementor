@@ -12,8 +12,6 @@ class Assets_Config_Provider extends Collection {
 	private $path_resolver = null;
 
 	/**
-	 * @param callable $path_resolver
-	 *
 	 * @return $this
 	 */
 	public function set_path_resolver( callable $path_resolver ) {
@@ -24,9 +22,6 @@ class Assets_Config_Provider extends Collection {
 
 	/**
 	 * Load asset config from a file into the collection.
-	 *
-	 * @param $key
-	 * @param $path
 	 *
 	 * @return $this
 	 */
@@ -58,8 +53,6 @@ class Assets_Config_Provider extends Collection {
 	/**
 	 * Check that the handle property in the config is a valid.
 	 *
-	 * @param $config
-	 *
 	 * @return bool
 	 */
 	private function is_valid_handle( $config ) {
@@ -68,8 +61,6 @@ class Assets_Config_Provider extends Collection {
 
 	/**
 	 * Check that the deps property in the config is a valid.
-	 *
-	 * @param $config
 	 *
 	 * @return bool
 	 */

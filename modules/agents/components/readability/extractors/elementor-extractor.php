@@ -24,7 +24,6 @@ class Elementor_Extractor implements Extractor_Interface {
 	/**
 	 * Return true when the post was built with Elementor.
 	 *
-	 * @param \WP_Post $post
 	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool {
@@ -36,7 +35,6 @@ class Elementor_Extractor implements Extractor_Interface {
 	/**
 	 * Render Elementor element data to markdown.
 	 *
-	 * @param \WP_Post $post
 	 * @return string Body markdown, or '' on failure.
 	 */
 	public function extract( \WP_Post $post ): string {

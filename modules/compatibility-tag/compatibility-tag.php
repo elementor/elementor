@@ -34,9 +34,6 @@ class Compatibility_Tag extends Base_Object {
 	/**
 	 * Return if plugins is compatible or not.
 	 *
-	 * @param Version $version
-	 * @param array   $plugins_names
-	 *
 	 * @return array
 	 * @throws \Exception If an error occurs during compatibility check.
 	 */
@@ -50,9 +47,6 @@ class Compatibility_Tag extends Base_Object {
 
 	/**
 	 * Check single plugin if is compatible or not.
-	 *
-	 * @param Version $version
-	 * @param         $plugin_name
 	 *
 	 * @return string
 	 * @throws \Exception If an error occurs during the compatibility check.

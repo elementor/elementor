@@ -26,7 +26,6 @@ class Block_Extractor implements Extractor_Interface {
 	/**
 	 * Return true when the post content contains at least one block.
 	 *
-	 * @param \WP_Post $post
 	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool {
@@ -36,7 +35,6 @@ class Block_Extractor implements Extractor_Interface {
 	/**
 	 * Parse the block tree and convert it to markdown.
 	 *
-	 * @param \WP_Post $post
 	 * @return string Body markdown, or '' on failure.
 	 */
 	public function extract( \WP_Post $post ): string {
@@ -174,7 +172,6 @@ class Block_Extractor implements Extractor_Interface {
 	/**
 	 * Recursively convert inner blocks to markdown strings.
 	 *
-	 * @param array $block
 	 * @return string[]
 	 */
 	private function recurse_inner_blocks( array $block ): array {
@@ -196,7 +193,6 @@ class Block_Extractor implements Extractor_Interface {
 	 *
 	 * Extracts `<li>` text values and prefixes each with `- `.
 	 *
-	 * @param string $html
 	 * @return string
 	 */
 	private function convert_list_html( string $html ): string {
@@ -227,7 +223,6 @@ class Block_Extractor implements Extractor_Interface {
 	/**
 	 * Convert a table block's inner HTML to a best-effort plain-text table.
 	 *
-	 * @param string $html
 	 * @return string
 	 */
 	private function convert_table_html( string $html ): string {

@@ -214,8 +214,6 @@ class Manager {
 	 * Deprecated - use the Uploads Manager instead.
 	 *
 	 * @deprecated 3.5.0
-	 *
-	 * @param Ajax $ajax
 	 */
 	public function register_ajax_actions( Ajax $ajax ) {
 		Plugin::$instance->modules_manager->get_modules( 'dev-tools' )->deprecation->deprecated_function( __METHOD__, '3.5.0' );

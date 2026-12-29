@@ -369,8 +369,6 @@ class Icons_Manager {
 	 * Used to convert string value of Icon control to array value of Icons control
 	 * ex: 'fa fa-star' => [ 'value' => 'fas fa-star', 'library' => 'fa-solid' ]
 	 *
-	 * @param $value
-	 *
 	 * @return array
 	 */
 	public static function fa4_to_fa5_value_migration( $value ) {
@@ -452,8 +450,6 @@ class Icons_Manager {
 	 * Register_Admin Settings
 	 *
 	 * Adds Font Awesome migration / update admin settings
-	 *
-	 * @param Settings $settings
 	 */
 	public function register_admin_settings( Settings $settings ) {
 		$settings->add_field(

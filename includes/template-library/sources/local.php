@@ -1932,8 +1932,6 @@ class Source_Local extends Source_Base {
 	}
 
 	/**
-	 * @param array $post_types
-	 *
 	 * @return array
 	 */
 	private function remove_elementor_cpt_from_sitemap( array $post_types ) {

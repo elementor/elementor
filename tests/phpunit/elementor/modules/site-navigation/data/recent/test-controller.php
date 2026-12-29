@@ -342,10 +342,6 @@ class Test_Controller extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @param string $method
-	 * @param string $endpoint
-	 * @param array $params
-	 *
 	 * @return \WP_REST_Response
 	 */
 	private function send_request( string $method, string $endpoint, array $params = [] ): \WP_REST_Response {

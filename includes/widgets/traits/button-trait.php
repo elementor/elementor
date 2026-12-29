@@ -512,8 +512,6 @@ trait Button_Trait {
 	 *
 	 * Written in PHP and used to generate the final HTML.
 	 *
-	 * @param \Elementor\Widget_Base|null $instance
-	 *
 	 * @since  3.4.0
 	 * @access protected
 	 */
@@ -642,8 +640,6 @@ trait Button_Trait {
 	 * Render button text.
 	 *
 	 * Render button widget text.
-	 *
-	 * @param \Elementor\Widget_Base|null $instance
 	 *
 	 * @since  3.4.0
 	 * @access protected

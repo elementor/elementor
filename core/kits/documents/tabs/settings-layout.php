@@ -267,7 +267,6 @@ class Settings_Layout extends Tab_Base {
 	 *
 	 * @since 3.2.0
 	 *
-	 * @param array $data
 	 * @return array $data
 	 */
 	public function before_save( array $data ) {

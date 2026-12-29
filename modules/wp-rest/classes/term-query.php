@@ -41,7 +41,6 @@ class Term_Query extends Base {
 	}
 
 	/**
-	 * @param \WP_REST_Request $request
 	 * @return \WP_REST_Response
 	 */
 	protected function get( \WP_REST_Request $request ) {

@@ -983,9 +983,6 @@ class Test_Import extends Elementor_Test_Base {
 	/**
 	 * Assert that every key in the first array is also in the second array and has the same values.
 	 *
-	 * @param array $array
-	 * @param array $array_with_extra_keys
-	 *
 	 * @return void
 	 */
 	private function assert_array_included_in_array( array $array, array $array_with_extra_keys ) {
@@ -996,9 +993,6 @@ class Test_Import extends Elementor_Test_Base {
 
 	/**
 	 * Remove keys from the second array that are not in the first array.
-	 *
-	 * @param array $array
-	 * @param array $array_with_extra_keys
 	 *
 	 * @return array
 	 */

@@ -12,8 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 abstract class Base_Adapter {
 
 	/**
-	 * @param array $manifest_data
-	 * @param array $meta
 	 * @return false
 	 */
 	public static function is_compatibility_needed( array $manifest_data, array $meta ) {

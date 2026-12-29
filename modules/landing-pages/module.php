@@ -324,8 +324,6 @@ class Module extends BaseModule {
 	 * Runs on the 'pre_get_posts' action.
 	 *
 	 * @since 3.1.0
-	 *
-	 * @param \WP_Query $query
 	 */
 	private function adjust_landing_page_query( \WP_Query $query ) {
 		// Only handle actual pages.
@@ -379,8 +377,6 @@ class Module extends BaseModule {
 	 * run a query for a Landing Page post with the passed slug ($query->query['category_name']. If a Landing Page
 	 * with the passed slug is found, we override the global $wp_query with the new, correct query.
 	 *
-	 * @param $current_value
-	 * @param $query
 	 * @return false
 	 */
 	private function handle_404( $current_value, $query ) {

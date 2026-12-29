@@ -75,9 +75,6 @@ abstract class Step_Base {
 	/**
 	 * Step_Base constructor.
 	 *
-	 * @param Checklist_Module             $module
-	 * @param ?Wordpress_Adapter_Interface $wordpress_adapter
-	 * @param ?Elementor_Adapter_Interface $elementor_adapter
 	 * @return void
 	 */
 	public function __construct( Checklist_Module $module, ?Wordpress_Adapter_Interface $wordpress_adapter = null, ?Elementor_Adapter_Interface $elementor_adapter = null, $promotion_data = null ) {

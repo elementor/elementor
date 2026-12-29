@@ -74,8 +74,6 @@ class Steps_Manager {
 	/**
 	 * Marks a step as completed, returns true if the step was found and marked or false otherwise
 	 *
-	 * @param string $step_id
-	 *
 	 * @return void
 	 */
 	public function mark_step_as_completed( string $step_id ): void {
@@ -85,8 +83,6 @@ class Steps_Manager {
 	/**
 	 * Unmarks a step as completed, returns true if the step was found and unmarked or false otherwise
 	 *
-	 * @param string $step_id
-	 *
 	 * @return void
 	 */
 	public function unmark_step_as_completed( string $step_id ): void {
@@ -95,8 +91,6 @@ class Steps_Manager {
 
 	/**
 	 * Maybe marks a step as completed (depending on if source allows it), returns true if the step was found and marked or false otherwise
-	 *
-	 * @param $step_id
 	 *
 	 * @return void
 	 */

@@ -9,8 +9,6 @@ abstract class Import_Runner_Base implements Runner_Interface {
 	/**
 	 * By the passed data we should decide if we want to run the import function of the runner or not.
 	 *
-	 * @param array $data
-	 *
 	 * @return bool
 	 */
 	abstract public function should_import( array $data );

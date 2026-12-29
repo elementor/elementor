@@ -29,9 +29,6 @@ class Render_Mode_Manager {
 	private $render_modes = [];
 
 	/**
-	 * @param $post_id
-	 * @param $render_mode_name
-	 *
 	 * @return string
 	 */
 	public static function get_base_url( $post_id, $render_mode_name ) {
@@ -44,8 +41,6 @@ class Render_Mode_Manager {
 	}
 
 	/**
-	 * @param $post_id
-	 *
 	 * @return string
 	 */
 	public static function get_nonce_action( $post_id ) {
@@ -54,8 +49,6 @@ class Render_Mode_Manager {
 
 	/**
 	 * Register a new render mode into the render mode manager.
-	 *
-	 * @param $class_name
 	 *
 	 * @return $this
 	 * @throws \Exception If the class does not extend Render_Mode_Base.
@@ -80,8 +73,6 @@ class Render_Mode_Manager {
 	}
 
 	/**
-	 * @param Render_Mode_Base $render_mode
-	 *
 	 * @return $this
 	 */
 	private function set_current( Render_Mode_Base $render_mode ) {

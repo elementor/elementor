@@ -448,8 +448,6 @@ class Uploads_Manager extends Base_Object {
 	 *
 	 * @since 3.5.0
 	 * @access public
-	 *
-	 * @param Ajax $ajax
 	 */
 	public function register_ajax_actions( Ajax $ajax ) {
 		$ajax->register_ajax_action( 'enable_unfiltered_files_upload', [ $this, 'enable_unfiltered_files_upload' ] );

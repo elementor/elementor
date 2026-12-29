@@ -507,8 +507,6 @@ class Module extends BaseModule {
 	 * Save document usage.
 	 *
 	 * Save requested document usage, and update global.
-	 *
-	 * @param Document $document
 	 */
 	private function save_document_usage( Document $document ) {
 		if ( ! $document::get_property( 'is_editable' ) && ! $document->is_built_with_elementor() ) {

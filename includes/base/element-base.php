@@ -1598,7 +1598,6 @@ abstract class Element_Base extends Controls_Stack {
 	 * A Base method for sanitizing the settings before save.
 	 * This method is meant to be overridden by the element.
 	 *
-	 * @param array $settings
 	 * @return array
 	 */
 	protected function on_save( array $settings ) {

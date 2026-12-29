@@ -130,8 +130,6 @@ class Add_New_Post extends Endpoint {
 	/**
 	 * Map post type to Elementor document type.
 	 *
-	 * @param $post_type
-	 *
 	 * @return string
 	 */
 	private function map_post_type( $post_type ): string {

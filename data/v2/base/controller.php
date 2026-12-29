@@ -352,8 +352,6 @@ abstract class Controller extends WP_REST_Controller {
 	/**
 	 * Register endpoint.
 	 *
-	 * @param \Elementor\Data\V2\Base\Endpoint $endpoint
-	 *
 	 * @return \Elementor\Data\V2\Base\Endpoint
 	 */
 	protected function register_endpoint( Endpoint $endpoint ) {
@@ -377,8 +375,6 @@ abstract class Controller extends WP_REST_Controller {
 	 * Register a processor.
 	 *
 	 * That will be later attached to the endpoint class.
-	 *
-	 * @param Processor $processor
 	 *
 	 * @return \Elementor\Data\V2\Base\Processor $processor_instance
 	 */

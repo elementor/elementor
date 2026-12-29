@@ -328,8 +328,6 @@ class Manager {
 	/**
 	 * Register a new Dynamic Tag.
 	 *
-	 * @param Base_Tag $dynamic_tag_instance
-	 *
 	 * @return void
 	 * @since  3.5.0
 	 * @access public

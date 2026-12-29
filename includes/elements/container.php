@@ -34,9 +34,6 @@ class Container extends Element_Base {
 	/**
 	 * Container constructor.
 	 *
-	 * @param array      $data
-	 * @param array|null $args
-	 *
 	 * @return void
 	 */
 	public function __construct( array $data = [], ?array $args = null ) {
@@ -328,8 +325,6 @@ class Container extends Element_Base {
 
 	/**
 	 * Override the default child type to allow widgets & containers as children.
-	 *
-	 * @param array $element_data
 	 *
 	 * @return \Elementor\Element_Base|\Elementor\Widget_Base|null
 	 */

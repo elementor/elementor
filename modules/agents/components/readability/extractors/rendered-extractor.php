@@ -26,7 +26,6 @@ class Rendered_Extractor implements Extractor_Interface {
 	/**
 	 * Return true only when the rendered-fallback filter is enabled.
 	 *
-	 * @param \WP_Post $post
 	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool {
@@ -36,7 +35,6 @@ class Rendered_Extractor implements Extractor_Interface {
 	/**
 	 * Capture the page template output, strip chrome elements, and convert to markdown.
 	 *
-	 * @param \WP_Post $post
 	 * @return string Body markdown, or '' on failure.
 	 */
 	public function extract( \WP_Post $post ): string {
@@ -68,7 +66,6 @@ class Rendered_Extractor implements Extractor_Interface {
 	/**
 	 * Set up the global query for the post, capture template output, and clean it.
 	 *
-	 * @param \WP_Post $post
 	 * @return string
 	 */
 	private function capture_template( \WP_Post $post ): string {
@@ -156,7 +153,6 @@ class Rendered_Extractor implements Extractor_Interface {
 	/**
 	 * Attempt to locate the most specific template file for the post.
 	 *
-	 * @param \WP_Post $post
 	 * @return string Absolute path to the template, or '' when none is found.
 	 */
 	private function resolve_template( \WP_Post $post ): string {
@@ -184,7 +180,6 @@ class Rendered_Extractor implements Extractor_Interface {
 	 * where `WP_HTML_Processor` may struggle with deeply nested or malformed
 	 * structures.
 	 *
-	 * @param string $html
 	 * @return string
 	 */
 	private function strip_chrome_elements( string $html ): string {

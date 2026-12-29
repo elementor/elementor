@@ -12,8 +12,6 @@ trait Has_Default {
 	protected $default = null;
 
 	/**
-	 * @param $value
-	 *
 	 * @return $this
 	 */
 	public function default( $value ) {

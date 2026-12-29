@@ -60,8 +60,6 @@ class Manager {
 	}
 
 	/**
-	 * @param $kit
-	 *
 	 * @return bool
 	 */
 	private function is_valid_kit( $kit ) {
@@ -83,8 +81,6 @@ class Manager {
 
 	/**
 	 * Checks if specific post is a kit.
-	 *
-	 * @param $post_id
 	 *
 	 * @return bool
 	 */

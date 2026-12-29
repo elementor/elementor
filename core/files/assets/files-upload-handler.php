@@ -72,8 +72,6 @@ abstract class Files_Upload_Handler {
 	 *
 	 * @deprecated 3.5.0 Use `Elementor\Plugin::$instance->uploads_manager->handle_elementor_wp_media_upload()` instead.
 	 *
-	 * @param $file
-	 *
 	 * @return mixed
 	 */
 	public function handle_upload_prefilter( $file ) {
@@ -86,8 +84,6 @@ abstract class Files_Upload_Handler {
 	 * Is_file_should_handled
 	 *
 	 * @deprecated 3.5.0
-	 *
-	 * @param $file
 	 *
 	 * @return bool
 	 */
@@ -121,11 +117,6 @@ abstract class Files_Upload_Handler {
 	 * ref: https://core.trac.wordpress.org/ticket/40175
 	 *
 	 * @deprecated 3.5.0 Use `Elementor\Plugin::$instance->uploads_manager->check_filetype_and_ext()` instead.
-	 *
-	 * @param $data
-	 * @param $file
-	 * @param $filename
-	 * @param $mimes
 	 *
 	 * @return mixed
 	 */

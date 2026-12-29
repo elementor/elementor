@@ -64,8 +64,6 @@ class Svg_Handler extends Files_Upload_Handler {
 	 * Update meta
 	 *
 	 * @deprecated 3.5.0
-	 *
-	 * @param $meta
 	 */
 	protected function update_meta( $meta ) {
 		Plugin::$instance->modules_manager->get_modules( 'dev-tools' )->deprecation->deprecated_function( __METHOD__, '3.5.0' );
@@ -121,8 +119,6 @@ class Svg_Handler extends Files_Upload_Handler {
 	 *
 	 * @deprecated 3.5.0 Use `Elementor\Core\Files\File_Types\Svg::get_inline_svg()` instead.
 	 *
-	 * @param $attachment_id
-	 *
 	 * @return bool|mixed|string
 	 */
 	public static function get_inline_svg( $attachment_id ) {
@@ -135,8 +131,6 @@ class Svg_Handler extends Files_Upload_Handler {
 	 * Sanitize svg
 	 *
 	 * @deprecated 3.5.0 Use `Plugin::$instance->uploads_manager->get_file_type_handlers( 'svg' )->delete_meta_cache()->sanitize_svg()` instead.
-	 *
-	 * @param $filename
 	 *
 	 * @return bool
 	 */
@@ -154,8 +148,6 @@ class Svg_Handler extends Files_Upload_Handler {
 	 *
 	 * @deprecated 3.5.0 Use `Plugin::$instance->uploads_manager->get_file_type_handlers( 'svg' )->sanitizer()` instead.
 	 *
-	 * @param $content
-	 *
 	 * @return bool|string
 	 */
 	public function sanitizer( $content ) {
@@ -172,10 +164,6 @@ class Svg_Handler extends Files_Upload_Handler {
 	 *
 	 * @deprecated 3.5.0 Use `Plugin::$instance->uploads_manager->get_file_type_handlers( 'svg' )->wp_prepare_attachment_for_js()` instead.
 	 *
-	 * @param $attachment_data
-	 * @param $attachment
-	 * @param $meta
-	 *
 	 * @return mixed
 	 */
 	public function wp_prepare_attachment_for_js( $attachment_data, $attachment, $meta ) {
@@ -191,8 +179,6 @@ class Svg_Handler extends Files_Upload_Handler {
 	 * Set attachment id
 	 *
 	 * @deprecated 3.5.0
-	 *
-	 * @param $attachment_id
 	 *
 	 * @return int
 	 */
@@ -236,8 +222,6 @@ class Svg_Handler extends Files_Upload_Handler {
 	 * Handle upload prefilter
 	 *
 	 * @deprecated 3.5.0 Use `Elementor\Plugin::$instance->uploads_manager->handle_elementor_wp_media_upload()` instead.
-	 *
-	 * @param $file
 	 *
 	 * @return mixed
 	 */

@@ -14,8 +14,6 @@ class Utils {
 	/**
 	 * Get trigger object.
 	 *
-	 * @param $trigger
-	 *
 	 * @return IsFlexContainerInactive|false
 	 */
 	public static function get_trigger_object( $trigger ) {

@@ -653,8 +653,6 @@ class Svg_Sanitizer {
 
 	/**
 	 * Animations can write a value into a link, event handler or style after sanitization, so those targets lose their values.
-	 *
-	 * @param \DOMElement $element
 	 */
 	private function strip_unsafe_animation_values( \DOMElement $element ) {
 		if ( ! in_array( strtolower( $element->tagName ), [ 'animate', 'set' ], true ) ) { // phpcs:ignore -- php DomDocument
@@ -883,8 +881,6 @@ class Svg_Sanitizer {
 	/**
 	 * Convert CDATA children to escaped text so saveXML() cannot re-emit
 	 * a CDATA section that an HTML parser would treat as a breakout.
-	 *
-	 * @param \DOMElement $element
 	 */
 	private function sanitize_element_child_nodes( \DOMElement $element ) {
 		$child_nodes = iterator_to_array( $element->childNodes ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase

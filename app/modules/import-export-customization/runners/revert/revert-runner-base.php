@@ -9,8 +9,6 @@ abstract class Revert_Runner_Base implements Runner_Interface {
 	/**
 	 * By the passed data we should decide if we want to run the revert function of the runner or not.
 	 *
-	 * @param array $data
-	 *
 	 * @return bool
 	 */
 	abstract public function should_revert( array $data ): bool;

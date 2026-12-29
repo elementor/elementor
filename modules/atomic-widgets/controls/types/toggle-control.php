@@ -66,7 +66,6 @@ class Toggle_Control extends Atomic_Control_Base {
 	/**
 	 * Whether to convert the v3 options to v4 compatible
 	 *
-	 * @param bool $convert_options
 	 * @return $this
 	 */
 	public function set_convert_options( bool $convert_options ): self {

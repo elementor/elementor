@@ -302,8 +302,6 @@ abstract class PageBase extends Document {
 	 * @since 2.0.0
 	 * @access public
 	 *
-	 * @param array $data
-	 *
 	 * @throws \Exception If the post ID is not set.
 	 */
 	public function __construct( array $data = [] ) {

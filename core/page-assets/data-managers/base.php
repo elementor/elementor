@@ -326,8 +326,6 @@ abstract class Base {
 	 * @since 3.5.0
 	 * @access public
 	 *
-	 * @param array $data
-	 *
 	 * @return mixed
 	 */
 	public function get_asset_data( array $data ) {

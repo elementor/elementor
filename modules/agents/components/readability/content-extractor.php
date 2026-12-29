@@ -76,7 +76,6 @@ class Content_Extractor {
 	 * Run the extractor chain once and return both the winning extractor ID
 	 * and the extracted body markdown.
 	 *
-	 * @param \WP_Post $post
 	 * @return array{id: string, body: string}
 	 */
 	public function extract_with_id( \WP_Post $post ): array {
@@ -106,7 +105,6 @@ class Content_Extractor {
 	 *
 	 * Returns only body content — no frontmatter.
 	 *
-	 * @param \WP_Post $post
 	 * @return string Body markdown, or '' when no extractor produces content.
 	 */
 	public function extract( \WP_Post $post ): string {
@@ -118,7 +116,6 @@ class Content_Extractor {
 	 *
 	 * When both the extractor ID and body are needed, prefer `extract_with_id()`.
 	 *
-	 * @param \WP_Post $post
 	 * @return string Extractor ID, or '' when no extractor produces content.
 	 */
 	public function get_extractor_id( \WP_Post $post ): string {
@@ -135,7 +132,6 @@ class Content_Extractor {
 	 * When the `elementor/agents/markdown/coverage` filter returns
 	 * `elementor_only`, only the Elementor_Extractor is included.
 	 *
-	 * @param \WP_Post $post
 	 * @return Extractor_Interface[]
 	 */
 	private function get_active_extractors( \WP_Post $post ): array {
@@ -165,7 +161,6 @@ class Content_Extractor {
 	 * Return true when the extracted string is non-empty and meets the minimum
 	 * non-whitespace character threshold.
 	 *
-	 * @param string $result
 	 * @return bool
 	 */
 	private function is_sufficient( string $result ): bool {

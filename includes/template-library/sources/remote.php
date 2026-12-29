@@ -231,7 +231,6 @@ class Source_Remote extends Source_Base {
 	 * 1. Force update - "$force_update = true" parameter was passed.
 	 * 2. The data saved in the transient is empty or not exist.
 	 *
-	 * @param bool $force_update
 	 * @return array
 	 */
 	protected function get_templates_data( bool $force_update ): array {
@@ -244,7 +243,6 @@ class Source_Remote extends Source_Base {
 	/**
 	 * Get the templates from a remote server and set a transient.
 	 *
-	 * @param string $editor_layout_type
 	 * @return array
 	 */
 	protected function get_templates( string $editor_layout_type ): array {
@@ -256,7 +254,6 @@ class Source_Remote extends Source_Base {
 	/**
 	 * Fetch templates from the remote server.
 	 *
-	 * @param string $editor_layout_type
 	 * @return array|false
 	 */
 	protected function get_templates_remotely( string $editor_layout_type ) {
@@ -279,8 +276,6 @@ class Source_Remote extends Source_Base {
 
 	/**
 	 * Prepare the body arguments for the remote request.
-	 *
-	 * @param string $editor_layout_type
 	 *
 	 * @return array
 	 */

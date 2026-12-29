@@ -421,8 +421,6 @@ abstract class Base_App {
 	}
 
 	/**
-	 * @param $endpoint
-	 *
 	 * @return array
 	 */
 	protected function generate_authentication_headers( $endpoint ) {
