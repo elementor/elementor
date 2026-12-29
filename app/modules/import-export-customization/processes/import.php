@@ -12,6 +12,7 @@ use Elementor\Core\Kits\Documents\Kit;
 use Elementor\Modules\AtomicWidgets\Utils\Atomic_Prop_Remap;
 use Elementor\Modules\Components\Module as Components_Module;
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Modules\Interactions\Code_Effect_Files;
 use Elementor\Plugin;
 
@@ -936,6 +937,10 @@ class Import {
 			$document->save( $data );
 
 			return;
+		}
+
+		if ( isset( $data['elements'] ) ) {
+			$data['elements'] = Code_Effect_Code_Refs::drop_inline_code_in_elements( $data['elements'] );
 		}
 
 		Code_Effect_Authoring::run( fn () => $document->save( $data ) );
