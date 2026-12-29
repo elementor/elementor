@@ -8,6 +8,7 @@ import { buildCompositeWidgetId } from './composite-widget-id';
 const BUILT_IN_WIDGETS = [
 	{ id: buildCompositeWidgetId( 'icon-button' ), title: 'Icon button' },
 	{ id: buildCompositeWidgetId( 'rotating-headline' ), title: 'Rotating headline' },
+	{ id: buildCompositeWidgetId( 'animated-stat' ), title: 'Animated stat' },
 ];
 
 const CONTENT_GROUP_ID = 'basic';
