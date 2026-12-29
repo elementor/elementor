@@ -33,7 +33,7 @@ class Get_Product_Options extends Abstract_Commerce_Webmcp_Tool {
 	}
 
 	public function get_admin_description(): string {
-		return __( 'Let agents see the options and prices of your products.', 'elementor' );
+		return __( "See a product's variations, such as size and color, with their price and stock.", 'elementor' );
 	}
 
 	public function get_input_schema(): array {

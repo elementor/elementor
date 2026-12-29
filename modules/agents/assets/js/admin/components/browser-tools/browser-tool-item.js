@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { BriefcaseIcon, FileTextIcon, PostIcon, SearchIcon, SitemapIcon } from '@elementor/icons';
+import { BriefcaseIcon, FileTextIcon, SearchIcon, SitemapIcon } from '@elementor/icons';
 import Button from '@elementor/ui/Button';
 import Stack from '@elementor/ui/Stack';
 import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { ShoppingBagIcon } from '../../icons/shopping-bag-icon';
 import { BusinessDetailsForm } from './business-details-form';
 
 export const BUSINESS_INFO_TOOL = 'query_business_info';
@@ -17,8 +18,8 @@ const TOOL_ICONS = {
 	get_site_structure: SitemapIcon,
 	[ READ_PAGE_CONTENT_TOOL ]: FileTextIcon,
 	[ BUSINESS_INFO_TOOL ]: BriefcaseIcon,
-	search_products: SearchIcon,
-	get_product_options: PostIcon,
+	search_products: ShoppingBagIcon,
+	get_product_options: ShoppingBagIcon,
 };
 
 export const BrowserToolItem = ( { tool, businessDetails = '', maxBusinessDetailsLength, onSaveBusinessDetails, isMarkdownEnabled } ) => {
