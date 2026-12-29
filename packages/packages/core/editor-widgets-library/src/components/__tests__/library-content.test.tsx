@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { renderWithQuery } from 'test-utils';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { createLibraryWidget } from '../../__tests__/create-library-widget';
 import { mockLibraryRequest } from '../../__tests__/mock-library-request';
@@ -23,7 +23,10 @@ const unsupported = createLibraryWidget( {
 	required_version: '4.8.0',
 } );
 
-const getCardTitles = () => screen.getAllByRole( 'button', { name: /./ } ).map( ( { textContent } ) => textContent );
+const getCardTitles = () =>
+	screen.getAllByRole( 'button', { description: /./ } ).map( ( { textContent } ) => textContent );
+
+const openSearch = () => fireEvent.click( screen.getByRole( 'button', { name: 'Search' } ) );
 
 const search = ( value: string ) =>
 	fireEvent.change( screen.getByRole( 'textbox', { name: 'Search widgets' } ), {
@@ -110,6 +113,7 @@ describe( 'LibraryContent', () => {
 		mockLibraryRequest().resolveWith( [ pricing, accordion ] );
 		renderWithQuery( <LibraryContent /> );
 		await screen.findByRole( 'button', { name: 'Pricing card' } );
+		openSearch();
 
 		// Act.
 		search( 'faq' );
@@ -159,6 +163,7 @@ describe( 'LibraryContent', () => {
 		mockLibraryRequest().resolveWith( [ pricing, accordion ] );
 		renderWithQuery( <LibraryContent /> );
 		await screen.findByRole( 'button', { name: 'Pricing card' } );
+		openSearch();
 		search( 'pricing' );
 
 		// Act.
@@ -167,19 +172,63 @@ describe( 'LibraryContent', () => {
 		// Assert.
 		expect( screen.getByRole( 'heading', { name: 'Pricing card' } ) ).toBeInTheDocument();
 		expect( screen.getByText( 'A plan with a price' ) ).toBeInTheDocument();
-		expect( screen.getAllByRole( 'img' ).map( ( image ) => image.getAttribute( 'alt' ) ) ).toEqual( [
-			'Pricing card, image 1 of 2',
-			'Pricing card, image 2 of 2',
-		] );
-		expect( screen.getByRole( 'button', { name: 'Back' } ) ).toHaveFocus();
+		expect( screen.getByRole( 'button', { name: 'Widgets library' } ) ).toHaveFocus();
 		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
 
 		// Act.
-		fireEvent.click( screen.getByRole( 'button', { name: 'Back' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Widgets library' } ) );
 
 		// Assert.
 		expect( screen.getByRole( 'textbox', { name: 'Search widgets' } ) ).toHaveValue( 'pricing' );
 		expect( screen.getByRole( 'button', { name: 'Pricing card' } ) ).toHaveFocus();
+	} );
+
+	it( 'should return to the same scroll position', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [ pricing, accordion ] );
+		renderWithQuery( <LibraryContent /> );
+		const card = await screen.findByRole( 'button', { name: 'Pricing card' } );
+		screen.getByRole( 'region', { name: 'Library content' } ).scrollTop = 420;
+
+		// Act.
+		fireEvent.click( card );
+
+		// Assert.
+		expect( screen.getByRole( 'region', { name: 'Library content' } ).scrollTop ).toBe( 0 );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Widgets library' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'region', { name: 'Library content' } ).scrollTop ).toBe( 420 );
+	} );
+
+	it( 'should close the search when it is left empty', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [ pricing ] );
+		renderWithQuery( <LibraryContent /> );
+		await screen.findByRole( 'button', { name: 'Pricing card' } );
+
+		// Act.
+		openSearch();
+
+		// Assert.
+		const input = screen.getByRole( 'textbox', { name: 'Search widgets' } );
+		expect( input ).toHaveFocus();
+
+		// Act.
+		search( 'pricing' );
+		fireEvent.blur( input );
+
+		// Assert.
+		expect( input ).toBeInTheDocument();
+
+		// Act.
+		search( '' );
+		fireEvent.blur( input );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Search' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should keep the focus in the search when a visited card is filtered back in', async () => {
@@ -187,8 +236,8 @@ describe( 'LibraryContent', () => {
 		mockLibraryRequest().resolveWith( [ pricing, accordion ] );
 		renderWithQuery( <LibraryContent /> );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Pricing card' } ) );
-		fireEvent.click( screen.getByRole( 'button', { name: 'Back' } ) );
-		act( () => screen.getByRole( 'textbox', { name: 'Search widgets' } ).focus() );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Widgets library' } ) );
+		openSearch();
 
 		// Act.
 		search( 'faq' );

@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 
 import { useLibraryWidgets } from '../hooks/use-library-widgets';
 import { LibraryBrowser } from './library-browser';
+import { LibraryLayout } from './library-layout';
 import { LibraryMessage } from './library-message';
 import { LibrarySkeleton } from './library-skeleton';
 
@@ -11,29 +12,40 @@ export function LibraryContent() {
 	const { data: widgets, isPending, retry } = useLibraryWidgets();
 
 	if ( isPending ) {
-		return <LibrarySkeleton />;
+		return (
+			<LibraryLayout>
+				<LibrarySkeleton />
+			</LibraryLayout>
+		);
 	}
 
 	if ( ! widgets ) {
 		return (
-			<LibraryMessage
-				role="alert"
-				title={ __( 'The library could not be loaded', 'elementor' ) }
-				description={ __( 'Something went wrong while loading the widgets.', 'elementor' ) }
-			>
-				<Button size="small" variant="contained" color="secondary" onClick={ retry }>
-					{ __( 'Try again', 'elementor' ) }
-				</Button>
-			</LibraryMessage>
+			<LibraryLayout>
+				<LibraryMessage
+					role="alert"
+					title={ __( 'The library could not be loaded', 'elementor' ) }
+					description={ __( 'Something went wrong while loading the widgets.', 'elementor' ) }
+				>
+					<Button size="small" variant="contained" color="secondary" onClick={ retry }>
+						{ __( 'Try again', 'elementor' ) }
+					</Button>
+				</LibraryMessage>
+			</LibraryLayout>
 		);
 	}
 
 	if ( ! widgets.length ) {
 		return (
-			<LibraryMessage
-				title={ __( 'No widgets yet', 'elementor' ) }
-				description={ __( 'New widgets will appear here once they are added to the library.', 'elementor' ) }
-			/>
+			<LibraryLayout>
+				<LibraryMessage
+					title={ __( 'No widgets yet', 'elementor' ) }
+					description={ __(
+						'New widgets will appear here once they are added to the library.',
+						'elementor'
+					) }
+				/>
+			</LibraryLayout>
 		);
 	}
 

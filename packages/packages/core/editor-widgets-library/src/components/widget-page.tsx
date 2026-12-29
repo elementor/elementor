@@ -1,14 +1,14 @@
 import * as React from 'react';
-import { ArrowLeftIcon } from '@elementor/icons';
-import { Box, Button, Stack, Typography, withDirection } from '@elementor/ui';
-import { __, sprintf } from '@wordpress/i18n';
+import { Box, Breadcrumbs, Link, Stack, Typography } from '@elementor/ui';
+import { __ } from '@wordpress/i18n';
 
 import { type LibraryWidget } from '../types';
 import { RequiredVersionChip } from './required-version-chip';
+import { ScrollArea } from './scroll-area';
+import { WidgetDetails } from './widget-details';
+import { WidgetGallery } from './widget-gallery';
 
-const PAGE_MAX_WIDTH = 960;
-
-const BackIcon = withDirection( ArrowLeftIcon );
+const COLUMN_SX = { width: '100%', maxWidth: 1000, mx: 'auto' };
 
 type WidgetPageProps = {
 	widget: LibraryWidget;
@@ -16,44 +16,40 @@ type WidgetPageProps = {
 };
 
 export function WidgetPage( { widget, onBack }: WidgetPageProps ) {
-	const { title, description, images } = widget;
+	const { title, images } = widget;
 
 	return (
-		<Stack gap={ 3 } alignItems="flex-start" sx={ { maxWidth: PAGE_MAX_WIDTH, mx: 'auto' } }>
-			<Button
-				// eslint-disable-next-line jsx-a11y/no-autofocus -- the card that had the focus is gone once the page opens.
-				autoFocus
-				size="small"
-				color="secondary"
-				startIcon={ <BackIcon fontSize="tiny" /> }
-				onClick={ onBack }
-			>
-				{ __( 'Back', 'elementor' ) }
-			</Button>
-			<Stack direction="row" alignItems="center" flexWrap="wrap" gap={ 1 }>
-				<Typography variant="h5" component="h3" color="text.primary">
-					{ title }
-				</Typography>
-				<RequiredVersionChip widget={ widget } />
-			</Stack>
-			<Typography variant="body1" color="text.secondary" sx={ { whiteSpace: 'pre-wrap' } }>
-				{ description }
-			</Typography>
-			{ images.map( ( image, index ) => (
-				<Box
-					key={ image }
-					component="img"
-					src={ image }
-					alt={ sprintf(
-						/* translators: 1: widget title, 2: image number, 3: number of images. */
-						__( '%1$s, image %2$d of %3$d', 'elementor' ),
-						title,
-						index + 1,
-						images.length
-					) }
-					sx={ { maxWidth: '100%', border: 1, borderColor: 'divider', borderRadius: 1 } }
-				/>
-			) ) }
-		</Stack>
+		<>
+			<Box sx={ { ...COLUMN_SX, pb: 2 } }>
+				<Breadcrumbs aria-label={ __( 'Breadcrumb', 'elementor' ) }>
+					<Link
+						// eslint-disable-next-line jsx-a11y/no-autofocus -- the card that had the focus is gone once the page opens.
+						autoFocus
+						component="button"
+						variant="body2"
+						color="text.secondary"
+						underline="hover"
+						onClick={ onBack }
+					>
+						{ __( 'Widgets library', 'elementor' ) }
+					</Link>
+					<Typography variant="body2" color="text.primary" aria-current="page">
+						{ title }
+					</Typography>
+				</Breadcrumbs>
+				<Stack direction="row" alignItems="center" flexWrap="wrap" gap={ 1 } sx={ { mt: 2 } }>
+					<Typography variant="h4" component="h2" color="text.primary">
+						{ title }
+					</Typography>
+					<RequiredVersionChip widget={ widget } />
+				</Stack>
+			</Box>
+			<ScrollArea>
+				<Stack gap={ 5 } sx={ COLUMN_SX }>
+					<WidgetGallery title={ title } images={ images } />
+					<WidgetDetails widget={ widget } />
+				</Stack>
+			</ScrollArea>
+		</>
 	);
 }

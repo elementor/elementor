@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { Box, Card, CardActionArea, Stack, Typography } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { COVER_ASPECT_RATIO } from '../consts';
+import { IMAGE_ASPECT_RATIO } from '../consts';
 import { type LibraryWidget } from '../types';
 import { RequiredVersionChip } from './required-version-chip';
 
@@ -38,7 +38,7 @@ export function WidgetCard( { widget, shouldFocus, onClick }: WidgetCardProps ) 
 				onClick={ onClick }
 				sx={ { height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' } }
 			>
-				<Box sx={ { aspectRatio: COVER_ASPECT_RATIO, bgcolor: 'action.hover', overflow: 'hidden' } }>
+				<Box sx={ { aspectRatio: IMAGE_ASPECT_RATIO, bgcolor: 'action.hover', overflow: 'hidden' } }>
 					{ cover && (
 						<Box
 							component="img"

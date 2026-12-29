@@ -1,11 +1,19 @@
 import * as React from 'react';
-import { CloseButton, Dialog, DialogContent, DialogHeader, DialogTitle } from '@elementor/ui';
+import { CloseButton, Dialog, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { closeLibrary, useIsLibraryOpen } from '../library-open-state';
 import { LibraryContent } from './library-content';
 
-const TITLE_ID = 'widgets-library-title';
+const DIALOG_MARGIN = '16px';
+
+const PAPER_SX = {
+	m: DIALOG_MARGIN,
+	width: `calc(100% - 2 * ${ DIALOG_MARGIN })`,
+	height: `calc(100% - 2 * ${ DIALOG_MARGIN })`,
+	borderRadius: '16px',
+	overflow: 'hidden',
+};
 
 export function LibraryDialog() {
 	const isOpen = useIsLibraryOpen();
@@ -15,18 +23,12 @@ export function LibraryDialog() {
 			fullScreen
 			open={ isOpen }
 			onClose={ closeLibrary }
-			aria-labelledby={ TITLE_ID }
-			PaperProps={ { sx: { borderRadius: 0 } } }
+			PaperProps={ { 'aria-label': __( 'Widgets library', 'elementor' ), sx: PAPER_SX } }
 		>
-			<DialogHeader>
-				<DialogTitle id={ TITLE_ID } sx={ { flexGrow: 1 } }>
-					{ __( 'Widgets library', 'elementor' ) }
-				</DialogTitle>
-				<CloseButton edge="end" aria-label={ __( 'Close', 'elementor' ) } onClick={ closeLibrary } />
-			</DialogHeader>
-			<DialogContent sx={ { p: 4 } }>
-				<LibraryContent />
-			</DialogContent>
+			<Stack direction="row" justifyContent="flex-end" sx={ { p: 2 } }>
+				<CloseButton aria-label={ __( 'Close', 'elementor' ) } onClick={ closeLibrary } />
+			</Stack>
+			<LibraryContent />
 		</Dialog>
 	);
 }

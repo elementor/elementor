@@ -1,5 +1,3 @@
-type WidgetSupport = { is_supported: true; required_version: null } | { is_supported: false; required_version: string };
-
 export type LibraryWidget = {
 	id: string;
 	title: string;
@@ -7,6 +5,8 @@ export type LibraryWidget = {
 	keywords: string[];
 	added_at: string;
 	images: string[];
-} & WidgetSupport;
+	is_supported: boolean;
+	required_version: string;
+};
 
 export type SortOption = 'newest' | 'name';

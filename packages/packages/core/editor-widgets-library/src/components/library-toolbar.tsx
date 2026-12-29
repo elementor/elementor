@@ -1,13 +1,16 @@
 import * as React from 'react';
-import { MenuListItem, SearchField } from '@elementor/editor-ui';
-import { Select, type SelectChangeEvent, Stack } from '@elementor/ui';
+import { MenuListItem } from '@elementor/editor-ui';
+import { Divider, Select, type SelectChangeEvent, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { type SortOption } from '../types';
+import { LibrarySearch } from './library-search';
 
-const SEARCH_INPUT_ID = 'widgets-library-search-input';
-const SEARCH_WIDTH = 320;
-const SORT_WIDTH = 120;
+const SORT_SX = {
+	typography: 'subtitle2',
+	color: 'text.secondary',
+	'&:not(.Mui-focused) .MuiOutlinedInput-notchedOutline': { border: 0 },
+};
 
 type LibraryToolbarProps = {
 	query: string;
@@ -18,23 +21,15 @@ type LibraryToolbarProps = {
 
 export function LibraryToolbar( { query, onSearch, sort, onSort }: LibraryToolbarProps ) {
 	return (
-		<Stack direction="row" justifyContent="flex-end" gap={ 1 } sx={ { pb: 3 } }>
-			<label htmlFor={ SEARCH_INPUT_ID } className="screen-reader-text">
-				{ __( 'Search widgets', 'elementor' ) }
-			</label>
-			<SearchField
-				id={ SEARCH_INPUT_ID }
-				value={ query }
-				onSearch={ onSearch }
-				placeholder={ __( 'Search widgets', 'elementor' ) }
-				sx={ { p: 0, width: SEARCH_WIDTH } }
-			/>
+		<Stack direction="row" justifyContent="flex-end" alignItems="center" gap={ 2 } sx={ { pb: 1.5 } }>
+			<LibrarySearch query={ query } onSearch={ onSearch } />
+			<Divider orientation="vertical" flexItem />
 			<Select
-				size="tiny"
+				size="small"
 				value={ sort }
 				onChange={ ( event: SelectChangeEvent< SortOption > ) => onSort( event.target.value as SortOption ) }
 				SelectDisplayProps={ { 'aria-label': __( 'Sort by', 'elementor' ) } }
-				sx={ { width: SORT_WIDTH } }
+				sx={ SORT_SX }
 			>
 				<MenuListItem value="newest">{ __( 'Newest', 'elementor' ) }</MenuListItem>
 				<MenuListItem value="name">{ __( 'Name', 'elementor' ) }</MenuListItem>
