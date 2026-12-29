@@ -8,7 +8,6 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Background_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Border_Width_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Stop_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Dimensions_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Filters\Css_Filter_Func_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Filters\Filter_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Filters\Functions\Blur_Prop_Type;
@@ -17,9 +16,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Gradient_Color_Stop_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Key_Value_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Layout_Direction_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Selection_Size_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Span_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Move_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Rotate_Prop_Type;
@@ -28,11 +25,10 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Transform_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transition_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
-use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset_Option;
-use Elementor\Modules\CompositeWidgets\Definitions\Builders\Quick_Edit;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Style_Section;
+use Elementor\Modules\CompositeWidgets\Definitions\Utils\Style_Utils;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -48,8 +44,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * unseen. Their length is the `--e-rotating-headline-speed` variable, which the handler sets from "Change speed".
  */
 class Rotating_Headline_Styles {
-	const DESKTOP = 'desktop';
-	const MOBILE = 'mobile';
+	use Style_Utils;
 
 	const ANIMATION_PRESET = 'animation';
 	const ANIMATION_SLIDE_UP = 'slide_up';
@@ -449,78 +444,6 @@ class Rotating_Headline_Styles {
 				'func' => self::string( 'blur' ),
 				'args' => Blur_Prop_Type::generate( [ 'size' => self::em( $size_em ) ] ),
 			] ),
-		] );
-	}
-
-	private static function quick_edit( string $style_prop, string $label, array $targets ): Quick_Edit {
-		return Quick_Edit::make( $style_prop )->label( $label )->targets( $targets );
-	}
-
-	private static function state( string $state, array $props ): Style_Variant {
-		return Style_Variant::make()->set_breakpoint( self::DESKTOP )->set_state( $state )->add_props( $props );
-	}
-
-	private static function style( array $props, array $mobile_props = [] ): Style_Definition {
-		$style = Style_Definition::make()->add_variant(
-			Style_Variant::make()->set_breakpoint( self::DESKTOP )->add_props( $props )
-		);
-
-		if ( ! empty( $mobile_props ) ) {
-			$style->add_variant( Style_Variant::make()->set_breakpoint( self::MOBILE )->add_props( $mobile_props ) );
-		}
-
-		return $style;
-	}
-
-	/**
-	 * Untyped, so a zero stays an int: Size props reject `0.0`.
-	 *
-	 * @param int|float $block_em
-	 * @param int|float $inline_em
-	 */
-	private static function padding( $block_em, $inline_em ): array {
-		return Dimensions_Prop_Type::generate( [
-			'block-start' => self::em( $block_em ),
-			'inline-end' => self::em( $inline_em ),
-			'block-end' => self::em( $block_em ),
-			'inline-start' => self::em( $inline_em ),
-		] );
-	}
-
-	private static function string( string $value ): array {
-		return String_Prop_Type::generate( $value );
-	}
-
-	private static function px( int $size ): array {
-		return self::size( $size, 'px' );
-	}
-
-	/**
-	 * @param int|float $size
-	 */
-	private static function em( $size ): array {
-		return self::size( $size, 'em' );
-	}
-
-	private static function percent( int $size ): array {
-		return self::size( $size, '%' );
-	}
-
-	private static function auto(): array {
-		return self::size( '', 'auto' );
-	}
-
-	private static function custom_size( string $value ): array {
-		return self::size( $value, 'custom' );
-	}
-
-	/**
-	 * @param int|float|string $size
-	 */
-	private static function size( $size, string $unit ): array {
-		return Size_Prop_Type::generate( [
-			'size' => $size,
-			'unit' => $unit,
 		] );
 	}
 }

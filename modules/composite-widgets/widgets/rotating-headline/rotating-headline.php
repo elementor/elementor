@@ -3,8 +3,6 @@
 namespace Elementor\Modules\CompositeWidgets\Widgets\Rotating_Headline;
 
 use Elementor\Modules\AtomicWidgets\Controls\Types\Number_Control;
-use Elementor\Modules\AtomicWidgets\Controls\Types\Select_Control;
-use Elementor\Modules\AtomicWidgets\Controls\Types\Size_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Switch_Control;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
@@ -13,11 +11,11 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
-use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
+use Elementor\Modules\CompositeWidgets\Definitions\Utils\Field_Utils;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
+use Elementor\Modules\CompositeWidgets\Widgets\Has_Render_Hooks;
 use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -30,7 +28,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the clock. How a word comes and goes is a style preset. The root is printed as
  * a heading of the chosen level, so screen readers read every word in it, with or without the handler.
  */
-class Rotating_Headline implements Has_Frontend_Handlers {
+class Rotating_Headline implements Has_Frontend_Handlers, Has_Render_Hooks {
+	use Field_Utils;
+
 	const ID = 'elementor/core/rotating-headline';
 	const KEYWORDS = [ 'rotating', 'changing', 'typing', 'animated', 'headline', 'heading', 'hero', 'tagline', 'words', 'text' ];
 	const SCRIPT_HANDLE = 'elementor-rotating-headline-handler';
@@ -83,10 +83,10 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 			ELEMENTOR_VERSION,
 			true
 		);
+	}
 
-		if ( ! has_filter( 'elementor/atomic-widgets/render/settings', [ self::class, 'add_heading_role' ] ) ) {
-			add_filter( 'elementor/atomic-widgets/render/settings', [ self::class, 'add_heading_role' ], self::HEADING_FILTER_PRIORITY, 2 );
-		}
+	public static function register_render_hooks(): void {
+		add_filter( 'elementor/atomic-widgets/render/settings', [ self::class, 'add_heading_role' ], self::HEADING_FILTER_PRIORITY, 2 );
 	}
 
 	/**
@@ -164,8 +164,8 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 			[
 				'section' => __( 'Content', 'elementor' ),
 				'fields' => [
-					self::part_field( __( 'Before', 'elementor' ), 'before', true ),
-					self::part_field( __( 'After', 'elementor' ), 'after', true ),
+					self::part_field( __( 'Before', 'elementor' ), 'before', 'paragraph', true ),
+					self::part_field( __( 'After', 'elementor' ), 'after', 'paragraph', true ),
 					self::setting_field( __( 'Heading level', 'elementor' ), 'level' ),
 				],
 			],
@@ -179,7 +179,7 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 					'prop' => 'paragraph',
 				],
 				'item_fields' => [
-					self::part_field( __( 'Word', 'elementor' ), 'word' ),
+					self::part_field( __( 'Word', 'elementor' ), 'word', 'paragraph' ),
 				],
 				'prototype' => self::text( 'word', __( 'Word', 'elementor' ), __( 'New word', 'elementor' ) ),
 				'min' => self::MIN_WORDS,
@@ -196,29 +196,6 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 					self::setting_field( __( 'Pause on hover', 'elementor' ), 'pause_on_hover' ),
 				],
 			],
-		];
-	}
-
-	private static function part_field( string $label, string $part, bool $removable = false ): array {
-		$field = [
-			'label' => $label,
-			'target' => [
-				'part' => $part,
-				'prop' => 'paragraph',
-			],
-		];
-
-		if ( $removable ) {
-			$field['removable'] = true;
-		}
-
-		return $field;
-	}
-
-	private static function setting_field( string $label, string $setting ): array {
-		return [
-			'label' => $label,
-			'target' => [ 'setting' => $setting ],
 		];
 	}
 
@@ -274,37 +251,5 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 				Boolean_Prop_Type::make()->default( true ),
 				Switch_Control::bind_to( 'pause_on_hover' )->set_label( __( 'Pause on hover', 'elementor' ) )
 			);
-	}
-
-	private static function seconds( float $default_seconds ): Size_Prop_Type {
-		return Size_Prop_Type::make()
-			->units( Size_Constants::time() )
-			->default_unit( Size_Constants::UNIT_SECOND )
-			->default( [
-				'size' => $default_seconds,
-				'unit' => Size_Constants::UNIT_SECOND,
-			] );
-	}
-
-	private static function seconds_control( string $setting, string $label ): Size_Control {
-		return Size_Control::bind_to( $setting )
-			->set_label( $label )
-			->set_variant( 'time' )
-			->set_units( Size_Constants::time() )
-			->set_default_unit( Size_Constants::UNIT_SECOND )
-			->set_disable_custom( true );
-	}
-
-	private static function select( string $setting, string $label, array $labels_by_value ): Select_Control {
-		$options = [];
-
-		foreach ( $labels_by_value as $value => $option_label ) {
-			$options[] = [
-				'value' => $value,
-				'label' => $option_label,
-			];
-		}
-
-		return Select_Control::bind_to( $setting )->set_label( $label )->set_options( $options );
 	}
 }
