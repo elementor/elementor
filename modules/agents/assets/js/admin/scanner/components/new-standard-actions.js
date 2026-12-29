@@ -1,7 +1,7 @@
 import Button from '@elementor/ui/Button';
 import Chip from '@elementor/ui/Chip';
 import Stack from '@elementor/ui/Stack';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 import { TARGET_LOCATION_NEW_STANDARDS_ROW, TARGET_NAME_RESCAN } from '../../analytics/agent-ready-events';
@@ -18,35 +18,20 @@ const rowActionSx = {
 	fontWeight: 500,
 };
 
-export const NewStandardBadge = ( { state, isAwaitingRescan = false } ) => (
-	<Chip size="tiny" shape="rounded" variant="outlined" label={ isAwaitingRescan ? __( 'Turned on, waiting for rescan', 'elementor' ) : getNewStandardStateLabel( state ) } />
-);
+export const NewStandardBadge = ( { state, isAwaitingRescan = false } ) => {
+	const stateLabel = isAwaitingRescan ? __( 'Turned on, waiting for rescan', 'elementor' ) : getNewStandardStateLabel( state );
+
+	return (
+		<Stack direction="row" alignItems="center" gap={ 0.5 }>
+			<Chip size="tiny" shape="rounded" variant="standard" color="info" label={ __( 'New standard', 'elementor' ) } />
+			{ stateLabel && <Chip size="tiny" shape="rounded" variant="outlined" label={ stateLabel } /> }
+		</Stack>
+	);
+};
 
 NewStandardBadge.propTypes = {
 	state: PropTypes.string.isRequired,
 	isAwaitingRescan: PropTypes.bool,
-};
-
-const ExplainButton = ( { check, onExplain } ) => (
-	<Button
-		variant="text"
-		color="inherit"
-		size="small"
-		aria-label={ sprintf(
-			/* Translators: %s: Check title. */
-			__( 'Explain with AI: %s', 'elementor' ),
-			check.title,
-		) }
-		onClick={ () => onExplain( check ) }
-		sx={ rowActionSx }
-	>
-		{ __( 'Explain with AI', 'elementor' ) }
-	</Button>
-);
-
-ExplainButton.propTypes = {
-	check: PropTypes.object.isRequired,
-	onExplain: PropTypes.func.isRequired,
 };
 
 const RescanButton = ( { flow } ) => {
@@ -75,9 +60,11 @@ RescanButton.propTypes = {
 
 const PoppyEnabledActions = ( { flow } ) => (
 	<Stack direction="row" alignItems="center" gap={ 1 }>
-		<Button variant="text" color="secondary" size="small" disabled={ flow.isPoppyFixSaving } onClick={ flow.undoPoppyFix }>
-			{ __( 'Undo', 'elementor' ) }
-		</Button>
+		{ flow.isPoppyTurnedOnSinceScan && (
+			<Button variant="text" color="secondary" size="small" disabled={ flow.isPoppyFixSaving || flow.isDiscoverySaving } onClick={ flow.undoPoppyFix }>
+				{ __( 'Undo', 'elementor' ) }
+			</Button>
+		) }
 		<RescanButton flow={ flow } />
 	</Stack>
 );
@@ -87,12 +74,8 @@ PoppyEnabledActions.propTypes = {
 };
 
 export const NewStandardActions = ( { check, flow } ) => {
-	if ( STATES_WITHOUT_ACTIONS.includes( check.state ) ) {
+	if ( POPPY_DISCOVERY_CHECK_ID !== check.id || STATES_WITHOUT_ACTIONS.includes( check.state ) ) {
 		return null;
-	}
-
-	if ( POPPY_DISCOVERY_CHECK_ID !== check.id ) {
-		return <ExplainButton check={ check } onExplain={ flow.fixWithAngie } />;
 	}
 
 	if ( flow.isPoppyEnabled ) {
@@ -102,7 +85,7 @@ export const NewStandardActions = ( { check, flow } ) => {
 	return (
 		<CreateForMeButton
 			check={ check }
-			isSaving={ flow.isPoppyFixSaving }
+			isSaving={ flow.isPoppyFixSaving || flow.isDiscoverySaving }
 			isDisabled={ Boolean( flow.poppyFixDisabledReason ) }
 			disabledReason={ flow.poppyFixDisabledReason }
 			onSetEnabled={ flow.applyPoppyFix }

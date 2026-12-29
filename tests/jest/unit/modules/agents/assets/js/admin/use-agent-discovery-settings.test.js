@@ -68,6 +68,38 @@ describe( 'useAgentDiscoverySettings', () => {
 		expect( fetchPoppyStatus ).not.toHaveBeenCalled();
 	} );
 
+	it.each( [
+		[ 'Agent discovery', ( settings ) => settings.toggleEnabled() ],
+		[ 'Poppy', ( settings ) => settings.poppy.toggleEnabled() ],
+	] )( 'disables both switches while the %s save is pending', async ( name, toggle ) => {
+		// Arrange
+		let resolveSave;
+		saveAgentReadySettings.mockReturnValue( new Promise( ( resolve ) => {
+			resolveSave = resolve;
+		} ) );
+		const { result } = renderToggles();
+		let pending;
+
+		// Act
+		act( () => {
+			pending = toggle( result.current.settings );
+		} );
+
+		// Assert
+		expect( result.current.settings.isSaving ).toBe( true );
+		expect( result.current.settings.poppy.isSaving ).toBe( true );
+
+		// Act
+		await act( async () => {
+			resolveSave();
+			await pending;
+		} );
+
+		// Assert
+		expect( result.current.settings.isSaving ).toBe( false );
+		expect( result.current.settings.poppy.isSaving ).toBe( false );
+	} );
+
 	it( 'offers to turn all off and turns Poppy off when only Poppy is on', async () => {
 		// Arrange
 		const { result } = renderToggles( { ...initialState, poppy: { ...initialState.poppy, enabled: true } } );

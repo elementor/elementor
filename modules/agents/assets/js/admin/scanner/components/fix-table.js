@@ -5,6 +5,7 @@ import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { AGENT_DISCOVERY_SETTINGS_KEY } from '../../constants';
 import { getToggleModuleKey } from '../scanner-check-settings';
 import { FIX_WITH_TOGGLE, REDUCED_MOTION_SX, SCANNER_COLORS, SCANNER_LAYOUT, SCANNER_MOTION } from '../scanner-constants';
 import { POPPY_DISCOVERY_CHECK_ID } from '../scanner-new-standards';
@@ -99,6 +100,7 @@ export const FixTableRows = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl
 				const moduleKey = FIX_WITH_TOGGLE === check.fixWith ? getToggleModuleKey( check.id ) : null;
 				const isToggleDisabled = moduleKey && flow.isModuleToggleDisabled?.( moduleKey );
 				const toggleDisabledReason = moduleKey ? flow.getToggleDisabledReason?.( moduleKey ) ?? null : null;
+				const isBlockedByPoppySave = AGENT_DISCOVERY_SETTINGS_KEY === moduleKey && !! flow.isPoppyFixSaving;
 
 				return (
 					<Box key={ check.id } sx={ rowAppearSx }>
@@ -107,7 +109,7 @@ export const FixTableRows = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl
 							{ ...getNewStandardSlots( check, flow ) }
 							isOpen={ !! flow.openIds[ check.id ] }
 							isResolved={ moduleKey ? !! flow.moduleEnabled?.[ moduleKey ] : !! flow.resolvedIds?.[ check.id ] }
-							isSaving={ !! flow.savingCheckIds?.[ check.id ] || !! ( moduleKey && flow.savingModuleKeys?.[ moduleKey ] ) }
+							isSaving={ isBlockedByPoppySave || !! flow.savingCheckIds?.[ check.id ] || !! ( moduleKey && flow.savingModuleKeys?.[ moduleKey ] ) }
 							isToggleDisabled={ !! isToggleDisabled }
 							toggleDisabledReason={ toggleDisabledReason }
 							isLast={ index === checks.length - 1 }
@@ -140,6 +142,7 @@ const fixTableRowsPropTypes = {
 		getToggleDisabledReason: PropTypes.func,
 		savingModuleKeys: PropTypes.object,
 		savingCheckIds: PropTypes.object,
+		isPoppyFixSaving: PropTypes.bool,
 		preferences: PropTypes.object.isRequired,
 		toggleRow: PropTypes.func.isRequired,
 		openRow: PropTypes.func.isRequired,

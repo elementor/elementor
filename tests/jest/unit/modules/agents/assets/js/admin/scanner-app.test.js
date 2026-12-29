@@ -927,6 +927,26 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.queryByRole( 'button', { name: 'Turn back on' } ) ).toBeNull();
 	} );
 
+	it( 'blocks turning Agent access and discovery on while the Poppy save is pending', () => {
+		// Arrange
+		saveAgentReadySettings.mockReturnValue( new Promise( () => {} ) );
+		const lastReport = getLastReport();
+		lastReport.checks = [
+			{ id: 'pap-discovery', label: 'Discovery', status: 'neutral', message: 'Not set up' },
+			{ id: 'agent-discovery', label: 'Agent discovery', layer: 'discovery', status: 'fail' },
+		];
+		renderScanner( { isActivated: true, lastReport, ...agentAccessOffConfigs } );
+		const [ poppyButton, discoveryButton ] = [ 'Personal agent file (Poppy)', 'Agent discovery' ]
+			.map( ( title ) => within( screen.getByText( title, { selector: '.scanner-fix-title' } ).closest( '[role="button"]' ) ).getByRole( 'button', { name: 'Create for me' } ) );
+
+		// Act
+		fireEvent.click( poppyButton );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Turn back on' } ).disabled ).toBe( true );
+		expect( discoveryButton.disabled ).toBe( true );
+	} );
+
 	it( 're-enables modules from the off banner when Agent Ready is already activated', async () => {
 		// Arrange
 		renderScanner( { isActivated: true, lastReport: getLastReport(), ...agentAccessOffConfigs } );
@@ -1286,10 +1306,6 @@ describe( 'Poppy rows', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: 'Show all' } ) );
 	};
 
-	beforeEach( () => {
-		openAngieWithPrompt.mockReset().mockResolvedValue( undefined );
-	} );
-
 	it( 'lists not applicable Poppy checks behind the toggle', () => {
 		// Arrange
 		renderScanner( { lastReport: getPoppyReport() } );
@@ -1302,15 +1318,13 @@ describe( 'Poppy rows', () => {
 		expect( screen.getByText( 'PAP auth' ) ).toBeTruthy();
 	} );
 
-	it( 'explains a Poppy row with AI from the not activated card', () => {
-		// Arrange
+	it( 'offers no AI action on Poppy rows from the not activated card', () => {
+		// Act
 		showAllNotActivatedChecks();
 
-		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: 'Explain with AI: PAP interfaces' } ) );
-
 		// Assert
-		expect( openAngieWithPrompt ).toHaveBeenCalledWith( expect.stringContaining( 'Explain the "PAP interfaces" finding' ) );
+		expect( screen.getByText( 'PAP interfaces' ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: /^Explain with AI/ } ) ).toBeNull();
 	} );
 
 	it( 'disables Create for me with a reason before activation', () => {

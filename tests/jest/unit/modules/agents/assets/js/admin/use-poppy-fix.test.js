@@ -489,31 +489,20 @@ describe( 'usePoppyFix', () => {
 		expect( result.current.isPoppyBlocked ).toBe( true );
 	} );
 
-	it( 'stays off and skips the rescan when Agent discovery is turned off during the status check', async () => {
+	it( 'warns about an unverified file without blocking or awaiting a rescan, and still rescans', async () => {
 		// Arrange
-		let resolveStatus;
-		fetchPoppyStatus.mockReturnValue( new Promise( ( resolve ) => {
-			resolveStatus = resolve;
-		} ) );
-		const props = getProps( { hasPoppyRow: true } );
+		const message = 'Elementor couldn’t reach the file from your server.';
+		fetchPoppyStatus.mockResolvedValue( { status: { state: 'unknown', reason: 'unreachable', message }, document: {} } );
+		const props = getProps();
 		const { result } = renderHook( () => usePoppyFix( props ) );
-		let pending;
-		await act( async () => {
-			pending = result.current.applyPoppyFix();
-		} );
 
 		// Act
-		act( () => result.current.syncPoppyWithDiscovery( false ) );
-		await act( async () => {
-			resolveStatus( { status: LIVE_STATUS, document: {} } );
-			await pending;
-		} );
+		await act( () => result.current.applyPoppyFix() );
 
 		// Assert
-		expect( result.current.isPoppyEnabled ).toBe( false );
-		expect( result.current.isPoppyTurnedOnSinceScan ).toBe( false );
-		expect( result.current.isPoppyFixSaving ).toBe( false );
-		expect( props.rescan ).not.toHaveBeenCalled();
-		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 1 );
+		expect( result.current.poppyFixMessage ).toBe( message );
+		expect( result.current.isPoppyBlocked ).toBe( false );
+		expect( result.current.isPoppyAwaitingRescan ).toBe( false );
+		expect( props.rescan ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

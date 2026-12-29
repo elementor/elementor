@@ -88,13 +88,6 @@ export const getNewStandardStateLabel = ( state ) => ( {
 	[ NEW_STANDARD_STATE_UNVERIFIED ]: __( 'Couldn’t verify', 'elementor' ),
 }[ state ] );
 
-export const getExplainPrompt = ( { title, evidence, whatItMeans } ) => [
-	`Explain the "${ title }" finding from this site's Agent Ready scan in plain language.`,
-	evidence && `What the scan found: ${ evidence }`,
-	whatItMeans && `What it means: ${ whatItMeans }`,
-	'Only explain it. Do not generate a poppy.json file and do not change any settings.',
-].filter( Boolean ).join( '\n' );
-
 export const getNotApplicableReason = () => __( 'This check does not apply to your site.', 'elementor' );
 
 const POPPY_DISCOVERY_COPY = {

@@ -521,6 +521,35 @@ describe( 'Agents Ready App', () => {
 		expect( screen.getByRole( 'button', { name: 'Turn off' } ) ).toBeTruthy();
 	} );
 
+	it( 'locks the Poppy switch while the bulk save is running', () => {
+		// Arrange
+		saveAgentReadySettings.mockReturnValueOnce( new Promise( () => {} ) );
+		window.history.pushState( {}, '', '/?expand_module=agent-discovery' );
+		renderActiveApp();
+		window.history.pushState( {}, '', '/' );
+		clickTurnOff();
+
+		// Act
+		confirmTurnOff();
+
+		// Assert
+		expect( screen.getByRole( 'switch', { name: 'Personal agent access (Poppy)' } ).disabled ).toBe( true );
+	} );
+
+	it( 'locks the bulk toggle while the Poppy save is pending', () => {
+		// Arrange
+		saveAgentReadySettings.mockReturnValueOnce( new Promise( () => {} ) );
+		window.history.pushState( {}, '', '/?expand_module=agent-discovery' );
+		renderActiveApp();
+		window.history.pushState( {}, '', '/' );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'switch', { name: 'Personal agent access (Poppy)' } ) );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Turn off' } ).disabled ).toBe( true );
+	} );
+
 	it( 'locks the module switches while the bulk save is running', async () => {
 		// Arrange
 		let resolveSave;

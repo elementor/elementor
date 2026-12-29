@@ -171,4 +171,32 @@ describe( 'useScannerFlow Poppy sync', () => {
 		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 1 );
 		expect( result.current.poppyFixMessage ).toBe( '' );
 	} );
+
+	it.each( [
+		[ 'a discovery check save', ( flow ) => flow.setCheckEnabled( { id: 'agent-discovery' }, true ) ],
+		[ 'turning Agent access back on', ( flow ) => flow.turnAgentAccessBackOn() ],
+	] )( 'reports discovery as saving during %s', async ( name, save ) => {
+		// Arrange
+		let finishSave;
+		const pendingSave = new Promise( ( resolve ) => {
+			finishSave = resolve;
+		} );
+		applyCheckFix.mockReturnValue( pendingSave );
+		saveAgentReadySettings.mockReturnValue( pendingSave );
+		const { result } = renderFlow();
+
+		// Act
+		act( () => {
+			save( result.current );
+		} );
+
+		// Assert
+		expect( result.current.isDiscoverySaving ).toBe( true );
+
+		// Act
+		await act( async () => finishSave() );
+
+		// Assert
+		expect( result.current.isDiscoverySaving ).toBe( false );
+	} );
 } );

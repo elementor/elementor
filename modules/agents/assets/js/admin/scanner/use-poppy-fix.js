@@ -9,6 +9,7 @@ import {
 	POPPY_SETTINGS_KEY,
 	POPPY_STATE_ERROR,
 	POPPY_STATE_NOT_APPLICABLE,
+	POPPY_STATE_UNKNOWN,
 } from '../constants';
 import { getCheckFailedStatus } from '../hooks/get-check-failed-status';
 import { getSaveErrorMessage } from '../hooks/get-save-error-message';
@@ -39,7 +40,6 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 	const isMountedRef = useRef( true );
 	const latestRef = useRef( {} );
 	const loadedStatusScanRef = useRef( null );
-	const syncGenerationRef = useRef( 0 );
 	const shouldCheckStatus = isEnabled && hasPoppyRow;
 
 	latestRef.current = { canRescan, rescan, scanRanAt, shouldCheckStatus, hasPoppyRow };
@@ -115,7 +115,6 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 		setIsEnabled( true );
 		setIsTurnedOnSinceScan( true );
 
-		const syncGeneration = syncGenerationRef.current;
 		const { status: nextStatus, hasCheckFailed: nextHasCheckFailed } = await loadPoppyStatus();
 
 		if ( ! isMountedRef.current ) {
@@ -123,11 +122,6 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 		}
 
 		setIsSaving( false );
-
-		if ( syncGeneration !== syncGenerationRef.current ) {
-			return;
-		}
-
 		setStatus( nextStatus );
 		setHasCheckFailed( nextHasCheckFailed );
 
@@ -165,7 +159,6 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 	};
 
 	const syncWithDiscovery = useCallback( ( isDiscoveryEnabled ) => {
-		syncGenerationRef.current += 1;
 		setHasFixAction( false );
 		setIsEnabled( isDiscoveryEnabled );
 		setIsTurnedOnSinceScan( false );
@@ -176,14 +169,14 @@ export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRan
 	}, [] );
 
 	const isBlocked = isEnabled && isBlockingStatus( status );
-	const isCheckFailed = isEnabled && ! isBlocked && hasCheckFailed;
+	const isCheckFailed = isEnabled && ( hasCheckFailed || POPPY_STATE_UNKNOWN === status?.state );
 
 	const getFixMessage = () => {
 		if ( isBlocked ) {
 			return status.message;
 		}
 
-		return isCheckFailed ? getCheckFailedStatus().message : '';
+		return isCheckFailed ? status?.message || getCheckFailedStatus().message : '';
 	};
 
 	return {

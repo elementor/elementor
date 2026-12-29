@@ -17,7 +17,6 @@ import {
 	STAGE_REACH,
 } from './scanner-constants';
 import {
-	getExplainPrompt,
 	getNewStandardCopyOverride,
 	getNewStandardDotStatus,
 	getNewStandardStage,
@@ -148,7 +147,6 @@ const toNewStandardCheck = ( check ) => {
 		description: whatItMeans,
 		evidence,
 		explanation: { whatItMeans, howToFix },
-		fixPrompt: getExplainPrompt( { title, evidence, whatItMeans } ),
 	};
 };
 

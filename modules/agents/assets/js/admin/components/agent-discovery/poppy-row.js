@@ -1,6 +1,7 @@
 import { InfoCircleIcon } from '@elementor/icons';
 import Alert from '@elementor/ui/Alert';
 import Button from '@elementor/ui/Button';
+import Chip from '@elementor/ui/Chip';
 import Link from '@elementor/ui/Link';
 import Stack from '@elementor/ui/Stack';
 import Tooltip from '@elementor/ui/Tooltip';
@@ -37,15 +38,16 @@ export const PoppyRow = ( { poppy } ) => {
 	return (
 		<Stack spacing={ 1.5 }>
 			<Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={ 2 }>
-				<Stack gap={ 0.5 }>
-					<Typography variant="subtitle1">{ label }</Typography>
-					<Stack direction="row" alignItems="center" gap={ 1 }>
+				<Stack alignItems="flex-start" gap={ 0.5 }>
+					<Stack direction="row" alignItems="center" spacing={ 0.5 }>
+						<Typography variant="subtitle1">{ label }</Typography>
 						<Tooltip
 							title={ __( 'Poppy (Personal Agent Protocol) is a new open standard from Meta and Sierra. It lets a customer’s AI assistant say who it is and work with your site within limits. This file is the first step. Customer sign-in for assistants isn’t included yet.', 'elementor' ) }
 						>
 							<InfoCircleIcon fontSize="small" color="action" />
 						</Tooltip>
 					</Stack>
+					<Chip size="tiny" shape="rounded" variant="outlined" label={ __( 'New standard', 'elementor' ) } />
 				</Stack>
 				<DisabledReasonSwitch
 					size="small"

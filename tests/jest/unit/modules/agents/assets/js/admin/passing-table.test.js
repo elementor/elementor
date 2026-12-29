@@ -41,7 +41,7 @@ describe( 'PassingTable', () => {
 		expect( screen.getByText( 'Sitemap exists' ) ).toBeTruthy();
 	} );
 
-	it( 'shows no state chip on a passed Poppy row', () => {
+	it( 'shows only the new standard chip on a passed Poppy row', () => {
 		// Arrange
 		render( <PassingTable checks={ [ getCheck( { id: 'pap-discovery', title: 'Poppy', isNewStandard: true, state: 'pass' } ) ] } /> );
 
@@ -50,6 +50,7 @@ describe( 'PassingTable', () => {
 
 		// Assert
 		expect( screen.getByText( 'Poppy' ) ).toBeTruthy();
+		expect( screen.getByText( 'New standard' ) ).toBeTruthy();
 		expect( screen.queryByText( 'Set up' ) ).toBeNull();
 	} );
 

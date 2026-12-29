@@ -241,21 +241,25 @@ class Module extends BaseModule {
 			add_action( 'template_redirect', [ $this, 'maybe_serve_llms_full_txt' ], 1 );
 		}
 
-		if ( $this->settings->has_any_active( [
+		$has_content_modules = $this->settings->has_any_active( [
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
-		] ) ) {
+		] );
+
+		if ( $has_content_modules || $this->settings->is_poppy_enabled() ) {
+			add_action( 'switch_theme', [ $this, 'on_global_change' ] );
+			add_action( 'activated_plugin', [ $this, 'on_global_change' ] );
+			add_action( 'deactivated_plugin', [ $this, 'on_global_change' ] );
+			add_action( 'elementor/core/files/clear_cache', [ $this, 'on_global_change' ] );
+		}
+
+		if ( $has_content_modules ) {
 			add_action( 'save_post', [ $this, 'on_post_change' ], 10, 2 );
 			add_action( 'trashed_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'untrashed_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'before_delete_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'elementor/document/after_save', [ $this, 'on_elementor_document_save' ] );
-
-			add_action( 'switch_theme', [ $this, 'on_global_change' ] );
-			add_action( 'activated_plugin', [ $this, 'on_global_change' ] );
-			add_action( 'deactivated_plugin', [ $this, 'on_global_change' ] );
-			add_action( 'elementor/core/files/clear_cache', [ $this, 'on_global_change' ] );
 
 			foreach ( self::WOOCOMMERCE_LLMS_OPTIONS as $option ) {
 				add_action( "add_option_{$option}", [ $this, 'on_global_change' ] );
@@ -945,6 +949,10 @@ class Module extends BaseModule {
 	 * once — theme switch, plugin (de)activation, Elementor cache clear.
 	 */
 	public function on_global_change(): void {
+		if ( $this->settings->is_poppy_enabled() ) {
+			$this->flush_poppy_document();
+		}
+
 		if ( ! $this->settings->has_any_active( [
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
@@ -1421,6 +1429,14 @@ class Module extends BaseModule {
 		 * @param bool     $purge_all Whether every Agent Ready response on the site is stale.
 		 */
 		do_action( 'elementor/agents/purge_urls', $this->edge_purge_urls->get_urls(), true );
+	}
+
+	private function flush_poppy_document(): void {
+		if ( isset( $this->well_known_router ) ) {
+			$this->well_known_router->flush_all_caches();
+		}
+
+		$this->purge_poppy_url();
 	}
 
 	private function purge_poppy_url(): void {

@@ -660,7 +660,7 @@ describe( 'toScanResult new standards', () => {
 		expect( row ).toMatchObject( { stage, points: 0, priority: null, isNewStandard: true } );
 	} );
 
-	it( 'returns the new standard rows with their state and an explain only prompt', () => {
+	it( 'returns the new standard rows with their state and no AI prompt', () => {
 		// Act
 		const result = toScanResult( getNewStandardReport() );
 
@@ -671,7 +671,7 @@ describe( 'toScanResult new standards', () => {
 			[ 'pap-interfaces', 'partial' ],
 			[ 'pap-auth-config', 'pass' ],
 		] );
-		expect( rows[ 0 ].fixPrompt ).toContain( 'Do not generate a poppy.json file' );
+		expect( rows.filter( ( row ) => 'fixPrompt' in row ) ).toEqual( [] );
 	} );
 
 	it( 'gives a not applicable row without a message a generic reason', () => {
@@ -696,7 +696,7 @@ describe( 'toScanResult new standards', () => {
 		expect( row.id ).toBe( 'pap-auth-config' );
 	} );
 
-	it( 'overrides the discovery row copy and uses it in the explain prompt', () => {
+	it( 'overrides the discovery row copy', () => {
 		// Arrange
 		const report = { ...getReport(), checks: [ { id: 'pap-discovery', label: 'Raw label', description: 'Raw description', status: 'neutral', message: 'Not set up' } ] };
 
@@ -707,9 +707,6 @@ describe( 'toScanResult new standards', () => {
 		expect( row.title ).toBe( 'Personal agent file (Poppy)' );
 		expect( row.explanation.whatItMeans ).toContain( '/.well-known/poppy.json' );
 		expect( row.explanation.howToFix ).toBe( 'Turn on Personal agent access in Agent Ready settings. If you already publish your own poppy.json, we keep it.' );
-		expect( row.fixPrompt ).toContain( 'Personal agent file (Poppy)' );
-		expect( row.fixPrompt ).toContain( '/.well-known/poppy.json' );
-		expect( row.fixPrompt ).not.toContain( 'Raw description' );
 	} );
 
 	it.each( [ 'pass', 'na' ] )( 'gives a %s new standard row an empty how to fix', ( status ) => {

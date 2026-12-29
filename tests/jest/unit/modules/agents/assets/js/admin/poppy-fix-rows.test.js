@@ -23,7 +23,6 @@ const getCheck = ( overrides = {} ) => ( {
 	state: 'not-set-up',
 	evidence: '',
 	explanation: { whatItMeans: 'Assistants look for poppy.json.', howToFix: 'Turn on Personal agent access.' },
-	fixPrompt: 'Explain it.',
 	...overrides,
 } );
 
@@ -78,13 +77,13 @@ const getIssue = ( index ) => ( {
 } );
 
 describe( 'FixesSection Poppy rows', () => {
-	it( 'shows only the state chip, without a new standard chip or a group heading', () => {
+	it( 'shows the new standard chip with the state chip and no group heading', () => {
 		// Act
 		renderSection( [ getCheck() ] );
 
 		// Assert
 		expect( screen.getByText( 'Not set up' ) ).toBeTruthy();
-		expect( screen.queryByText( 'New standard' ) ).toBeNull();
+		expect( screen.getByText( 'New standard' ) ).toBeTruthy();
 		expect( screen.queryByText( 'New standards, not scored' ) ).toBeNull();
 		expect( screen.queryByText( 'Required' ) ).toBeNull();
 	} );
@@ -216,7 +215,7 @@ describe( 'FixesSection Poppy rows', () => {
 
 		// Assert
 		expect( screen.queryByRole( 'button', { name: 'Create for me' } ) ).toBeNull();
-		expect( screen.getByRole( 'button', { name: 'Undo' } ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: 'Undo' } ) ).toBeNull();
 		expect( screen.getByRole( 'button', { name: 'Rescan' } ) ).toBeTruthy();
 		expect( screen.queryByRole( 'link', { name: /^Review setting/ } ) ).toBeNull();
 		expect( screen.queryByRole( 'button', { name: /^Explain with AI/ } ) ).toBeNull();
@@ -235,17 +234,16 @@ describe( 'FixesSection Poppy rows', () => {
 		expect( screen.getByRole( 'button', { name: 'Rescan to confirm' } ) ).toBeTruthy();
 	} );
 
-	it( 'offers Undo and Rescan when poppy was already on before this session and is blocked', () => {
+	it( 'offers only Rescan when poppy was already on before this session and is blocked', () => {
 		// Arrange
 		const flow = getFlow( { isPoppyEnabled: true, isPoppyBlocked: true, poppyFixMessage: 'OAuth conflict' } );
 		renderSection( [ getCheck( { state: 'partial' } ) ], flow );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: 'Undo' } ) );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Rescan' } ) );
 
 		// Assert
-		expect( flow.undoPoppyFix ).toHaveBeenCalledTimes( 1 );
+		expect( screen.queryByRole( 'button', { name: 'Undo' } ) ).toBeNull();
 		expect( flow.startScan ).toHaveBeenCalledWith( expect.objectContaining( { targetLocation: 'new_standards_row' } ) );
 		expect( screen.queryByRole( 'button', { name: 'Rescan to confirm' } ) ).toBeNull();
 		expect( screen.queryByRole( 'link', { name: /^Review setting/ } ) ).toBeNull();
@@ -263,11 +261,22 @@ describe( 'FixesSection Poppy rows', () => {
 
 	it( 'disables Undo and Rescan while saving', () => {
 		// Act
-		renderSection( [ getCheck() ], getFlow( { isPoppyEnabled: true, isPoppyFixSaving: true } ) );
+		renderSection( [ getCheck() ], getFlow( { isPoppyEnabled: true, isPoppyTurnedOnSinceScan: true, isPoppyFixSaving: true } ) );
 
 		// Assert
 		expect( screen.getByRole( 'button', { name: 'Undo' } ).disabled ).toBe( true );
-		expect( screen.getByRole( 'button', { name: 'Rescan' } ).disabled ).toBe( true );
+		expect( screen.getByRole( 'button', { name: 'Rescan to confirm' } ).disabled ).toBe( true );
+	} );
+
+	it.each( [
+		[ 'Create for me', {} ],
+		[ 'Undo', { isPoppyEnabled: true, isPoppyTurnedOnSinceScan: true } ],
+	] )( 'disables %s while Agent discovery is saving', ( name, overrides ) => {
+		// Act
+		renderSection( [ getCheck() ], getFlow( { ...overrides, isDiscoverySaving: true } ) );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name } ).disabled ).toBe( true );
 	} );
 
 	it( 'starts the rescan from the Poppy row', () => {
@@ -317,13 +326,26 @@ describe( 'FixesSection Poppy rows', () => {
 		expect( screen.queryByText( 'How to fix it manually' ) ).toBeNull();
 	} );
 
-	it( 'offers only Explain with AI on rows other than the poppy file', () => {
+	it( 'offers no AI action on rows other than the poppy file, collapsed or expanded', () => {
 		// Act
-		renderSection( [ getCheck( { id: 'pap-auth-config', title: 'PAP auth', state: 'partial', status: 'partial' } ) ] );
+		renderSection( [ getCheck( { id: 'pap-auth-config', title: 'PAP auth', state: 'partial', status: 'partial' } ) ], getFlow( { openIds: { 'pap-auth-config': true } } ) );
 
 		// Assert
-		expect( screen.getByRole( 'button', { name: /^Explain with AI/ } ) ).toBeTruthy();
+		expect( screen.getByText( 'What it means' ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: /AI|prompt/i } ) ).toBeNull();
 		expect( screen.queryByRole( 'button', { name: 'Create for me' } ) ).toBeNull();
+	} );
+
+	it( 'shows the new standard chip on a not applicable row', () => {
+		// Arrange
+		renderSection( [], getFlow(), { notApplicableChecks: [ getCheck( { state: 'na' } ) ] } );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: '1 not applicable' } ) );
+
+		// Assert
+		expect( screen.getByText( 'New standard' ) ).toBeTruthy();
+		expect( screen.getByText( 'Not applicable' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps not applicable rows collapsed until opened and gives them no actions', () => {

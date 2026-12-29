@@ -80,6 +80,11 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 		{ settingsKey: BROWSER_TOOLS_SETTINGS_KEY, settings: browserToolsSettings, isToggleable: ! isBrowserToolsUnavailable },
 	] );
 	const [ expandedModuleId, setExpandedModuleId ] = useState( getInitialExpandedModuleId );
+	const { poppy } = agentDiscoverySettings;
+	const agentDiscoveryPanelSettings = {
+		...agentDiscoverySettings,
+		poppy: { ...poppy, isSaving: poppy.isSaving || allModules.isSaving },
+	};
 
 	const enabledCount = [
 		llmsSettings.isEnabled,
@@ -165,7 +170,7 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 					onToggle={ agentDiscoverySettings.toggleEnabled }
 					{ ...accordionProps }
 				>
-					<AgentDiscoveryPanel settings={ agentDiscoverySettings } />
+					<AgentDiscoveryPanel settings={ agentDiscoveryPanelSettings } />
 				</ModuleAccordion>
 			);
 		}

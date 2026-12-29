@@ -12,6 +12,7 @@ export const useAgentDiscoverySettings = ( initialState ) => {
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ saveError, setSaveError ] = useState( '' );
 	const poppy = usePoppySettings( initialState.poppy );
+	const isAnySaving = isSaving || poppy.isSaving;
 
 	const toggleEnabled = () => {
 		const previousIsEnabled = isEnabled;
@@ -37,9 +38,9 @@ export const useAgentDiscoverySettings = ( initialState ) => {
 		files: initialState.files,
 		hasPublishedExtras: poppy.isEnabled,
 		isEnabled,
-		isSaving,
+		isSaving: isAnySaving,
 		onToggled: poppy.syncWithDiscovery,
-		poppy,
+		poppy: { ...poppy, isSaving: isAnySaving },
 		saveError,
 		setIsEnabled,
 		toggleEnabled,

@@ -565,6 +565,7 @@ export const useScannerFlow = ( {
 	);
 
 	const visibleChecks = getVisibleChecks( scan );
+	const isDiscoverySaving = Boolean( savingModuleKeys[ AGENT_DISCOVERY_SETTINGS_KEY ] ) || isTurningAgentAccessOn;
 
 	return {
 		view,
@@ -574,6 +575,7 @@ export const useScannerFlow = ( {
 		isActivated,
 		isAgentAccessOn,
 		isTurningAgentAccessOn,
+		isDiscoverySaving,
 		visibleChecks,
 		ringScore: getBaseScore( scan ),
 		ringDurationMs,
