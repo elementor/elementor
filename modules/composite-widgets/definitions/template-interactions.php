@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\Definitions;
 
 use Elementor\Core\Utils\Api\Parse_Errors;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
@@ -38,16 +39,24 @@ class Template_Interactions {
 
 	public function resolve( array $definition, Parse_Errors $errors ): array {
 		$plain_items = [];
+		$node_paths = [];
+		$parts_by_path = [];
 
-		$this->map_nodes( $definition, function ( array $node, string $path ) use ( &$plain_items ) {
+		$this->map_nodes( $definition, function ( array $node, string $path ) use ( &$plain_items, &$node_paths, &$parts_by_path ) {
 			foreach ( $this->get_plain_items( $node ) ?? [] as $index => $item ) {
 				$plain_items[ $this->item_path( $path, $index ) ] = $item;
+				$node_paths[ $this->item_path( $path, $index ) ] = $path;
+			}
+
+			if ( is_string( $node[ Widget_Markers::PART_KEY ] ?? null ) ) {
+				$parts_by_path[ $path ] = $node[ Widget_Markers::PART_KEY ];
 			}
 
 			return $node;
 		} );
 
-		$resolved = $this->resolve_items( $plain_items );
+		$template_events = new Template_Events( $definition, $parts_by_path );
+		$resolved = $this->resolve_items( $plain_items, array_map( [ $template_events, 'get_reaching' ], $node_paths ) );
 
 		return $this->map_nodes( $definition, function ( array $node, string $path ) use ( $resolved, $errors ) {
 			return $this->with_envelope( $node, $path, $resolved, $errors );
@@ -58,9 +67,12 @@ class Template_Interactions {
 	 * Each item is its own index entry, so a warning names the exact item, and one call sees every
 	 * event the template fires.
 	 *
+	 * @param array<string, array>    $plain_items
+	 * @param array<string, string[]> $declared_events Item path => the widget's own events that reach it.
+	 *
 	 * @return array{items: array<string, array>, skipped: array<string, true>}
 	 */
-	private function resolve_items( array $plain_items ): array {
+	private function resolve_items( array $plain_items, array $declared_events ): array {
 		$holders = array_fill_keys( array_keys( $plain_items ), [] );
 		$index = [];
 
@@ -68,7 +80,7 @@ class Template_Interactions {
 			$index[ $item_path ] = &$holders[ $item_path ];
 		}
 
-		$result = $this->applier->apply(
+		$result = $this->applier->with_declared_events( $declared_events )->apply(
 			$index,
 			array_map( fn ( $item ) => [ $item ], $plain_items )
 		);

@@ -48,7 +48,7 @@ class Test_Module extends Elementor_Test_Base {
 		// Assert.
 		$icon_button = $settings['compositeWidgets'][ self::ICON_BUTTON_ID ];
 
-		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY, Widget_Definition::INITIAL_STATES_KEY ] ) );
+		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY, Widget_Definition::INITIAL_STATES_KEY, Widget_Definition::EVENTS_KEY ] ) );
 
 		$this->assertSame(
 			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY, Module::PARTS_EDITABLE_KEY, Module::HAS_FRONTEND_HANDLERS_KEY, Widgets_Definitions_Registry::STAGE_KEY ] ),
@@ -64,6 +64,28 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertTrue( $icon_button[ Module::INSERTABLE_KEY ] );
 		$this->assertTrue( $icon_button[ Module::PARTS_EDITABLE_KEY ] );
 		$this->assertSame( [], $settings['elementsPresets'] );
+	}
+
+	public function test_import_export_experiment__is_registered_when_the_module_loads() {
+		// Arrange.
+		new Module();
+
+		// Act.
+		$feature = Plugin::$instance->experiments->get_features( Module::IMPORT_EXPORT_EXPERIMENT_NAME );
+
+		// Assert.
+		$this->assertTrue( $feature['hidden'] );
+	}
+
+	public function test_import_export_experiment__is_declared_hidden_and_inactive_by_default() {
+		// Act.
+		$data = Module::get_import_export_experimental_data();
+
+		// Assert.
+		$this->assertSame( Module::IMPORT_EXPORT_EXPERIMENT_NAME, $data['name'] );
+		$this->assertTrue( $data['hidden'] );
+		$this->assertSame( Experiments_Manager::STATE_INACTIVE, $data['default'] );
+		$this->assertSame( Experiments_Manager::RELEASE_STATUS_DEV, $data['release_status'] );
 	}
 
 	public function test_native_widgets_filter__registers_a_widget_hooked_after_the_module_is_constructed() {
@@ -186,7 +208,7 @@ class Test_Module extends Elementor_Test_Base {
 		$definitions = $module->get_registry()->all();
 
 		// Assert.
-		$this->assertSame( [ self::ICON_BUTTON_ID, self::THIRD_PARTY_ID ], array_keys( $definitions ) );
+		$this->assertSame( [ ...self::get_core_ids(), self::THIRD_PARTY_ID ], array_keys( $definitions ) );
 	}
 
 	public function test_get_registry__fires_the_register_hook_once() {
@@ -335,7 +357,7 @@ class Test_Module extends Elementor_Test_Base {
 
 		// Assert.
 		$items = array_column( $settings[ Legacy_Panel_Widgets::SETTINGS_KEY ], null, 'name' );
-		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID, self::ICON_BUTTON_ID ], array_keys( $items ) );
+		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID, ...self::get_core_ids() ], array_keys( $items ) );
 		$this->assertSame( ! $is_insertable, $items[ Site_Definition_Fixture::WIDGET_ID ]['disabled'] );
 		$this->assertFalse( $items[ self::ICON_BUTTON_ID ]['disabled'] );
 	}
@@ -559,5 +581,12 @@ class Test_Module extends Elementor_Test_Base {
 				],
 			],
 		];
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private static function get_core_ids(): array {
+		return array_map( fn ( string $core_definition ) => $core_definition::ID, Module::CORE_DEFINITIONS );
 	}
 }

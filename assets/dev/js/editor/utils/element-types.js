@@ -21,6 +21,9 @@ const isCompoundAtomicType = ( elType ) => {
 	return !! elementor.getConfig().elements[ elType ]?.meta?.is_compound;
 };
 
+// A composite widget's root has a plain container elType, so only its marker tells it apart from a layout container.
+const isCompositeWidgetRoot = ( model ) => !! model.widget?.id;
+
 // Layout library documents from Atomic_Widgets_Library::register_documents(); e-form is registered there but excluded here (ED-26308).
 const SITE_TEMPLATE_ATOMIC_ELEMENT_TYPES = [
 	'e-div-block',
@@ -41,5 +44,6 @@ const canSaveAtomicElementAsSiteTemplate = ( elType ) => {
 module.exports = {
 	canSaveAtomicElementAsSiteTemplate,
 	getAllElementTypes,
+	isCompositeWidgetRoot,
 	isCompoundAtomicType,
 };

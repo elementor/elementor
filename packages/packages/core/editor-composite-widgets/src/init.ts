@@ -8,6 +8,7 @@ import { initWidgetGeneral } from './general/init-widget-general';
 import { initHandle } from './handle/init-handle';
 import { initWidgetHeader } from './header/init-widget-header';
 import { initInitialState } from './initial-state/init-initial-state';
+import { initDeclaredEvents } from './interactions/init-declared-events';
 import { initWidgetInteractions } from './interactions/init-widget-interactions';
 import { initNavigatorIcon } from './navigator/init-navigator-icon';
 import { initNavigatorTitle } from './navigator/init-navigator-title';
@@ -36,6 +37,7 @@ export function init() {
 	initWidgetStyle();
 	initWidgetStyles();
 	initInitialState();
+	initDeclaredEvents();
 	initWidgetSettings();
 	initNavigatorIcon();
 	initNavigatorTitle();
