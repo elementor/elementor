@@ -113,10 +113,7 @@ const DEFAULT_BREAKPOINT = 'desktop';
 
 /**
  * The editor can be on a smaller breakpoint than desktop. Without this the agent writes styles to desktop,
- * which applies to every screen size.
- *
- * @param context            - The hidden agent context to add the active breakpoint to.
- * @param buildInstruction   - Optional builder for the breakpoint instruction (defaults to configure-element).
+ * which applies to every screen size. Desktop needs no hint, so it is skipped.
  */
 const withActiveBreakpoint = (
 	context: AngieAgentContext,
