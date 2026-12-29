@@ -1792,6 +1792,36 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		);
 	}
 
+	public function test_entry_base_styles__keeps_collapsed_max_width_in_desktop_variant_for_all_breakpoints() {
+		// Arrange.
+		$entry = new Atomic_Menu_Entry();
+		$widths = Atomic_Menu::get_collapse_widths();
+
+		// Act.
+		$base_styles = $entry->get_base_styles();
+		$variants = reset( $base_styles )['variants'];
+
+		// Assert — no breakpoint variants are emitted so collapsed max-width stays in desktop base CSS (before author desktop styles).
+		$this->assertCount( 1, $variants );
+		$this->assertNull( $variants[0]['meta']['breakpoint'] );
+
+		$desktop_css = base64_decode( $variants[0]['custom_css']['raw'] );
+		$horizontal_scroll_rule = ':where(.e-menu[data-e-horizontal-scroll="true"] > .e-menu-items-base) > &{max-width:none;}';
+		$horizontal_scroll_pos = strpos( $desktop_css, $horizontal_scroll_rule );
+
+		$this->assertIsInt( $horizontal_scroll_pos );
+
+		foreach ( $widths as $key => $max_width ) {
+			$scope = Atomic_Menu::get_collapse_scope( $key );
+			$condition = Atomic_Menu::get_collapse_media_condition( $max_width );
+			$collapsed_rule = "{$condition}{:where({$scope} > .e-menu-items-base) > &{max-width:100%;}}";
+			$collapsed_pos = strpos( $desktop_css, $collapsed_rule );
+
+			$this->assertIsInt( $collapsed_pos, "Expected collapsed max-width rule for breakpoint '{$key}' in desktop base styles." );
+			$this->assertGreaterThan( $horizontal_scroll_pos, $collapsed_pos );
+		}
+	}
+
 	public function test_widget_descriptions__state_the_rules_an_agent_needs_to_build_a_valid_menu() {
 		// Arrange
 		$menu = Atomic_Menu::$widget_description;

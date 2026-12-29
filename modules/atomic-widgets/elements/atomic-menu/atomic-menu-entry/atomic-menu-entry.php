@@ -1,7 +1,6 @@
 <?php
 namespace Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Entry;
 
-use Elementor\Core\Breakpoints\Manager as Breakpoints_Manager;
 use Elementor\Modules\AtomicWidgets\ChildrenDependencies\Child_Dependency;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu\Atomic_Menu;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Base\Atomic_Menu_Locked_Element;
@@ -14,7 +13,6 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
-use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\AtomicWidgets\Utils\Element_Position;
 use Elementor\Plugin;
 
@@ -119,38 +117,19 @@ class Atomic_Menu_Entry extends Atomic_Menu_Locked_Element {
 		$desktop_rules = [
 			':where(.e-menu[data-e-horizontal-scroll="true"] > .e-menu-items-base) > &{max-width:none;}',
 		];
-		$breakpoint_variants = [];
 
 		foreach ( $widths as $key => $max_width ) {
 			$scope = Atomic_Menu::get_collapse_scope( $key );
 			$condition = Atomic_Menu::get_collapse_media_condition( $max_width );
-			$rule = ":where({$scope} > .e-menu-items-base) > &{max-width:100%;}";
 
-			if ( Atomic_Menu::COLLAPSE_DESKTOP === $key ) {
-				$desktop_rules[] = "{$condition}{{$rule}}";
-				continue;
-			}
-
-			if ( Breakpoints_Manager::BREAKPOINT_KEY_WIDESCREEN === $key ) {
-				$below_widescreen = Atomic_Menu::get_collapse_media_condition( $widths[ Atomic_Menu::COLLAPSE_DESKTOP ] ?? null );
-				$desktop_rules[] = "{$below_widescreen}{{$rule}}";
-			}
-
-			$breakpoint_variants[] = Style_Variant::make()
-				->set_breakpoint( $key )
-				->set_custom_css( Atomic_Menu::get_collapse_media_condition( null ) . "{{$rule}}" );
+			// Max-width stays in the desktop styles, which load before the author's, so a max-width set on desktop still applies when collapsed.
+			$desktop_rules[] = "{$condition}{:where({$scope} > .e-menu-items-base) > &{max-width:100%;}}";
 		}
 
 		$desktop_variant->set_custom_css( implode( '', $desktop_rules ) );
 
-		$definition = Style_Definition::make()->add_variant( $desktop_variant );
-
-		foreach ( $breakpoint_variants as $variant ) {
-			$definition->add_variant( $variant );
-		}
-
 		return [
-			static::BASE_STYLE_KEY => $definition,
+			static::BASE_STYLE_KEY => Style_Definition::make()->add_variant( $desktop_variant ),
 		];
 	}
 
