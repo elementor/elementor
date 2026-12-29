@@ -5,6 +5,7 @@ namespace Elementor\App\Modules\ImportExportCustomization\Processes;
 use Elementor\App\Modules\ImportExportCustomization\Module;
 use Elementor\App\Modules\ImportExportCustomization\Utils;
 use Elementor\Core\Utils\Str;
+use Elementor\Modules\Interactions\Code_Effect_Files;
 use Elementor\Plugin;
 
 use Elementor\App\Modules\ImportExportCustomization\Runners\Export\Elementor_Content;
@@ -79,6 +80,8 @@ class Export {
 	 */
 	private $zip;
 
+	private $code_effect_hashes = [];
+
 	public function __construct( $settings = [] ) {
 		$this->settings_include = ! empty( $settings['include'] ) ? $settings['include'] : null;
 		$this->settings_kit_info = ! empty( $settings['kitInfo'] ) ? $settings['kitInfo'] : null;
@@ -149,6 +152,8 @@ class Export {
 		if ( $media_collector ) {
 			$media_urls = $media_collector->get_collected_urls();
 		}
+
+		$this->add_code_effect_files();
 
 		$this->add_json_file( 'manifest', $this->manifest_data );
 
@@ -357,6 +362,12 @@ class Export {
 		$this->manifest_data = $manifest_data;
 	}
 
+	private function add_code_effect_files() {
+		foreach ( Code_Effect_Files::build_export_files( $this->code_effect_hashes ) as $path => $code ) {
+			$this->add_file( $path, $code );
+		}
+	}
+
 	/**
 	 * Handle the export process output.
 	 * Add the manifest data from the runner to the manifest.json file.
@@ -365,6 +376,11 @@ class Export {
 	 * @param array $export_result
 	 */
 	private function handle_export_result( $export_result ) {
+		$this->code_effect_hashes = array_values( array_unique( array_merge(
+			$this->code_effect_hashes,
+			Code_Effect_Files::collect_hashes_from_export_files( $export_result['files'] ?? [] )
+		) ) );
+
 		foreach ( $export_result['manifest'] as $data ) {
 			$this->manifest_data += $data;
 		}

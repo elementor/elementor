@@ -8,6 +8,22 @@ import { AppsEventTracking } from 'elementor-app/event-track/apps-event-tracking
 import { buildKitSettingsSummary } from '../../shared/utils/utils';
 import useReturnToRedirect from '../../shared/hooks/use-return-to-redirect';
 
+function getCodeEffectsMessage( { hasCodeEffectsInFile, wasCodeEffectsImportChosen, failedCount } ) {
+	if ( ! hasCodeEffectsInFile ) {
+		return null;
+	}
+
+	if ( ! wasCodeEffectsImportChosen ) {
+		return __( 'Interactions that run custom code were left out of this import.', 'elementor' );
+	}
+
+	if ( failedCount > 0 ) {
+		return __( 'Some interactions that run custom code were left out because their code file was changed.', 'elementor' );
+	}
+
+	return null;
+}
+
 export default function ImportComplete() {
 	const { data, isCompleted, runnersState } = useImportContext();
 	const { includes, analytics, uploadedData, duration } = data;
@@ -204,6 +220,11 @@ export default function ImportComplete() {
 
 	const skippedPlugins = runnersState?.pluginsSkipped || [];
 
+	const hasCodeEffectsInFile = !! uploadedData?.code_effects?.has_code_effects;
+	const wasCodeEffectsImportChosen = !! data.customization?.[ 'code-effects' ]?.import;
+	const failedCodeEffects = runnersState?.[ 'code-effects' ]?.failed || [];
+	const codeEffectsMessage = getCodeEffectsMessage( { hasCodeEffectsInFile, wasCodeEffectsImportChosen, failedCount: failedCodeEffects.length } );
+
 	const kitSource = data?.kitUploadParams?.source || 'file';
 	const isFromKitsLibrary = 'kit-library' === kitSource;
 
@@ -266,6 +287,16 @@ export default function ImportComplete() {
 									{ __( 'Contact your site administrator to install or activate these plugins.', 'elementor' ) }
 								</Typography>
 							</Box>
+						</Alert>
+					) }
+
+					{ codeEffectsMessage && (
+						<Alert
+							severity="warning"
+							sx={ { width: '100%', textAlign: 'start' } }
+							data-testid="import-complete-code-effects"
+						>
+							{ codeEffectsMessage }
 						</Alert>
 					) }
 

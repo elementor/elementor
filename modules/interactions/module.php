@@ -8,6 +8,7 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Resolvers_Registry;
 use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
+use Elementor\Modules\Interactions\ImportExportCustomization\Import_Export_Customization;
 use Elementor\Modules\Interactions\PlainResolvers\Code_Effect_Param_Plain_Resolver;
 use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 use Elementor\Plugin;
@@ -105,6 +106,7 @@ class Module extends BaseModule {
 		);
 
 		add_action( 'init', [ Code_Effect_Source_Store::class, 'register_post_type' ] );
+		( new Import_Export_Customization() )->register_hooks();
 		( new Code_Effect_Source_Rest_API() )->register_hooks();
 
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );

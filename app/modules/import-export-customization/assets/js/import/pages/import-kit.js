@@ -1,15 +1,18 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from '@reach/router';
 import { Box, Typography, Link, CircularProgress, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 import useQueryParams from 'elementor-app/hooks/use-query-params';
 import { BaseLayout, TopBar, PageHeader, CenteredContent } from '../../shared/components';
+import { CodeEffectsDialog } from '../components/code-effects-dialog';
 import DropZone from '../components/drop-zone';
 import { IMPORT_STATUS, ACTION_TYPE, useImportContext } from '../context/import-context';
 import { useUploadKit } from '../hooks/use-upload-kit';
 import { ProcessingErrorDialog } from '../../shared/components/error/processing-error-dialog';
 import { AppsEventTracking } from 'elementor-app/event-track/apps-event-tracking';
 import useReturnToRedirect from '../../shared/hooks/use-return-to-redirect';
+
+const CODE_EFFECTS_KEY = 'code-effects';
 
 export default function ImportKit() {
 	const { data, dispatch } = useImportContext();
@@ -18,6 +21,7 @@ export default function ImportKit() {
 	const { id, referrer, file_url: fileUrl, action_type: actionType, nonce, return_to: returnToParam, no_automatic_redirect: noAutomaticRedirectParam } = useQueryParams().getAll();
 
 	const { uploading, error, uploadKit } = useUploadKit();
+	const [ isCodeEffectsDialogOpen, setIsCodeEffectsDialogOpen ] = useState( false );
 	const { attemptRedirect } = useReturnToRedirect( data.returnTo );
 
 	const headerContent = (
@@ -55,7 +59,26 @@ export default function ImportKit() {
 		dispatch( { type: 'RESET_STATE' } );
 	}, [ dispatch ] );
 
+	const codeEffects = data.uploadedData?.code_effects;
+	const needsCodeEffectsDecision = !! codeEffects?.has_code_effects && undefined === data.customization?.[ CODE_EFFECTS_KEY ];
+
+	const decideCodeEffects = ( shouldImport ) => {
+		setIsCodeEffectsDialogOpen( false );
+		dispatch( { type: 'SET_CUSTOMIZATION', payload: { key: CODE_EFFECTS_KEY, value: { import: shouldImport } } } );
+	};
+
+	const cancelImport = () => {
+		setIsCodeEffectsDialogOpen( false );
+		dispatch( { type: 'RESET_STATE' } );
+	};
+
 	useEffect( () => {
+		if ( data.uploadedData && needsCodeEffectsDecision ) {
+			setIsCodeEffectsDialogOpen( true );
+
+			return;
+		}
+
 		if ( data.uploadedData ) {
 			if ( data.actionType === ACTION_TYPE.APPLY_ALL ) {
 				const includes = [];
@@ -84,7 +107,7 @@ export default function ImportKit() {
 				navigate( 'import-customization/content' );
 			}
 		}
-	}, [ data.uploadedData, dispatch, navigate, data.actionType ] );
+	}, [ data.uploadedData, dispatch, navigate, data.actionType, needsCodeEffectsDecision ] );
 
 	useEffect( () => {
 		if ( id || fileUrl ) {
@@ -167,6 +190,13 @@ export default function ImportKit() {
 			topBar={ <TopBar>{ headerContent }</TopBar> }
 		>
 			{ renderContent() }
+			<CodeEffectsDialog
+				open={ isCodeEffectsDialogOpen }
+				canAuthor={ !! codeEffects?.can_author }
+				onCancel={ cancelImport }
+				onImportWithoutCode={ () => decideCodeEffects( false ) }
+				onImportWithCode={ () => decideCodeEffects( true ) }
+			/>
 			<ProcessingErrorDialog
 				error={ error }
 				handleClose={ handleCloseError }
