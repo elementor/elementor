@@ -68,7 +68,7 @@ class Search_Products extends Abstract_Webmcp_Tool {
 	}
 
 	public function get_admin_description(): string {
-		return __( 'Let agents find products in your store.', 'elementor' );
+		return __( 'Let agents find relevant products in your store easily.', 'elementor' );
 	}
 
 	public function get_annotations(): array {
