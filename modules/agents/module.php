@@ -305,6 +305,18 @@ class Module extends BaseModule {
 		$this->markdown_manual_content = new Markdown_Manual_Content( $this->generator );
 		$this->markdown_endpoint       = new Markdown_Endpoint( $this->settings, $this->markdown_manual_content );
 
+		$this->generator->set_markdown_url_resolver( function ( \WP_Post $post ) {
+			$page_for_posts = (int) get_option( 'page_for_posts' );
+
+			if ( $page_for_posts && $page_for_posts === (int) $post->ID ) {
+				return null;
+			}
+
+			return $this->markdown_endpoint->is_markdown_access_allowed( $post )
+				? $this->markdown_endpoint->get_markdown_url( $post )
+				: null;
+		} );
+
 		$this->register_component( new Mcp_Discovery() );
 		$this->register_component( new Openapi_Spec( $this->settings ) );
 		$this->register_component( new Ucp_Discovery() );

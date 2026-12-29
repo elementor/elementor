@@ -228,7 +228,7 @@ class Link_Headers extends Feature_Component {
 			return null;
 		}
 
-		$markdown_url = $this->resolve_markdown_url( $post );
+		$markdown_url = $this->markdown_endpoint->get_markdown_url( $post );
 
 		if ( ! $markdown_url ) {
 			return null;
@@ -250,21 +250,6 @@ class Link_Headers extends Feature_Component {
 		return $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT )
 			? self::VARY_ACCEPT_HEADER
 			: null;
-	}
-
-	private function resolve_markdown_url( \WP_Post $post ): ?string {
-		if ( $this->is_static_front_page( $post ) ) {
-			return untrailingslashit( home_url() ) . self::HOMEPAGE_MARKDOWN_PATH;
-		}
-
-		$permalink = get_permalink( $post->ID );
-
-		return $permalink ? untrailingslashit( $permalink ) . '.md' : null;
-	}
-
-	private function is_static_front_page( \WP_Post $post ): bool {
-		return 'page' === get_option( 'show_on_front' )
-			&& (int) get_option( 'page_on_front' ) === $post->ID;
 	}
 
 	/**

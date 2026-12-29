@@ -26,6 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Markdown_Endpoint extends Feature_Component {
 
+	const DEFAULT_MD_CACHE_MAX_AGE = 300;
+
 	/**
 	 * Stable string identifier for this component.
 	 */
@@ -78,7 +80,54 @@ class Markdown_Endpoint extends Feature_Component {
 			add_action( 'template_redirect', [ $this, 'on_markdown_request_fallback' ], 2 );
 			add_action( 'elementor/markdown/headers', [ $this, 'on_markdown_headers' ] );
 			add_filter( 'elementor/markdown/should_serve', [ $this, 'filter_should_serve' ], 10, 2 );
+			add_action( 'wp_head', [ $this, 'print_head_markdown_link' ] );
 		}
+	}
+
+	public function print_head_markdown_link(): void {
+		if ( ! is_singular() ) {
+			return;
+		}
+
+		$post = get_queried_object();
+
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return;
+		}
+
+		if ( ! $this->is_markdown_access_allowed( $post ) ) {
+			return;
+		}
+
+		$markdown_url = $this->get_markdown_url( $post );
+
+		if ( null === $markdown_url ) {
+			return;
+		}
+
+		printf(
+			'<link rel="alternate" type="text/markdown" href="%s" />' . "\n",
+			esc_url( $markdown_url )
+		);
+	}
+
+	public function get_markdown_url( \WP_Post $post ): ?string {
+		if ( '' === (string) get_option( 'permalink_structure' ) ) {
+			return null;
+		}
+
+		if ( $this->is_static_front_page( $post ) ) {
+			return untrailingslashit( home_url() ) . '/index.md';
+		}
+
+		$permalink = get_permalink( $post->ID );
+
+		return $permalink ? untrailingslashit( $permalink ) . '.md' : null;
+	}
+
+	private function is_static_front_page( \WP_Post $post ): bool {
+		return 'page' === get_option( 'show_on_front' )
+			&& (int) get_option( 'page_on_front' ) === $post->ID;
 	}
 
 	// -------------------------------------------------------------------------
@@ -341,8 +390,16 @@ class Markdown_Endpoint extends Feature_Component {
 			return;
 		}
 
+		$post               = get_post( $post_id );
+		$allow_public_cache = $this->should_allow_public_md_cache( $post instanceof \WP_Post ? $post : null );
+
 		foreach ( $this->build_response_headers( $post_id ) as $name => $value ) {
 			header( $name . ': ' . $value );
+		}
+
+		if ( $allow_public_cache ) {
+			header_remove( 'Expires' );
+			header_remove( 'Pragma' );
 		}
 	}
 
@@ -350,13 +407,46 @@ class Markdown_Endpoint extends Feature_Component {
 	 * @return array<string, string>
 	 */
 	public function build_response_headers( int $post_id ): array {
-		return array_merge(
+		$headers = array_merge(
 			$this->build_base_markdown_headers(),
-			array_filter( wp_get_nocache_headers() ),
 			[
 				'Link' => '<' . esc_url_raw( get_permalink( $post_id ) ) . '>; rel="canonical"',
 			]
 		);
+
+		$post = get_post( $post_id );
+
+		if ( $this->should_allow_public_md_cache( $post instanceof \WP_Post ? $post : null ) ) {
+			$headers['Cache-Control'] = 'public, max-age=' . $this->get_md_cache_max_age();
+
+			return $headers;
+		}
+
+		return array_merge( $headers, array_filter( wp_get_nocache_headers() ) );
+	}
+
+	private function should_allow_public_md_cache( ?\WP_Post $post ): bool {
+		if ( ! $this->serving_md || ! ( $post instanceof \WP_Post ) ) {
+			return false;
+		}
+
+		if ( is_user_logged_in() ) {
+			return false;
+		}
+
+		return ! Woocommerce_Coming_Soon::is_hidden_from_public( $post );
+	}
+
+	private function get_md_cache_max_age(): int {
+		/**
+		 * Filters how long (in seconds) clients and shared caches may reuse
+		 * a dedicated `.md` response without revalidating.
+		 *
+		 * @param int $max_age Cache lifetime in seconds.
+		 */
+		$max_age = (int) apply_filters( 'elementor/agents/markdown/cache_max_age', self::DEFAULT_MD_CACHE_MAX_AGE );
+
+		return max( 0, $max_age );
 	}
 
 	/**
