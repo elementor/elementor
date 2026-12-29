@@ -7,6 +7,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Key_Value_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
@@ -131,6 +132,16 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 			],
 			$definition['events']
 		);
+	}
+
+	public function test_definition__an_empty_caption_is_hidden() {
+		// Act.
+		$caption = $this->get_registered_definition()['style']['defaults']['caption'];
+
+		// Assert.
+		$empty_variant = current( array_filter( $caption['variants'], fn ( array $variant ) => Style_States::EMPTY === $variant['meta']['state'] ) );
+
+		$this->assertSame( [ 'display' => [ '$$type' => 'string', 'value' => 'none' ] ], $empty_variant['props'] ?? null );
 	}
 
 	public function test_create__the_prefix_starts_removed() {
@@ -316,6 +327,14 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 		$this->assertSame( '<div data-e-part="number"></div>', $held );
 		$this->assertSame( [], $pending->getValue() );
 		$this->assertSame( 0, ob_get_level() - $this->initial_ob_level );
+	}
+
+	public function test_render__an_emptied_caption_has_nothing_inside_so_it_matches_empty() {
+		// Act.
+		$html = $this->render( $this->with_text( [ 'caption' => '' ] ) );
+
+		// Assert.
+		$this->assertMatchesRegularExpression( '/<p [^>]*data-e-part="caption"[^>]*><\/p>/', $html );
 	}
 
 	public function test_render__each_copy_formats_with_its_own_settings() {
