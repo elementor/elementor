@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { createMockPropType, renderControl } from 'test-utils';
-import { getPhrasingRestriction, type PhrasingRestriction } from '@elementor/editor-elements';
 import { htmlTagPropTypeUtil } from '@elementor/editor-props';
 import { fireEvent, screen } from '@testing-library/react';
 
@@ -9,7 +8,6 @@ import { HtmlTagControl } from '../html-tag-control';
 jest.mock( '@elementor/editor-elements', () => ( {
 	...jest.requireActual( '@elementor/editor-elements' ),
 	getElementLabel: jest.fn( () => 'Flexbox' ),
-	getPhrasingRestriction: jest.fn(),
 } ) );
 
 const propType = createMockPropType( { kind: 'plain', key: 'html-tag' } );
@@ -25,8 +23,6 @@ const CONTAINER_OPTIONS = [
 	{ label: 'Button', value: 'button' },
 ];
 
-const NO_RESTRICTION: PhrasingRestriction = { shouldRestrict: false };
-
 function renderTagControl( value: string | null, options = CONTAINER_OPTIONS ) {
 	const setValue = jest.fn();
 
@@ -41,10 +37,6 @@ function renderTagControl( value: string | null, options = CONTAINER_OPTIONS ) {
 }
 
 describe( 'HtmlTagControl', () => {
-	beforeEach( () => {
-		jest.mocked( getPhrasingRestriction ).mockReturnValue( NO_RESTRICTION );
-	} );
-
 	it( 'lists the layout tags first and keeps the text tags under "Show more"', () => {
 		// Arrange.
 		const { setValue, open } = renderTagControl( 'div' );
@@ -112,26 +104,6 @@ describe( 'HtmlTagControl', () => {
 
 		// Assert.
 		expect( screen.getByRole( 'option', { name: 'H2' } ) ).toBeInTheDocument();
-		expect( screen.queryByText( 'Show more' ) ).not.toBeInTheDocument();
-	} );
-
-	it( 'shows every tag inside a heading or paragraph container, where only inline tags are allowed', () => {
-		// Arrange.
-		jest.mocked( getPhrasingRestriction ).mockReturnValue( {
-			shouldRestrict: true,
-			reason: 'ancestor',
-			elementId: 'headline',
-			insideButton: false,
-		} );
-
-		const { open } = renderTagControl( null );
-
-		// Act.
-		open();
-
-		// Assert.
-		expect( screen.getByRole( 'option', { name: 'Inline (span)' } ) ).not.toHaveAttribute( 'aria-disabled' );
-		expect( screen.getByRole( 'option', { name: 'Div' } ) ).toHaveAttribute( 'aria-disabled', 'true' );
 		expect( screen.queryByText( 'Show more' ) ).not.toBeInTheDocument();
 	} );
 

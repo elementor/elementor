@@ -101,22 +101,15 @@ export {
 export {
 	BUTTON_HTML_TAG,
 	canElementTypeBeInline,
-	findBlockOnlyElement,
 	findPhrasingAncestor,
-	getBlockOnlyDescendantId,
 	getElementTypeOf,
-	getPhrasingAncestor,
-	getPhrasingRestriction,
 	getRenderedHtmlTag,
 	getTagSettingValue,
 	getTagsAllowedInsidePhrasing,
 	INLINE_HTML_TAG,
 	isPhrasingContainer,
-	isPhrasingSafeElementType,
-	isTagAllowedByPhrasingRestriction,
 	LINK_HTML_TAG,
 	type PhrasingAncestor,
-	type PhrasingRestriction,
 } from './phrasing-restriction';
 export { ELEMENT_STYLE_CHANGE_EVENT, styleRerenderEvents } from './styles/consts';
 export {

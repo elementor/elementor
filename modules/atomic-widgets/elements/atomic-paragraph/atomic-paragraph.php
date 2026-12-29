@@ -5,7 +5,7 @@ namespace Elementor\Modules\AtomicWidgets\Elements\Atomic_Paragraph;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Widget_Base;
 use Elementor\Modules\AtomicWidgets\Controls\Section;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Link_Control;
-use Elementor\Modules\AtomicWidgets\Controls\Types\Html_Tag_Control;
+use Elementor\Modules\AtomicWidgets\Controls\Types\Select_Control;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Has_Template;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Html_Tag_Computer;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Phrasing_Content;
@@ -108,7 +108,7 @@ class Atomic_Paragraph extends Atomic_Widget_Base {
 
 	protected function get_settings_controls(): array {
 		return [
-			Html_Tag_Control::bind_to( 'tag' )
+			Select_Control::bind_to( 'tag' )
 				->set_options([
 					[
 						'value' => 'p',

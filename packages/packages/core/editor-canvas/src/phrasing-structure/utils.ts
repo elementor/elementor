@@ -1,59 +1,13 @@
 import {
 	canElementTypeBeInline,
-	findPhrasingAncestor,
 	getElementTypeOf,
 	getTagsAllowedInsidePhrasing,
 	getTagSettingValue,
 	getWidgetsCache,
-	INLINE_HTML_TAG,
-	isPhrasingContainer,
-	isPhrasingSafeElementType,
 	type PhrasingAncestor,
 	type V1Element,
 } from '@elementor/editor-elements';
 import { getTagPropType, htmlTagPropTypeUtil, type PropValue, stringPropTypeUtil } from '@elementor/editor-props';
-
-export type ElementModel = {
-	elType?: string;
-	widgetType?: string;
-	elements?: ElementModel[];
-};
-
-/**
- * The phrasing context an element placed inside `target` would get: `target` itself, or one of its ancestors.
- * @param target
- */
-export function getPhrasingContextOf( target: V1Element | null | undefined ): PhrasingAncestor | null {
-	if ( ! target ) {
-		return null;
-	}
-
-	return findPhrasingAncestor( target );
-}
-
-export function findBlockOnlyModel( models: ElementModel[] ): ElementModel | null {
-	for ( const model of models ) {
-		if ( ! isPhrasingSafeElementType( model.widgetType || model.elType ) ) {
-			return model;
-		}
-
-		const nested = findBlockOnlyModel( model.elements ?? [] );
-
-		if ( nested ) {
-			return nested;
-		}
-	}
-
-	return null;
-}
-
-export function getElementTitle( type: string | null | undefined ): string {
-	if ( ! type ) {
-		return '';
-	}
-
-	return getWidgetsCache()?.[ type ]?.title ?? type;
-}
 
 /**
  * Whether the element may keep its tag inside the given phrasing context.
@@ -95,5 +49,3 @@ export function createTagValue( element: V1Element, tag: string ): PropValue {
 		? htmlTagPropTypeUtil.create( tag )
 		: stringPropTypeUtil.create( tag );
 }
-
-export { INLINE_HTML_TAG, isPhrasingContainer };

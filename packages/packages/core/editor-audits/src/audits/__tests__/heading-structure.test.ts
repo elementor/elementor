@@ -130,45 +130,4 @@ describe( audit.id, () => {
 			);
 		}
 	} );
-
-	it( 'counts an atomic container whose tag is a heading', async () => {
-		// Arrange.
-		const tree = [
-			{
-				id: 'c1',
-				elType: 'e-flexbox',
-				settings: { tag: { $$type: 'html-tag', value: 'h1' } },
-				elements: [ makeWidget( 'p1', 'e-paragraph', { tag: { $$type: 'string', value: 'span' } } ) ],
-			},
-			makeWidget( 'h2', 'heading', { title: 'Two', header_size: 'h2' } ),
-		];
-
-		// Act.
-		const result = await audit.evaluate( makeContext( { tree } ) );
-
-		// Assert.
-		expect( result ).toEqual( { status: 'pass' } );
-	} );
-
-	it( 'ignores an atomic heading container that has a link', async () => {
-		// Arrange.
-		const tree = [
-			makeWidget( 'h1', 'heading', { title: 'One', header_size: 'h1' } ),
-			{
-				id: 'c1',
-				elType: 'e-div-block',
-				settings: {
-					tag: { $$type: 'html-tag', value: 'h1' },
-					link: { $$type: 'link', value: { destination: { $$type: 'url', value: 'https://example.com' } } },
-				},
-				elements: [],
-			},
-		];
-
-		// Act.
-		const result = await audit.evaluate( makeContext( { tree } ) );
-
-		// Assert.
-		expect( result ).toEqual( { status: 'pass' } );
-	} );
 } );

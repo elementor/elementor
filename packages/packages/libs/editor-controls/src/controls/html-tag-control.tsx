@@ -1,11 +1,6 @@
 import * as React from 'react';
 import { useState } from 'react';
-import {
-	getElementLabel,
-	getPhrasingRestriction,
-	isTagAllowedByPhrasingRestriction,
-	type PhrasingRestriction,
-} from '@elementor/editor-elements';
+import { getElementLabel } from '@elementor/editor-elements';
 import {
 	getTagPropType,
 	htmlTagPropTypeUtil,
@@ -14,13 +9,11 @@ import {
 	type StringPropValue,
 } from '@elementor/editor-props';
 import { CollapseIcon, MenuListItem } from '@elementor/editor-ui';
-import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
 import { Select, type SelectChangeEvent, Stack, styled, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useBoundProp } from '../bound-prop-context';
 import { ConditionalControlInfotip } from '../components/conditional-control-infotip';
-import { RestrictedTagInfotip } from '../components/restricted-tag-infotip';
 import ControlActions from '../control-actions/control-actions';
 import { createControl } from '../create-control';
 import { type ControlProps } from '../utils/types';
@@ -52,12 +45,10 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 	const propTypeUtil =
 		getTagPropType( boundPropType )?.key === htmlTagPropTypeUtil.key ? htmlTagPropTypeUtil : stringPropTypeUtil;
 	const { value, setValue, disabled, placeholder } = useBoundProp( propTypeUtil );
-	const restriction = usePhrasingRestriction( elementId );
 	const [ isExpanded, setIsExpanded ] = useState( false );
 	const { mainOptions, moreOptions } = splitOptions( options );
-	// A chosen text tag, or a parent that allows only inline tags, would leave the options that matter hidden.
-	const isMoreAlwaysShown =
-		isPhrasingHtmlTag( value ) || ( restriction.shouldRestrict && 'ancestor' === restriction.reason );
+	// A chosen text tag would be hidden in the collapsed list.
+	const isMoreAlwaysShown = isPhrasingHtmlTag( value );
 	const hasShowMoreRow = moreOptions.length > 0 && ! isMoreAlwaysShown;
 	const isMoreShown = isExpanded || isMoreAlwaysShown;
 	const handleChange = ( event: SelectChangeEvent< StringPropValue[ 'value' ] > ) => {
@@ -107,12 +98,7 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 	const findOptionByValue = ( searchValue: string | null ) => options.find( ( opt ) => opt.value === searchValue );
 
 	const renderOption = ( { label, ...itemProps }: SelectOption ) => (
-		<MenuListItem
-			key={ itemProps.value }
-			{ ...itemProps }
-			disabled={ itemProps.disabled || ! isOptionAllowed( itemProps.value, restriction ) }
-			value={ itemProps.value ?? '' }
-		>
+		<MenuListItem key={ itemProps.value } { ...itemProps } value={ itemProps.value ?? '' }>
 			{ label }
 		</MenuListItem>
 	);
@@ -120,35 +106,31 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 	return (
 		<ControlActions>
 			<ConditionalControlInfotip { ...infoTipProps }>
-				<RestrictedTagInfotip restriction={ disabled ? NO_RESTRICTION : restriction }>
-					<StyledSelect
-						sx={ { overflow: 'hidden', cursor: disabled ? 'not-allowed' : undefined } }
-						displayEmpty
-						size="tiny"
-						renderValue={ renderValue }
-						value={ value ?? '' }
-						onChange={ handleChange }
-						onClose={ () => setIsExpanded( false ) }
-						disabled={ disabled }
-						fullWidth
-					>
-						{ mainOptions.map( renderOption ) }
-						{ hasShowMoreRow && (
-							<ShowMoreRow
-								key={ SHOW_MORE_ROW_KEY }
-								isExpanded={ isExpanded }
-								onToggle={ () => setIsExpanded( ( wasExpanded ) => ! wasExpanded ) }
-							/>
-						) }
-						{ isMoreShown && moreOptions.map( renderOption ) }
-					</StyledSelect>
-				</RestrictedTagInfotip>
+				<StyledSelect
+					sx={ { overflow: 'hidden', cursor: disabled ? 'not-allowed' : undefined } }
+					displayEmpty
+					size="tiny"
+					renderValue={ renderValue }
+					value={ value ?? '' }
+					onChange={ handleChange }
+					onClose={ () => setIsExpanded( false ) }
+					disabled={ disabled }
+					fullWidth
+				>
+					{ mainOptions.map( renderOption ) }
+					{ hasShowMoreRow && (
+						<ShowMoreRow
+							key={ SHOW_MORE_ROW_KEY }
+							isExpanded={ isExpanded }
+							onToggle={ () => setIsExpanded( ( wasExpanded ) => ! wasExpanded ) }
+						/>
+					) }
+					{ isMoreShown && moreOptions.map( renderOption ) }
+				</StyledSelect>
 			</ConditionalControlInfotip>
 		</ControlActions>
 	);
 } );
-
-const NO_RESTRICTION: PhrasingRestriction = { shouldRestrict: false };
 
 const SHOW_MORE_ROW_KEY = 'show-more';
 
@@ -192,30 +174,5 @@ function ShowMoreRow( { isExpanded, onToggle, ...props }: ShowMoreRowProps ) {
 				<CollapseIcon open={ isExpanded } fontSize="tiny" />
 			</Stack>
 		</MenuListItem>
-	);
-}
-
-function isOptionAllowed( value: string | null | undefined, restriction: PhrasingRestriction ): boolean {
-	return ! value || isTagAllowedByPhrasingRestriction( value, restriction );
-}
-
-const RESTRICTION_COMMANDS = [
-	'document/elements/set-settings',
-	'document/elements/create',
-	'document/elements/move',
-	'document/elements/paste',
-	'document/elements/delete',
-];
-
-/**
- * Inside a heading, paragraph, inline or button container only inline tags can be picked,
- * and a container that holds a block-only element can't become one of them.
- * @param elementId
- */
-function usePhrasingRestriction( elementId: string ): PhrasingRestriction {
-	return useListenTo(
-		RESTRICTION_COMMANDS.map( ( command ) => commandEndEvent( command ) ),
-		() => getPhrasingRestriction( elementId ),
-		[ elementId ]
 	);
 }

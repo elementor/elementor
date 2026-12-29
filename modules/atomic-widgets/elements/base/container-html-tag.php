@@ -102,7 +102,7 @@ class Container_Html_Tag {
 
 	private static function get_description( string $container_name, array $layout_tags ): string {
 		return sprintf(
-			'The HTML tag for the %1$s container. Layout tags: %2$s. Text tags: h1-h6 when the container is one heading made of parts (for example a headline with a highlighted or rotating word), p when it is one paragraph made of parts (a price line, a stat sentence), span for an inline container inside such a heading or paragraph. button for a container that is a custom designed button. With h1-h6, p, span or button, every child must be inline: child containers and e-heading/e-paragraph children use tag span, and block widgets (lists, tabs, forms, media players) are not allowed inside. a (link) and button are also set automatically when the container has a link, which wins over the chosen tag.',
+			'The HTML tag for the %1$s container. Layout tags: %2$s. Text tags: h1-h6 when the container is one heading made of parts (for example a headline with a highlighted or rotating word), p when it is one paragraph made of parts (a price line, a stat sentence), span for an inline container inside such a heading or paragraph. button for a container that is a custom designed button. With h1-h6, p, span or button, every child should be inline: child containers and e-heading/e-paragraph children are saved with tag span, and block widgets (lists, tabs, forms, media players) do not belong inside. a (link) and button are also set automatically when the container has a link, which wins over the chosen tag.',
 			$container_name,
 			implode( ', ', $layout_tags )
 		);

@@ -16,8 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * `span` tag. The editor already does this when the tag changes; this covers every other way content is saved
  * (MCP, REST, import, templates), so the stored tags match what the front end renders.
  *
- * It only changes tags. Block content placed inside such a container is left out by Nesting_Save_Guard (see Nesting_Guard),
- * unless it was already saved there.
+ * It only changes tags: other elements inside such a container are kept as they are.
  */
 class Phrasing_Save_Normalizer {
 

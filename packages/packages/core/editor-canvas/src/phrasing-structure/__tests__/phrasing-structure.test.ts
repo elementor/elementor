@@ -1,17 +1,12 @@
 import { dispatchCommandAfter } from 'test-utils';
 import { type V1Element } from '@elementor/editor-elements';
-import { notify } from '@elementor/editor-notifications';
-import { __privateRunCommandSync as runCommandSync, blockCommand } from '@elementor/editor-v1-adapters';
+import { __privateRunCommandSync as runCommandSync } from '@elementor/editor-v1-adapters';
 
-import { initBlockInPhrasingPrevention } from '../prevent-block-in-phrasing-commands';
 import { initPhrasingChildrenSync, syncPhrasingChildren } from '../sync-phrasing-children';
-
-jest.mock( '@elementor/editor-notifications', () => ( { notify: jest.fn() } ) );
 
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	...jest.requireActual( '@elementor/editor-v1-adapters' ),
 	__privateRunCommandSync: jest.fn(),
-	blockCommand: jest.fn(),
 	registerDataHook: jest.fn(),
 } ) );
 
@@ -37,11 +32,10 @@ const CONTAINER_SCHEMA = {
 function setWidgetsCache() {
 	( window as unknown as { elementor: unknown } ).elementor = {
 		widgetsCache: {
-			'e-flexbox': { phrasing_content: true, default_html_tag: 'div', atomic_props_schema: CONTAINER_SCHEMA },
-			'e-div-block': { phrasing_content: true, default_html_tag: 'div', atomic_props_schema: CONTAINER_SCHEMA },
+			'e-flexbox': { default_html_tag: 'div', atomic_props_schema: CONTAINER_SCHEMA },
+			'e-div-block': { default_html_tag: 'div', atomic_props_schema: CONTAINER_SCHEMA },
 			'e-heading': {
 				title: 'Heading',
-				phrasing_content: true,
 				default_html_tag: 'h2',
 				html_tag_follows_link: false,
 				atomic_props_schema: {
@@ -50,12 +44,11 @@ function setWidgetsCache() {
 			},
 			'e-paragraph': {
 				title: 'Paragraph',
-				phrasing_content: true,
 				default_html_tag: 'p',
 				html_tag_follows_link: false,
 				atomic_props_schema: { tag: overridable( { key: 'string', settings: { enum: [ 'p', 'span' ] } } ) },
 			},
-			'e-tabs': { title: 'Tabs', phrasing_content: false, atomic_props_schema: {} },
+			'e-tabs': { title: 'Tabs', atomic_props_schema: {} },
 		},
 	};
 }
@@ -245,102 +238,6 @@ describe( 'phrasing structure', () => {
 
 			// Assert.
 			expect( tagOf( find( root, 'text' ) ) ).toBe( 'p' );
-		} );
-	} );
-
-	describe( 'command guards', () => {
-		type Condition = ( args: Record< string, unknown > ) => boolean;
-
-		const getCondition = ( command: string ): Condition => {
-			const call = jest.mocked( blockCommand ).mock.calls.find( ( [ options ] ) => options.command === command );
-
-			return call?.[ 0 ].condition as Condition;
-		};
-
-		beforeEach( () => {
-			initBlockInPhrasingPrevention();
-		} );
-
-		it( 'blocks creating a block-only widget inside a heading container', () => {
-			// Arrange.
-			const root = build( {
-				id: 'headline',
-				type: 'e-flexbox',
-				settings: { tag: { $$type: 'html-tag', value: 'h2' } },
-			} );
-
-			// Act.
-			const blocked = getCondition( 'document/elements/create' )( {
-				container: root,
-				model: { elType: 'widget', widgetType: 'e-tabs' },
-			} );
-			const allowed = getCondition( 'document/elements/create' )( {
-				container: root,
-				model: { elType: 'widget', widgetType: 'e-paragraph' },
-			} );
-
-			// Assert.
-			expect( blocked ).toBe( true );
-			expect( allowed ).toBe( false );
-			expect( notify ).toHaveBeenCalledTimes( 1 );
-		} );
-
-		it( 'blocks moving a container that holds a block-only widget into a paragraph container', () => {
-			// Arrange.
-			const target = build( {
-				id: 'sentence',
-				type: 'e-flexbox',
-				settings: { tag: { $$type: 'html-tag', value: 'p' } },
-			} );
-			const source = build( { id: 'box', type: 'e-div-block', children: [ { id: 'tabs', type: 'e-tabs' } ] } );
-
-			// Act.
-			const blocked = getCondition( 'document/elements/move' )( { containers: [ source ], target } );
-
-			// Assert.
-			expect( blocked ).toBe( true );
-		} );
-
-		it( 'turns a tag that is not allowed inside a heading container into span', () => {
-			// Arrange.
-			const root = build( {
-				id: 'headline',
-				type: 'e-flexbox',
-				settings: { tag: { $$type: 'html-tag', value: 'h2' } },
-				children: [
-					{ id: 'title', type: 'e-heading', settings: { tag: { $$type: 'string', value: 'span' } } },
-				],
-			} );
-			const settings: Record< string, unknown > = { tag: { $$type: 'string', value: 'h3' } };
-
-			// Act.
-			const blocked = getCondition( 'document/elements/set-settings' )( {
-				container: find( root, 'title' ),
-				settings,
-			} );
-
-			// Assert.
-			expect( blocked ).toBe( false );
-			expect( settings.tag ).toEqual( { $$type: 'string', value: 'span' } );
-		} );
-
-		it( 'blocks making a container a heading while it holds a block-only widget', () => {
-			// Arrange.
-			const root = build( { id: 'section', type: 'e-flexbox', children: [ { id: 'tabs', type: 'e-tabs' } ] } );
-
-			// Act.
-			const blocked = getCondition( 'document/elements/set-settings' )( {
-				container: root,
-				settings: { tag: { $$type: 'html-tag', value: 'h2' } },
-			} );
-			const allowed = getCondition( 'document/elements/set-settings' )( {
-				container: root,
-				settings: { tag: { $$type: 'html-tag', value: 'section' } },
-			} );
-
-			// Assert.
-			expect( blocked ).toBe( true );
-			expect( allowed ).toBe( false );
 		} );
 	} );
 } );

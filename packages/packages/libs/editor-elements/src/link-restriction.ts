@@ -3,8 +3,7 @@ import { type LinkPropValue } from '@elementor/editor-props';
 import { getElementSetting } from './sync/get-element-setting';
 import { getPreviewElementDOM } from './sync/get-preview-element-dom';
 
-// A container whose HTML Tag is Button counts too: it's a button without a link, and nothing interactive may sit inside it.
-const ANCHOR_SELECTOR = 'a, button.e-con, [data-action-link]';
+const ANCHOR_SELECTOR = 'a, [data-action-link]';
 const MENU_SELECTOR = '[data-element_type="e-menu"]';
 
 type LinkValue = LinkPropValue[ 'value' ];

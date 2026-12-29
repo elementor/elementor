@@ -73,7 +73,7 @@ Place a component as the self-closing leaf tag `<e-component configuration-id="m
 # XML STRUCTURE
 - Use widget tags: `<e-button configuration-id="primary-button"></e-button>`
 - Containers: "e-div-block", "e-grid", "e-flexbox"
-- One heading or paragraph made of parts (a headline with a highlighted word, a price line, a stat sentence): set the container's `tag` to `h1`-`h6` or `p`, not a div with loose text widgets. Everything inside it is inline: the server saves child containers, `e-heading` and `e-paragraph` inside it with `tag: span`, and block widgets (lists, tabs, forms, dividers, media players) are left out with an `element_removed` warning, so place them outside it. Use `span` for an inner container part, and `button` for a container that is a custom designed button
+- One heading or paragraph made of parts (a headline with a highlighted word, a price line, a stat sentence): set the container's `tag` to `h1`-`h6` or `p`, not a div with loose text widgets. Everything inside it is inline: the server saves child containers, `e-heading` and `e-paragraph` inside it with `tag: span`, and block widgets (lists, tabs, forms, media players) do not belong there. Use `span` for an inner container part, and `button` for a container that is a custom designed button
 - Navigation menus (links, dropdowns, hamburgers): `e-menu` (see MENUS); never plain containers.
 - Every element needs a unique `configuration-id` — see **ID RULES**
 - No other attributes, classes, element ids, or text nodes in XML

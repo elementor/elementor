@@ -1,17 +1,12 @@
 import {
-	getBlockOnlyDescendantId,
-	getPhrasingAncestor,
-	getPhrasingRestriction,
+	findPhrasingAncestor,
 	getRenderedHtmlTag,
-	isTagAllowedByPhrasingRestriction,
+	getTagsAllowedInsidePhrasing,
+	isPhrasingContainer,
 } from '../phrasing-restriction';
 import { type V1Element } from '../sync/types';
 
 const elementsById = new Map< string, V1Element >();
-
-jest.mock( '../sync/get-container', () => ( {
-	getContainer: jest.fn( ( id: string ) => elementsById.get( id ) ?? null ),
-} ) );
 
 type ElementSpec = {
 	id: string;
@@ -34,19 +29,17 @@ const TEXT_TAG_SCHEMA = { tag: overridable( { key: 'string', settings: { enum: [
 function setWidgetsCache() {
 	( window as unknown as { elementor: unknown } ).elementor = {
 		widgetsCache: {
-			'e-flexbox': { phrasing_content: true, default_html_tag: 'div', atomic_props_schema: CONTAINER_TAG_SCHEMA },
+			'e-flexbox': { default_html_tag: 'div', atomic_props_schema: CONTAINER_TAG_SCHEMA },
 			'e-div-block': {
-				phrasing_content: true,
 				default_html_tag: 'div',
 				atomic_props_schema: CONTAINER_TAG_SCHEMA,
 			},
 			'e-paragraph': {
-				phrasing_content: true,
 				default_html_tag: 'p',
 				html_tag_follows_link: false,
 				atomic_props_schema: TEXT_TAG_SCHEMA,
 			},
-			'e-tabs': { phrasing_content: false, default_html_tag: 'div', atomic_props_schema: {} },
+			'e-tabs': { default_html_tag: 'div', atomic_props_schema: {} },
 		},
 	};
 }
@@ -81,6 +74,8 @@ function build( spec: ElementSpec, parent?: V1Element ): V1Element {
 }
 
 const tag = ( value: string ) => ( { $$type: 'html-tag', value } );
+
+const ancestorOf = ( id: string ) => findPhrasingAncestor( elementsById.get( id )?.parent );
 
 describe( 'phrasing-restriction', () => {
 	beforeEach( () => {
@@ -131,11 +126,11 @@ describe( 'phrasing-restriction', () => {
 		} );
 
 		// Act.
-		const ancestor = getPhrasingAncestor( 'text' );
+		const ancestor = ancestorOf( 'text' );
 
 		// Assert.
 		expect( ancestor ).toEqual( { elementId: 'heading', tag: 'span', insideButton: true } );
-		expect( getPhrasingAncestor( 'button' ) ).toBeNull();
+		expect( ancestorOf( 'button' ) ).toBeNull();
 	} );
 
 	it( 'leaves the children of a linked or action container free, as before', () => {
@@ -156,9 +151,9 @@ describe( 'phrasing-restriction', () => {
 		} );
 
 		// Act & Assert.
-		expect( getPhrasingAncestor( 'in-action' ) ).toBeNull();
-		expect( getPhrasingAncestor( 'in-link' ) ).toBeNull();
-		expect( getPhrasingRestriction( 'in-action' ) ).toEqual( { shouldRestrict: false } );
+		expect( ancestorOf( 'in-action' ) ).toBeNull();
+		expect( ancestorOf( 'in-link' ) ).toBeNull();
+		expect( isPhrasingContainer( elementsById.get( 'action' ) ) ).toBe( false );
 	} );
 
 	it( 'counts an action container as a button for a heading container inside it', () => {
@@ -178,83 +173,12 @@ describe( 'phrasing-restriction', () => {
 		} );
 
 		// Act & Assert.
-		expect( getPhrasingAncestor( 'part' ) ).toEqual( { elementId: 'heading', tag: 'h3', insideButton: true } );
+		expect( ancestorOf( 'part' ) ).toEqual( { elementId: 'heading', tag: 'h3', insideButton: true } );
 	} );
 
-	it( 'limits an element inside a heading container to inline tags', () => {
-		// Arrange.
-		build( {
-			id: 'heading',
-			type: 'e-flexbox',
-			settings: { tag: tag( 'h2' ) },
-			children: [ { id: 'part', type: 'e-div-block', settings: { tag: tag( 'span' ) } } ],
-		} );
-
-		// Act.
-		const restriction = getPhrasingRestriction( 'part' );
-
-		// Assert.
-		expect( restriction ).toEqual( {
-			shouldRestrict: true,
-			reason: 'ancestor',
-			elementId: 'heading',
-			insideButton: false,
-		} );
-		expect( isTagAllowedByPhrasingRestriction( 'span', restriction ) ).toBe( true );
-		expect( isTagAllowedByPhrasingRestriction( 'button', restriction ) ).toBe( true );
-		expect( isTagAllowedByPhrasingRestriction( 'div', restriction ) ).toBe( false );
-		expect( isTagAllowedByPhrasingRestriction( 'h3', restriction ) ).toBe( false );
-	} );
-
-	it( 'allows only span inside a button', () => {
-		// Arrange.
-		build( {
-			id: 'button',
-			type: 'e-flexbox',
-			settings: { tag: tag( 'button' ) },
-			children: [ { id: 'part', type: 'e-div-block' } ],
-		} );
-
-		// Act.
-		const restriction = getPhrasingRestriction( 'part' );
-
-		// Assert.
-		expect( isTagAllowedByPhrasingRestriction( 'span', restriction ) ).toBe( true );
-		expect( isTagAllowedByPhrasingRestriction( 'button', restriction ) ).toBe( false );
-	} );
-
-	it( 'keeps a container that holds a block-only element from becoming a heading, paragraph, inline or button', () => {
-		// Arrange.
-		build( {
-			id: 'section',
-			type: 'e-flexbox',
-			children: [ { id: 'wrapper', type: 'e-div-block', children: [ { id: 'tabs', type: 'e-tabs' } ] } ],
-		} );
-
-		// Act.
-		const restriction = getPhrasingRestriction( 'section' );
-
-		// Assert.
-		expect( getBlockOnlyDescendantId( 'section' ) ).toBe( 'tabs' );
-		expect( restriction ).toEqual( { shouldRestrict: true, reason: 'descendant', elementId: 'tabs' } );
-		expect( isTagAllowedByPhrasingRestriction( 'section', restriction ) ).toBe( true );
-		expect( isTagAllowedByPhrasingRestriction( 'h2', restriction ) ).toBe( false );
-		expect( isTagAllowedByPhrasingRestriction( 'p', restriction ) ).toBe( false );
-		expect( isTagAllowedByPhrasingRestriction( 'button', restriction ) ).toBe( false );
-	} );
-
-	it( 'does not restrict a container with only inline-safe content', () => {
-		// Arrange.
-		build( {
-			id: 'section',
-			type: 'e-flexbox',
-			children: [
-				{ id: 'text', type: 'e-paragraph' },
-				{ id: 'part', type: 'e-div-block' },
-			],
-		} );
-
+	it( 'allows span, links and buttons inside a phrasing container, and only span inside a button', () => {
 		// Act & Assert.
-		expect( getPhrasingRestriction( 'section' ) ).toEqual( { shouldRestrict: false } );
+		expect( getTagsAllowedInsidePhrasing( false ) ).toEqual( [ 'span', 'a', 'button' ] );
+		expect( getTagsAllowedInsidePhrasing( true ) ).toEqual( [ 'span' ] );
 	} );
 } );

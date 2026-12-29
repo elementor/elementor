@@ -1,6 +1,5 @@
 import { getTagPropType, isPhrasingHtmlTag } from '@elementor/editor-props';
 
-import { getContainer } from './sync/get-container';
 import { getWidgetsCache } from './sync/get-widgets-cache';
 import { type V1Element } from './sync/types';
 import { type ElementID } from './types';
@@ -29,22 +28,6 @@ export type PhrasingAncestor = {
 	insideButton: boolean;
 };
 
-export type PhrasingRestriction =
-	| {
-			shouldRestrict: true;
-			reason: 'ancestor';
-			elementId: ElementID;
-			insideButton: boolean;
-	  }
-	| {
-			shouldRestrict: true;
-			reason: 'descendant';
-			elementId: ElementID;
-	  }
-	| {
-			shouldRestrict: false;
-	  };
-
 type TagSettingValue = { $$type?: string; value?: unknown } | null | undefined;
 
 type LinkSettingValue = {
@@ -63,20 +46,6 @@ export function getElementTypeOf( element: V1Element | null | undefined ): strin
 		( element.model.get( 'elType' ) as string ) ||
 		null
 	);
-}
-
-/**
- * Whether the element type's markup is inline content, so it may sit inside a heading, paragraph, inline or button container.
- * @param type
- */
-export function isPhrasingSafeElementType( type: string | null | undefined ): boolean {
-	if ( ! type ) {
-		return false;
-	}
-
-	const config = getWidgetsCache()?.[ type ] as { phrasing_content?: boolean } | undefined;
-
-	return true === config?.phrasing_content;
 }
 
 /**
@@ -166,14 +135,10 @@ export function isPhrasingContainer( element: V1Element | null | undefined ): bo
 }
 
 /**
- * The closest ancestor whose content must be inline, and whether any ancestor on the way is a button
- * (nothing interactive may sit inside a button).
- * @param elementId
+ * The closest ancestor (from `start` up) whose content must be inline, and whether any ancestor on the way is a
+ * button (nothing interactive may sit inside a button).
+ * @param start
  */
-export function getPhrasingAncestor( elementId: ElementID ): PhrasingAncestor | null {
-	return findPhrasingAncestor( getContainer( elementId )?.parent );
-}
-
 export function findPhrasingAncestor( start: V1Element | null | undefined ): PhrasingAncestor | null {
 	let closest: { elementId: ElementID; tag: string } | null = null;
 	let insideButton = false;
@@ -198,83 +163,11 @@ export function findPhrasingAncestor( start: V1Element | null | undefined ): Phr
 }
 
 /**
- * The first element inside the given one that can't be inline content, or `null` when all of them can.
- * @param elementId
- */
-export function getBlockOnlyDescendantId( elementId: ElementID ): ElementID | null {
-	return findBlockOnlyElement( getContainer( elementId )?.children ?? [] )?.id ?? null;
-}
-
-export function findBlockOnlyElement( elements: V1Element[] ): V1Element | null {
-	for ( const element of elements ) {
-		if ( ! isPhrasingSafeElementType( getElementTypeOf( element ) ) ) {
-			return element;
-		}
-
-		const nested = findBlockOnlyElement( element.children ?? [] );
-
-		if ( nested ) {
-			return nested;
-		}
-	}
-
-	return null;
-}
-
-/**
  * The tags an element may keep inside a phrasing ancestor: `span`, plus a link or a button when no ancestor is a button.
  * @param insideButton
  */
 export function getTagsAllowedInsidePhrasing( insideButton: boolean ): string[] {
 	return insideButton ? [ INLINE_HTML_TAG ] : [ INLINE_HTML_TAG, LINK_HTML_TAG, BUTTON_HTML_TAG ];
-}
-
-/**
- * Why the element's HTML Tag choices are limited:
- * - `ancestor`: it sits inside a heading, paragraph, inline or button container, so it must stay inline.
- * - `descendant`: it holds an element that can't be inline, so it can't become a heading, paragraph, inline or button.
- * @param elementId
- */
-export function getPhrasingRestriction( elementId: ElementID ): PhrasingRestriction {
-	const ancestor = getPhrasingAncestor( elementId );
-
-	if ( ancestor ) {
-		return {
-			shouldRestrict: true,
-			reason: 'ancestor',
-			elementId: ancestor.elementId,
-			insideButton: ancestor.insideButton,
-		};
-	}
-
-	const blockOnlyDescendantId = getBlockOnlyDescendantId( elementId );
-
-	if ( blockOnlyDescendantId ) {
-		return {
-			shouldRestrict: true,
-			reason: 'descendant',
-			elementId: blockOnlyDescendantId,
-		};
-	}
-
-	return { shouldRestrict: false };
-}
-
-/**
- * Whether the given tag may be chosen for the element under the restriction.
- * @param tag
- * @param restriction
- */
-export function isTagAllowedByPhrasingRestriction( tag: string, restriction: PhrasingRestriction ): boolean {
-	if ( ! restriction.shouldRestrict ) {
-		return true;
-	}
-
-	if ( 'ancestor' === restriction.reason ) {
-		return getTagsAllowedInsidePhrasing( restriction.insideButton ).includes( tag );
-	}
-
-	return ! isPhrasingHtmlTag( tag );
 }
 
 function isRecord( value: unknown ): value is Record< string, unknown > {

@@ -93,7 +93,6 @@ abstract class Atomic_Widget_Base extends Widget_Base {
 		$config['default_html_tag'] = static::get_computed_html_tag( [] );
 		$config['html_tag_follows_link'] = static::html_tag_follows_link();
 		$config['meta'] = $this->get_meta();
-		$config['phrasing_content'] = Phrasing_Content::is_safe_element_type( $this->get_name() );
 		$config['new_until_version'] = self::NEW_ATOMIC_WIDGETS[ $this->get_name() ] ?? '';
 
 		return $config;

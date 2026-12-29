@@ -23,34 +23,6 @@ class Phrasing_Content {
 	const CONTEXT_KEY = 'phrasing-content';
 
 	/**
-	 * Element types whose markup is inline (phrasing) content, so they can sit inside a heading,
-	 * paragraph, inline or button container. Containers, headings and paragraphs render as `span` there.
-	 */
-	const SAFE_ELEMENT_TYPES = [
-		'e-flexbox',
-		'e-div-block',
-		'e-grid',
-		'e-heading',
-		'e-paragraph',
-		'e-button',
-		'e-image',
-		'e-svg',
-	];
-
-	public static function get_safe_element_types(): array {
-		/**
-		 * Filters the element types allowed inside a heading, paragraph, inline or button container.
-		 *
-		 * @param string[] $types Element types whose markup is inline content.
-		 */
-		return apply_filters( 'elementor/atomic-widgets/phrasing-content/element-types', self::SAFE_ELEMENT_TYPES );
-	}
-
-	public static function is_safe_element_type( string $type ): bool {
-		return in_array( $type, self::get_safe_element_types(), true );
-	}
-
-	/**
 	 * @param string $tag       The tag the element renders with.
 	 * @param bool   $from_link Whether the tag comes from an active link (`a`, or `button` for an action). A linked
 	 *                          element keeps the content it had before these tags existed, so it starts no context.
