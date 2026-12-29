@@ -2,11 +2,8 @@
 
 namespace Elementor\Modules\WpRest\Classes;
 
-<<<<<<< HEAD
 use Elementor\Core\Base\Document;
-=======
 use Elementor\Core\Utils\Link_Attributes_Filter;
->>>>>>> fb3c93a77f (Internal: Consolidated fixes for release/stable [ED-27249] (#39049))
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
@@ -45,12 +42,9 @@ class Elementor_Post_Meta {
 			$this->register_elementor_data_meta( $post_type );
 			$this->register_page_settings_meta( $post_type );
 
-<<<<<<< HEAD
 			add_filter( "rest_pre_insert_{$post_type}", [ $this, 'reject_excess_interactions' ], 10, 2 );
-			add_filter( "rest_prepare_{$post_type}", [ $this, 'attach_stripped_code_effects_header' ], 10, 3 );
-=======
 			add_filter( "rest_pre_insert_{$post_type}", [ $this, 'set_stored_link_attributes_source' ], 10, 2 );
->>>>>>> fb3c93a77f (Internal: Consolidated fixes for release/stable [ED-27249] (#39049))
+			add_filter( "rest_prepare_{$post_type}", [ $this, 'attach_stripped_code_effects_header' ], 10, 3 );
 
 			if ( Utils::has_pro() ) {
 				$this->register_conditions_meta( $post_type );
