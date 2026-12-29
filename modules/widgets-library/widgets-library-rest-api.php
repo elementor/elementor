@@ -51,7 +51,9 @@ class Widgets_Library_REST_API {
 				->build();
 		}
 
-		return Response_Builder::make( array_map( fn ( array $widget ) => $this->build_list_item( $widget ), $widgets ) )->build();
+		$supported_widgets = array_filter( $widgets, fn ( array $widget ) => null !== $this->version_picker->pick( $widget['versions'] ) );
+
+		return Response_Builder::make( array_values( array_map( fn ( array $widget ) => $this->build_list_item( $widget ), $supported_widgets ) ) )->build();
 	}
 
 	private function build_list_item( array $widget ): array {
@@ -62,7 +64,6 @@ class Widgets_Library_REST_API {
 			'keywords' => array_values( array_map( 'sanitize_text_field', $widget['keywords'] ) ),
 			'added_at' => sanitize_text_field( $widget['added_at'] ),
 			'images' => array_values( array_map( fn ( string $path ) => esc_url_raw( Catalog::BASE_URL . $path ), $widget['images'] ) ),
-			'is_supported' => null !== $this->version_picker->pick( $widget['versions'] ),
 			'required_version' => sanitize_text_field( $this->version_picker->get_required_version( $widget['versions'] ) ),
 		];
 	}
