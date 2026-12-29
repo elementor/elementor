@@ -356,11 +356,11 @@ class Animated_Stat implements Has_Frontend_Handlers {
 
 	private static function add_settings( Widget_Definition $definition ): void {
 		$separator_labels = [
-			'comma' => __( 'Comma (12,500)', 'elementor' ),
-			'period' => __( 'Period (12.500)', 'elementor' ),
-			'space' => __( 'Space (12 500)', 'elementor' ),
-			'apostrophe' => __( "Apostrophe (12'500)", 'elementor' ),
-			'none' => __( 'None (12500)', 'elementor' ),
+			'comma' => __( 'Comma', 'elementor' ),
+			'period' => __( 'Period', 'elementor' ),
+			'space' => __( 'Space', 'elementor' ),
+			'apostrophe' => __( 'Apostrophe', 'elementor' ),
+			'none' => __( 'None', 'elementor' ),
 		];
 
 		$definition

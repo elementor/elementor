@@ -67,6 +67,20 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 		$this->assertSame( [ 'prefix', 'suffix', 'caption' ], array_values( $removable ) );
 	}
 
+	public function test_registry__the_separator_options_are_named_without_an_example() {
+		// Arrange.
+		$controls = json_decode( wp_json_encode( $this->get_registered_definition()['settings']['controls'] ), true );
+
+		// Act.
+		$separator = array_values( array_filter( $controls, fn ( array $control ) => 'separator' === $control['value']['bind'] ) )[0];
+
+		// Assert.
+		$this->assertSame(
+			[ 'Comma', 'Period', 'Space', 'Apostrophe', 'None' ],
+			array_column( $separator['value']['props']['options'], 'label' )
+		);
+	}
+
 	public function test_registry__motion_lists_every_motion_setting() {
 		// Act.
 		$motion = $this->get_registered_definition()['general'][1]['fields'];
