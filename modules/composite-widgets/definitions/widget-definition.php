@@ -29,9 +29,6 @@ class Widget_Definition {
 	const INITIAL_STATE_PART_KEY = 'part';
 	const INITIAL_STATE_STATE_KEY = 'state';
 	const INITIAL_STATE_SETTING_KEY = 'setting';
-	const EMPTY_STATES_KEY = 'empty_states';
-	const EMPTY_STATE_PART_KEY = 'part';
-	const EMPTY_STATE_PROP_KEY = 'prop';
 
 	private string $id;
 	private int $version = self::DEFAULT_VERSION;
@@ -62,9 +59,6 @@ class Widget_Definition {
 
 	/** @var array<int, array{part: string, state: string, setting: string}> */
 	private array $initial_states = [];
-
-	/** @var array<int, array{part: string, prop: string}> */
-	private array $empty_states = [];
 
 	/**
 	 * Ids are `<vendor>/<group>/<name>`. The group is `<vendor>/<group>`: `elementor/core` is built into Core,
@@ -195,19 +189,6 @@ class Widget_Definition {
 		return $this;
 	}
 
-	/**
-	 * The part gets the `e--empty` class state (`Style_States::EMPTY`) while its text prop renders empty, so its styles
-	 * can hide it, or close the gap it leaves, without custom CSS. The server adds it, so it's part of the first paint.
-	 */
-	public function empty_state( string $part, string $prop ): self {
-		$this->empty_states[] = [
-			self::EMPTY_STATE_PART_KEY => $part,
-			self::EMPTY_STATE_PROP_KEY => $prop,
-		];
-
-		return $this;
-	}
-
 	public function build(): array {
 		$definition = [
 			'id' => $this->id,
@@ -225,7 +206,6 @@ class Widget_Definition {
 			self::SETTINGS_KEY => $this->build_settings(),
 			self::EVENTS_KEY => empty( $this->events ) ? null : $this->events,
 			self::INITIAL_STATES_KEY => empty( $this->initial_states ) ? null : $this->initial_states,
-			self::EMPTY_STATES_KEY => empty( $this->empty_states ) ? null : $this->empty_states,
 		];
 
 		return array_filter( $definition, fn ( $value ) => null !== $value );

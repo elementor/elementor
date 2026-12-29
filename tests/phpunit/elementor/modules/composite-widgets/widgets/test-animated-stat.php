@@ -7,7 +7,6 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Key_Value_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
@@ -132,14 +131,6 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 			],
 			$definition['events']
 		);
-	}
-
-	public function test_definition__marks_an_empty_caption() {
-		// Act.
-		$empty_states = $this->get_registered_definition()['empty_states'];
-
-		// Assert.
-		$this->assertSame( [ [ 'part' => 'caption', 'prop' => 'paragraph' ] ], $empty_states );
 	}
 
 	public function test_create__the_prefix_starts_removed() {
@@ -327,16 +318,6 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 		$this->assertSame( 0, ob_get_level() - $this->initial_ob_level );
 	}
 
-	public function test_render__an_empty_caption_is_marked_empty() {
-		// Act.
-		$default_html = $this->render( $this->create_instance() );
-		$empty_html = $this->render( $this->with_text( [ 'caption' => '' ] ) );
-
-		// Assert.
-		$this->assertFalse( $this->part_has_class( $default_html, 'caption', Style_States::EMPTY ) );
-		$this->assertTrue( $this->part_has_class( $empty_html, 'caption', Style_States::EMPTY ) );
-	}
-
 	public function test_render__each_copy_formats_with_its_own_settings() {
 		// Act.
 		$first = $this->render( $this->with_config( [ 'separator' => String_Prop_Type::generate( 'period' ) ] ) );
@@ -447,12 +428,6 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 		preg_match( '/\sdir="([^"]*)"/', $matches[0] ?? '', $dir );
 
 		return $dir[1] ?? null;
-	}
-
-	private function part_has_class( string $html, string $part, string $class ): bool {
-		preg_match( '/<[^>]*\bclass="([^"]*\b' . preg_quote( self::CLASS_PREFIX . '__' . $part, '/' ) . '\b[^"]*)"/', $html, $matches );
-
-		return in_array( $class, explode( ' ', $matches[1] ?? '' ), true );
 	}
 
 	private function render( array $element_data ): string {

@@ -4,7 +4,6 @@ import { __ } from '@wordpress/i18n';
 
 import { initPartSelectionGuard } from './closed-structure/part-selection-guard';
 import { initStructureGuards } from './closed-structure/structure-guards';
-import { initEmptyState } from './empty-state/init-empty-state';
 import { initWidgetGeneral } from './general/init-widget-general';
 import { initHandle } from './handle/init-handle';
 import { initWidgetHeader } from './header/init-widget-header';
@@ -38,7 +37,6 @@ export function init() {
 	initWidgetStyle();
 	initWidgetStyles();
 	initInitialState();
-	initEmptyState();
 	initDeclaredEvents();
 	initWidgetSettings();
 	initNavigatorIcon();

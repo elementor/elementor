@@ -8,7 +8,6 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
-use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset_Option;
@@ -111,7 +110,7 @@ class Animated_Stat_Styles {
 				'font-size' => self::px( 18 ),
 				'line-height' => self::custom_size( '1.4' ),
 				'margin' => self::px( 0 ),
-			] )->add_variant( self::state( Style_States::EMPTY, [ 'display' => self::string( 'none' ) ] ) ),
+			] ),
 		];
 	}
 

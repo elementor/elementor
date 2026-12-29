@@ -154,11 +154,6 @@ export type CompositeWidgetInitialState = {
 	setting: string;
 };
 
-export type CompositeWidgetEmptyState = {
-	part: string;
-	prop: string;
-};
-
 export type CompositeWidgetDefinition = {
 	id: string;
 	version: number;
@@ -173,7 +168,6 @@ export type CompositeWidgetDefinition = {
 	style?: CompositeWidgetStyle;
 	settings?: CompositeWidgetSettings;
 	initial_states?: CompositeWidgetInitialState[];
-	empty_states?: CompositeWidgetEmptyState[];
 	events?: CompositeWidgetEvent[];
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;

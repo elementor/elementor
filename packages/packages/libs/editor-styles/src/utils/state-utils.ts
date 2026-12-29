@@ -18,7 +18,6 @@ const CLASS_STATES: StyleDefinitionClassState[] = [
 	'e--expanded',
 	'e--leaving',
 	'e--root-hovered',
-	'e--empty',
 ];
 
 function getAdditionalStates( state: StyleDefinitionState ): StyleDefinitionAdditionalPseudoState[] {

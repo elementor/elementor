@@ -82,8 +82,7 @@ class Animated_Stat implements Has_Frontend_Handlers {
 			->general( self::general() )
 			->interactions( self::interactions() )
 			->event( self::EVENT_COUNT_START, 'root', __( 'Count starts', 'elementor' ) )
-			->event( self::EVENT_COUNT_END, 'root', __( 'Count ends', 'elementor' ) )
-			->empty_state( 'caption', 'paragraph' );
+			->event( self::EVENT_COUNT_END, 'root', __( 'Count ends', 'elementor' ) );
 
 		self::add_settings( $definition );
 		Animated_Stat_Styles::add_to( $definition );
