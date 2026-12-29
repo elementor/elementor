@@ -39,7 +39,7 @@ describe( 'usePoppySettings', () => {
 
 	it( 'saves only the poppy flag, tracks the toggle and applies the server status', async () => {
 		// Arrange
-		const { result } = renderHook( () => usePoppySettings( initialState, true ) );
+		const { result } = renderHook( () => usePoppySettings( initialState ) );
 
 		// Act
 		await act( () => result.current.toggleEnabled() );
@@ -57,7 +57,7 @@ describe( 'usePoppySettings', () => {
 	it( 'rolls the toggle back and exposes the error when saving fails', async () => {
 		// Arrange
 		saveAgentReadySettings.mockRejectedValue( new Error( 'Save failed' ) );
-		const { result } = renderHook( () => usePoppySettings( initialState, true ) );
+		const { result } = renderHook( () => usePoppySettings( initialState ) );
 
 		// Act
 		await act( () => result.current.toggleEnabled() );
@@ -70,7 +70,7 @@ describe( 'usePoppySettings', () => {
 
 	it( 'tracks the preview and loads the document when it opens', async () => {
 		// Arrange
-		const { result } = renderHook( () => usePoppySettings( initialState, true ) );
+		const { result } = renderHook( () => usePoppySettings( initialState ) );
 
 		// Act
 		await act( async () => result.current.openPreview() );
@@ -83,31 +83,25 @@ describe( 'usePoppySettings', () => {
 		expect( result.current.previewDocument ).toEqual( DOCUMENT );
 	} );
 
-	it( 'turns on and checks the live status after Agent discovery turned it on', async () => {
+	it.each( [
+		[ 'on', true ],
+		[ 'off', false ],
+	] )( 'turns %s and checks the live status when Agent discovery is toggled', async ( name, isDiscoveryEnabled ) => {
 		// Arrange
-		const { result } = renderHook( () => usePoppySettings( initialState, true ) );
+		const { result } = renderHook( () => usePoppySettings( initialState ) );
 
 		// Act
-		await act( () => result.current.turnOnWithDiscovery() );
+		await act( () => result.current.syncWithDiscovery( isDiscoveryEnabled ) );
 
 		// Assert
-		expect( result.current.isEnabled ).toBe( true );
+		expect( result.current.isEnabled ).toBe( isDiscoveryEnabled );
 		expect( result.current.status ).toEqual( LIVE_STATUS );
 		expect( saveAgentReadySettings ).not.toHaveBeenCalled();
 	} );
 
-	it( 'reports not applicable while Agent discovery is off', () => {
-		// Arrange & Act
-		const { result } = renderHook( () => usePoppySettings( initialState, false ) );
-
-		// Assert
-		expect( result.current.status.state ).toBe( 'not_applicable' );
-		expect( result.current.status.reason ).toBe( 'discovery_off' );
-	} );
-
 	it( 'checks the live status on load when Poppy is already on', async () => {
 		// Arrange & Act
-		const { result } = renderHook( () => usePoppySettings( { ...initialState, enabled: true }, true ) );
+		const { result } = renderHook( () => usePoppySettings( { ...initialState, enabled: true } ) );
 		await act( async () => {} );
 
 		// Assert
@@ -117,7 +111,7 @@ describe( 'usePoppySettings', () => {
 
 	it( 'reports it is checking until the on-load check returns', async () => {
 		// Arrange & Act
-		const { result } = renderHook( () => usePoppySettings( { ...initialState, enabled: true }, true ) );
+		const { result } = renderHook( () => usePoppySettings( { ...initialState, enabled: true } ) );
 
 		// Assert
 		expect( result.current.isChecking ).toBe( true );
@@ -134,11 +128,31 @@ describe( 'usePoppySettings', () => {
 		fetchPoppyStatus.mockRejectedValue( new Error( 'Network down' ) );
 
 		// Act
-		const { result } = renderHook( () => usePoppySettings( { ...initialState, enabled: true }, true ) );
+		const { result } = renderHook( () => usePoppySettings( { ...initialState, enabled: true } ) );
 		await act( async () => {} );
 
 		// Assert
 		expect( result.current.status.state ).toBe( 'unknown' );
 		expect( result.current.saveError ).toBe( '' );
+	} );
+
+	it( 'ignores a status response that arrives after a newer request', async () => {
+		// Arrange
+		const resolvers = [];
+		fetchPoppyStatus.mockImplementation( () => new Promise( ( resolve ) => resolvers.push( resolve ) ) );
+		const { result } = renderHook( () => usePoppySettings( initialState ) );
+		act( () => {
+			result.current.refreshStatus();
+			result.current.refreshStatus();
+		} );
+
+		// Act
+		await act( async () => resolvers[ 1 ]( { status: OFF_STATUS, document: null } ) );
+		await act( async () => resolvers[ 0 ]( { status: LIVE_STATUS, document: DOCUMENT } ) );
+
+		// Assert
+		expect( result.current.status ).toEqual( OFF_STATUS );
+		expect( result.current.previewDocument ).toBeNull();
+		expect( result.current.isChecking ).toBe( false );
 	} );
 } );

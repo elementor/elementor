@@ -24,7 +24,7 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => 
 
 const LIVE_STATUS = { state: 'live', reason: null, message: '' };
 
-const DISCOVERY_OFF_STATUS = { state: 'not_applicable', reason: 'discovery_off', message: 'Turn on Agent discovery to publish this file.' };
+const OFF_STATUS = { state: 'off', reason: null, message: '' };
 
 const SCAN_WITH_POPPY_ROW = {
 	score: 50,
@@ -88,16 +88,38 @@ describe( 'useScannerFlow Poppy sync', () => {
 		expect( result.current.isPoppyEnabled ).toBe( false );
 	} );
 
-	it( 'shows the discovery module on after Create for me on the Poppy row', async () => {
+	it( 'saves only Poppy and leaves discovery off after Create for me and Undo', async () => {
 		// Arrange
 		const { result } = renderFlow();
 
 		// Act
 		await act( () => result.current.applyPoppyFix() );
+		const isAccessOnAfterFix = result.current.isAgentAccessOn;
+		await act( () => result.current.undoPoppyFix() );
 
 		// Assert
-		expect( result.current.moduleEnabled.agent_discovery ).toBe( true );
-		expect( result.current.isPoppyEnabled ).toBe( true );
+		expect( saveAgentReadySettings.mock.calls ).toEqual( [
+			[ { agent_discovery: { poppy_enabled: true } } ],
+			[ { agent_discovery: { poppy_enabled: false } } ],
+		] );
+		expect( result.current.moduleEnabled.agent_discovery ).toBe( false );
+		expect( isAccessOnAfterFix ).toBe( true );
+		expect( result.current.isAgentAccessOn ).toBe( false );
+	} );
+
+	it( 'shows Poppy off when a discovery check is turned off', async () => {
+		// Arrange
+		undoCheckFix.mockResolvedValue();
+		const { result } = renderHook( () => useScannerFlow( {
+			isActivated: true,
+			agentDiscoveryConfig: { enabled: true, poppy: { enabled: true } },
+		} ) );
+
+		// Act
+		await act( async () => result.current.setCheckEnabled( { id: 'agent-discovery' }, false ) );
+
+		// Assert
+		expect( result.current.isPoppyEnabled ).toBe( false );
 	} );
 
 	it( 'checks the status again once Agent discovery is saved back on', async () => {
@@ -114,7 +136,7 @@ describe( 'useScannerFlow Poppy sync', () => {
 			};
 		} ) );
 		fetchPoppyStatus.mockImplementation( async () => ( {
-			status: isDiscoverySaved ? LIVE_STATUS : DISCOVERY_OFF_STATUS,
+			status: isDiscoverySaved ? LIVE_STATUS : OFF_STATUS,
 		} ) );
 		const { result } = renderHook( () => useScannerFlow( {
 			isActivated: true,

@@ -19,8 +19,6 @@ const BLOCKED_STATUS = { state: 'not_applicable', reason: 'oauth_conflict', mess
 const getProps = ( overrides = {} ) => ( {
 	initialEnabled: false,
 	isActivated: true,
-	isDiscoveryEnabled: true,
-	setDiscoveryEnabled: jest.fn(),
 	hasPoppyRow: false,
 	scanRanAt: '2026-12-22T10:00:00Z',
 	canRescan: true,
@@ -43,7 +41,7 @@ describe( 'usePoppyFix', () => {
 		jest.clearAllMocks();
 	} );
 
-	it( 'saves discovery with the poppy setting, tracks the click and rescans', async () => {
+	it( 'saves only the poppy setting, tracks the click and rescans', async () => {
 		// Arrange
 		const props = getProps();
 		const { result } = renderHook( () => usePoppyFix( props ) );
@@ -52,7 +50,7 @@ describe( 'usePoppyFix', () => {
 		await act( () => result.current.applyPoppyFix() );
 
 		// Assert
-		expect( saveAgentReadySettings ).toHaveBeenCalledWith( { agent_discovery: { enabled: true, poppy_enabled: true } } );
+		expect( saveAgentReadySettings ).toHaveBeenCalledWith( { agent_discovery: { poppy_enabled: true } } );
 		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_poppy_fix_clicked', expect.any( Object ) );
 		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_feature_toggled', expect.objectContaining( {
 			feature_name: 'poppy',
@@ -125,56 +123,38 @@ describe( 'usePoppyFix', () => {
 		expect( result.current.isPoppyTurnedOnSinceScan ).toBe( false );
 	} );
 
-	it( 'turns Agent discovery off again on undo when Create for me turned it on', async () => {
-		// Arrange
-		const setDiscoveryEnabled = jest.fn();
-		const initialProps = getProps( { isDiscoveryEnabled: false, setDiscoveryEnabled, canRescan: false } );
-		const { result, rerender } = renderHook( ( props ) => usePoppyFix( props ), { initialProps } );
-		await act( () => result.current.applyPoppyFix() );
-		rerender( { ...initialProps, isDiscoveryEnabled: true } );
-
-		// Act
-		await act( () => result.current.undoPoppyFix() );
-
-		// Assert
-		expect( saveAgentReadySettings ).toHaveBeenLastCalledWith( { agent_discovery: { enabled: false, poppy_enabled: false } } );
-		expect( setDiscoveryEnabled.mock.calls ).toEqual( [ [ true ], [ false ] ] );
-	} );
-
-	it( 'leaves Agent discovery alone when saving fails', async () => {
-		// Arrange
-		saveAgentReadySettings.mockRejectedValue( new Error( 'Save failed' ) );
-		const props = getProps( { isDiscoveryEnabled: false } );
-		const { result } = renderHook( () => usePoppyFix( props ) );
-
-		// Act
-		await act( () => result.current.applyPoppyFix() );
-
-		// Assert
-		expect( props.setDiscoveryEnabled ).not.toHaveBeenCalled();
-	} );
-
 	it( 'drops Undo once Agent discovery is turned on from elsewhere', async () => {
 		// Arrange
 		const { result } = renderHook( () => usePoppyFix( getProps( { canRescan: false } ) ) );
 		await act( () => result.current.applyPoppyFix() );
 
 		// Act
-		act( () => result.current.markPoppyTurnedOnWithDiscovery() );
+		act( () => result.current.syncPoppyWithDiscovery( true ) );
 
 		// Assert
 		expect( result.current.isPoppyEnabled ).toBe( true );
 		expect( result.current.isPoppyTurnedOnSinceScan ).toBe( false );
 	} );
 
+	it( 'turns the row off when Agent discovery is turned off from elsewhere', () => {
+		// Arrange
+		const { result } = renderHook( () => usePoppyFix( getProps( { initialEnabled: true } ) ) );
+
+		// Act
+		act( () => result.current.syncPoppyWithDiscovery( false ) );
+
+		// Assert
+		expect( result.current.isPoppyEnabled ).toBe( false );
+	} );
+
 	it( 'only disables the fix until Agent Ready is activated', () => {
 		// Act
 		const notActivated = renderHook( () => usePoppyFix( getProps( { isActivated: false } ) ) );
-		const discoveryOff = renderHook( () => usePoppyFix( getProps( { isDiscoveryEnabled: false } ) ) );
+		const activated = renderHook( () => usePoppyFix( getProps() ) );
 
 		// Assert
 		expect( notActivated.result.current.poppyFixDisabledReason ).toBe( 'Activate Agent Ready to turn this on.' );
-		expect( discoveryOff.result.current.poppyFixDisabledReason ).toBeNull();
+		expect( activated.result.current.poppyFixDisabledReason ).toBeNull();
 	} );
 
 	it( 'saves, checks the status and then rescans in that order', async () => {
@@ -308,15 +288,6 @@ describe( 'usePoppyFix', () => {
 		expect( result.current.poppyFixMessage ).toBe( 'OAuth conflict' );
 	} );
 
-	it( 'treats poppy as off while Agent discovery is off', () => {
-		// Act
-		const { result } = renderHook( () => usePoppyFix( getProps( { initialEnabled: true, isDiscoveryEnabled: false, hasPoppyRow: true } ) ) );
-
-		// Assert
-		expect( result.current.isPoppyEnabled ).toBe( false );
-		expect( fetchPoppyStatus ).not.toHaveBeenCalled();
-	} );
-
 	it( 'shows the check failed message on mount without blocking, and clears it on a later successful check', async () => {
 		// Arrange
 		fetchPoppyStatus.mockRejectedValueOnce( new Error( 'Offline' ) );
@@ -386,17 +357,17 @@ describe( 'usePoppyFix', () => {
 		expect( result.current.isPoppyAwaitingRescan ).toBe( false );
 	} );
 
-	it( 'hides the check failed message when Agent discovery is turned off', async () => {
+	it( 'hides the check failed message when Poppy is turned off with Agent discovery', async () => {
 		// Arrange
 		fetchPoppyStatus.mockRejectedValue( new Error( 'Offline' ) );
-		const initialProps = getProps( { initialEnabled: true, hasPoppyRow: true } );
-		const { result, rerender } = renderHook( ( props ) => usePoppyFix( props ), { initialProps } );
+		const props = getProps( { initialEnabled: true, hasPoppyRow: true } );
+		const { result } = renderHook( () => usePoppyFix( props ) );
 		await act( async () => {
 			await Promise.resolve();
 		} );
 
 		// Act
-		rerender( { ...initialProps, isDiscoveryEnabled: false } );
+		act( () => result.current.syncPoppyWithDiscovery( false ) );
 
 		// Assert
 		expect( result.current.poppyFixMessage ).toBe( '' );
@@ -490,5 +461,33 @@ describe( 'usePoppyFix', () => {
 		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 2 );
 		expect( result.current.poppyFixMessage ).toBe( 'OAuth conflict' );
 		expect( result.current.isPoppyBlocked ).toBe( true );
+	} );
+
+	it( 'stays off and skips the rescan when Agent discovery is turned off during the status check', async () => {
+		// Arrange
+		let resolveStatus;
+		fetchPoppyStatus.mockReturnValue( new Promise( ( resolve ) => {
+			resolveStatus = resolve;
+		} ) );
+		const props = getProps( { hasPoppyRow: true } );
+		const { result } = renderHook( () => usePoppyFix( props ) );
+		let pending;
+		await act( async () => {
+			pending = result.current.applyPoppyFix();
+		} );
+
+		// Act
+		act( () => result.current.syncPoppyWithDiscovery( false ) );
+		await act( async () => {
+			resolveStatus( { status: LIVE_STATUS, document: {} } );
+			await pending;
+		} );
+
+		// Assert
+		expect( result.current.isPoppyEnabled ).toBe( false );
+		expect( result.current.isPoppyTurnedOnSinceScan ).toBe( false );
+		expect( result.current.isPoppyFixSaving ).toBe( false );
+		expect( props.rescan ).not.toHaveBeenCalled();
+		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

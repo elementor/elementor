@@ -13,6 +13,7 @@ jest.mock( '@wordpress/i18n', () => ( {
 jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	activateAgentsReady: jest.fn(),
 	fetchLlmsFile: jest.fn( () => new Promise( () => {} ) ),
+	fetchPoppyStatus: jest.fn( () => Promise.resolve( { status: { state: 'off', reason: null, message: '' }, document: {} } ) ),
 	saveAgentReadySettings: jest.fn( () => Promise.resolve() ),
 	saveLlmsContent: jest.fn( () => Promise.resolve() ),
 	searchMarkdownItems: jest.fn( () => Promise.resolve( [] ) ),
@@ -430,7 +431,7 @@ describe( 'Agents Ready App', () => {
 			llms_txt: { enabled: false },
 			markdown_content: { enabled: false },
 			bot_access_control: { enabled: false },
-			agent_discovery: { enabled: false },
+			agent_discovery: { enabled: false, poppy_enabled: false },
 			browser_tools: { enabled: false },
 		} );
 		await waitFor( () => {
@@ -495,7 +496,7 @@ describe( 'Agents Ready App', () => {
 		expect( saveAgentReadySettings ).toHaveBeenCalledWith( {
 			markdown_content: { enabled: false },
 			bot_access_control: { enabled: false },
-			agent_discovery: { enabled: false },
+			agent_discovery: { enabled: false, poppy_enabled: false },
 		} );
 		await waitFor( () => {
 			expect( screen.getByRole( 'button', { name: 'Turn on' } ) ).toBeTruthy();

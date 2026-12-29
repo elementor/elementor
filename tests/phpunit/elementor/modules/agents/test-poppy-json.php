@@ -195,6 +195,29 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Json::REASON_MCP_CONFLICT, $this->poppy_json->get_blocking_reason() );
 	}
 
+	public function test_get_blocking_reason__no_mcp_conflict_when_agent_discovery_is_off() {
+		// Arrange
+		$this->turn_poppy_on();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', false );
+		add_filter( self::MCP_CARD_FILTER, '__return_true' );
+		add_filter( self::OAUTH_SERVER_FILTER, '__return_true' );
+
+		// Act & Assert
+		$this->assertNull( $this->poppy_json->get_blocking_reason() );
+	}
+
+	public function test_generate_content__omits_apis_when_agent_discovery_is_off() {
+		// Arrange
+		$this->turn_poppy_on();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', false );
+
+		// Act
+		$document = $this->poppy_json->generate_content();
+
+		// Assert
+		$this->assertArrayNotHasKey( 'apis', $document );
+	}
+
 	public function test_get_blocking_reason__oauth_metadata_error_on_non_json_prm() {
 		// Arrange
 		$this->turn_poppy_on();

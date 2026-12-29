@@ -178,7 +178,7 @@ class Agent_Ready_Settings {
 	}
 
 	public function is_poppy_enabled(): bool {
-		return $this->is_module_active( self::MODULE_AGENT_DISCOVERY )
+		return $this->is_activated()
 			&& (bool) $this->get_module_settings( self::MODULE_AGENT_DISCOVERY )[ self::POPPY_ENABLED_KEY ];
 	}
 
@@ -254,11 +254,14 @@ class Agent_Ready_Settings {
 	}
 
 	private function get_implied_settings( string $module, array $stored_module, array $incoming_module ): array {
-		$is_turning_discovery_on = self::MODULE_AGENT_DISCOVERY === $module
-			&& ! rest_sanitize_boolean( $stored_module['enabled'] ?? false )
-			&& rest_sanitize_boolean( $incoming_module['enabled'] ?? false );
+		if ( self::MODULE_AGENT_DISCOVERY !== $module || ! array_key_exists( 'enabled', $incoming_module ) ) {
+			return [];
+		}
 
-		return $is_turning_discovery_on ? [ self::POPPY_ENABLED_KEY => true ] : [];
+		$will_be_enabled = rest_sanitize_boolean( $incoming_module['enabled'] );
+		$is_toggled      = rest_sanitize_boolean( $stored_module['enabled'] ?? false ) !== $will_be_enabled;
+
+		return $is_toggled ? [ self::POPPY_ENABLED_KEY => $will_be_enabled ] : [];
 	}
 
 	/**

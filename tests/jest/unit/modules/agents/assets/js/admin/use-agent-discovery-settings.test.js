@@ -16,11 +16,11 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 const initialState = {
 	enabled: false,
 	files: [],
-	poppy: { enabled: false, status: { state: 'not_applicable', reason: 'discovery_off', message: '' } },
+	poppy: { enabled: false, status: { state: 'off', reason: null, message: '' } },
 };
 
-const renderToggles = () => renderHook( () => {
-	const settings = useAgentDiscoverySettings( initialState );
+const renderToggles = ( state = initialState ) => renderHook( () => {
+	const settings = useAgentDiscoverySettings( state );
 	const allModules = useAllModulesToggle( [ { settingsKey: 'agent_discovery', settings, isToggleable: true } ] );
 
 	return { settings, allModules };
@@ -66,5 +66,21 @@ describe( 'useAgentDiscoverySettings', () => {
 		expect( result.current.settings.isEnabled ).toBe( false );
 		expect( result.current.settings.poppy.isEnabled ).toBe( false );
 		expect( fetchPoppyStatus ).not.toHaveBeenCalled();
+	} );
+
+	it( 'offers to turn all off and turns Poppy off when only Poppy is on', async () => {
+		// Arrange
+		const { result } = renderToggles( { ...initialState, poppy: { ...initialState.poppy, enabled: true } } );
+		await act( async () => {} );
+		const wasAnyEnabled = result.current.allModules.isAnyEnabled;
+
+		// Act
+		await act( () => result.current.allModules.toggleAll() );
+
+		// Assert
+		expect( wasAnyEnabled ).toBe( true );
+		expect( saveAgentReadySettings ).toHaveBeenCalledWith( { agent_discovery: { enabled: false, poppy_enabled: false } } );
+		expect( result.current.settings.poppy.isEnabled ).toBe( false );
+		expect( result.current.allModules.isAnyEnabled ).toBe( false );
 	} );
 } );

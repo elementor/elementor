@@ -23,15 +23,12 @@ const loadPoppyStatus = () => fetchPoppyStatus()
 	.then( ( result ) => ( { status: result?.status ?? null, hasCheckFailed: false } ) )
 	.catch( () => ( { status: null, hasCheckFailed: true } ) );
 
-const savePoppyEnabled = ( isEnabled, { withDiscovery } ) => saveAgentReadySettings( {
-	[ AGENT_DISCOVERY_SETTINGS_KEY ]: {
-		...( withDiscovery && { enabled: isEnabled } ),
-		[ POPPY_SETTINGS_KEY ]: isEnabled,
-	},
+const savePoppyEnabled = ( isEnabled ) => saveAgentReadySettings( {
+	[ AGENT_DISCOVERY_SETTINGS_KEY ]: { [ POPPY_SETTINGS_KEY ]: isEnabled },
 } );
 
-export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, setDiscoveryEnabled, hasPoppyRow, scanRanAt, canRescan, rescan } ) => {
-	const [ isStoredEnabled, setIsStoredEnabled ] = useState( initialEnabled );
+export const usePoppyFix = ( { initialEnabled, isActivated, hasPoppyRow, scanRanAt, canRescan, rescan } ) => {
+	const [ isEnabled, setIsEnabled ] = useState( initialEnabled );
 	const [ isTurnedOnSinceScan, setIsTurnedOnSinceScan ] = useState( false );
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ saveError, setSaveError ] = useState( '' );
@@ -41,8 +38,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 	const isMountedRef = useRef( true );
 	const latestRef = useRef( {} );
 	const loadedStatusScanRef = useRef( null );
-	const hasTurnedDiscoveryOnRef = useRef( false );
-	const isEnabled = isStoredEnabled && isDiscoveryEnabled;
+	const syncGenerationRef = useRef( 0 );
 	const shouldCheckStatus = isEnabled && hasPoppyRow;
 
 	latestRef.current = { canRescan, rescan, scanRanAt, shouldCheckStatus, hasPoppyRow };
@@ -92,10 +88,9 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 		trackPoppyFixClicked();
 		setSaveError( '' );
 		setIsSaving( true );
-		const isTurningDiscoveryOn = ! isDiscoveryEnabled;
 
 		try {
-			await savePoppyEnabled( true, { withDiscovery: true } );
+			await savePoppyEnabled( true );
 		} catch ( error ) {
 			if ( isMountedRef.current ) {
 				setSaveError( getSaveErrorMessage( error ) );
@@ -106,8 +101,6 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 
 		trackFeatureToggled( { featureName: FEATURE_POPPY, isEnabled: true, hasConflict: false } );
 
-		const { status: nextStatus, hasCheckFailed: nextHasCheckFailed } = await loadPoppyStatus();
-
 		if ( ! isMountedRef.current ) {
 			return;
 		}
@@ -115,14 +108,25 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 		const { shouldCheckStatus: wasCheckingStatus, hasPoppyRow: hasRow } = latestRef.current;
 
 		loadedStatusScanRef.current = ! wasCheckingStatus && hasRow ? { scanRanAt: latestRef.current.scanRanAt } : null;
-		hasTurnedDiscoveryOnRef.current = isTurningDiscoveryOn;
 
-		setDiscoveryEnabled( true );
-		setIsStoredEnabled( true );
+		setIsEnabled( true );
 		setIsTurnedOnSinceScan( true );
+
+		const syncGeneration = syncGenerationRef.current;
+		const { status: nextStatus, hasCheckFailed: nextHasCheckFailed } = await loadPoppyStatus();
+
+		if ( ! isMountedRef.current ) {
+			return;
+		}
+
+		setIsSaving( false );
+
+		if ( syncGeneration !== syncGenerationRef.current ) {
+			return;
+		}
+
 		setStatus( nextStatus );
 		setHasCheckFailed( nextHasCheckFailed );
-		setIsSaving( false );
 
 		if ( ! isBlockingStatus( nextStatus ) && latestRef.current.canRescan ) {
 			latestRef.current.rescan();
@@ -132,10 +136,9 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 	const undoFix = async () => {
 		setSaveError( '' );
 		setIsSaving( true );
-		const isTurningDiscoveryOff = hasTurnedDiscoveryOnRef.current;
 
 		try {
-			await savePoppyEnabled( false, { withDiscovery: isTurningDiscoveryOff } );
+			await savePoppyEnabled( false );
 		} catch ( error ) {
 			if ( isMountedRef.current ) {
 				setSaveError( getSaveErrorMessage( error ) );
@@ -149,11 +152,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 		loadedStatusScanRef.current = null;
 
 		if ( isMountedRef.current ) {
-			if ( isTurningDiscoveryOff ) {
-				setDiscoveryEnabled( false );
-			}
-
-			setIsStoredEnabled( false );
+			setIsEnabled( false );
 			setIsTurnedOnSinceScan( false );
 			setStatus( null );
 			setHasCheckFailed( false );
@@ -161,8 +160,9 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 		}
 	};
 
-	const markTurnedOnWithDiscovery = useCallback( () => {
-		setIsStoredEnabled( true );
+	const syncWithDiscovery = useCallback( ( isDiscoveryEnabled ) => {
+		syncGenerationRef.current += 1;
+		setIsEnabled( isDiscoveryEnabled );
 		setIsTurnedOnSinceScan( false );
 		loadedStatusScanRef.current = null;
 		setStatus( null );
@@ -190,7 +190,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 		poppyFixDisabledReason: isActivated ? null : NOT_ACTIVATED_REASON,
 		poppyFixError: saveError,
 		poppyFixMessage: getFixMessage(),
-		markPoppyTurnedOnWithDiscovery: markTurnedOnWithDiscovery,
+		syncPoppyWithDiscovery: syncWithDiscovery,
 		applyPoppyFix: applyFix,
 		undoPoppyFix: undoFix,
 	};
