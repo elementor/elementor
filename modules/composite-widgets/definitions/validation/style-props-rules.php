@@ -38,6 +38,10 @@ class Style_Props_Rules {
 		return is_string( $style_prop ) && isset( $this->get_style_schema()[ $style_prop ] );
 	}
 
+	public function is_valid_prop( $style_prop, $value ): bool {
+		return $this->is_known_prop( $style_prop ) && $this->get_style_schema()[ $style_prop ]->validate( $value );
+	}
+
 	public function validate_known_props( array $props, string $path, Parse_Errors $errors, string $error_code ): void {
 		foreach ( array_keys( $props ) as $style_prop ) {
 			if ( ! $this->is_known_prop( $style_prop ) ) {
@@ -48,7 +52,7 @@ class Style_Props_Rules {
 
 	public function validate_props( array $props, string $path, Parse_Errors $errors, string $error_code ): void {
 		foreach ( $props as $style_prop => $value ) {
-			if ( ! $this->is_known_prop( $style_prop ) || ! $this->get_style_schema()[ $style_prop ]->validate( $value ) ) {
+			if ( ! $this->is_valid_prop( $style_prop, $value ) ) {
 				$errors->add( "{$path}.{$style_prop}", $error_code );
 			}
 		}
