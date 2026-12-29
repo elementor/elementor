@@ -82,6 +82,7 @@ class Nesting_Guard {
 			'has_link' => false,
 		];
 		$budget = self::MAX_INSPECT_NODES;
+		$truncated = false;
 
 		self::walk_inspect(
 			$nodes,
@@ -92,7 +93,8 @@ class Nesting_Guard {
 			$flags,
 			$memo,
 			0,
-			$budget
+			$budget,
+			$truncated
 		);
 
 		return $flags;
@@ -103,7 +105,7 @@ class Nesting_Guard {
 			'label' => $labeler ?? fn( array $node ) => (string) ( $node['id'] ?? '' ),
 			'baseline' => array_flip( $baseline ),
 			'touched' => array_flip( $touched ),
-			'component_resolver' => $component_resolver ?? self::default_component_resolver(),
+			'component_resolver' => self::cached_component_resolver( $component_resolver ?? self::default_component_resolver() ),
 			'collect_all_component_conflicts' => $collect_all_component_conflicts,
 		];
 		$context = self::context_from_ancestors( $ancestors );
@@ -468,6 +470,24 @@ class Nesting_Guard {
 		};
 	}
 
+	private static function cached_component_resolver( callable $resolver ): callable {
+		$cache = [];
+
+		return static function ( array $node ) use ( $resolver, &$cache ): ?array {
+			$component_id = $node['settings']['component_instance']['value']['component_id']['value'] ?? null;
+
+			if ( ! is_int( $component_id ) && ! is_string( $component_id ) ) {
+				return $resolver( $node );
+			}
+
+			if ( ! array_key_exists( $component_id, $cache ) ) {
+				$cache[ $component_id ] = $resolver( $node );
+			}
+
+			return $cache[ $component_id ];
+		};
+	}
+
 	private static function resolve_component( array $node, callable $component_resolver ): ?array {
 		$resolved = $component_resolver( $node );
 
@@ -540,9 +560,10 @@ class Nesting_Guard {
 		return $conflicts;
 	}
 
-	private static function walk_inspect( array $nodes, callable $component_resolver, array $overrides, array $visited_components, bool $in_submenu, array &$flags, array &$memo, int $depth, int &$budget ): void {
+	private static function walk_inspect( array $nodes, callable $component_resolver, array $overrides, array $visited_components, bool $in_submenu, array &$flags, array &$memo, int $depth, int &$budget, bool &$truncated ): void {
 		foreach ( $nodes as $node ) {
 			if ( $budget <= 0 ) {
+				$truncated = true;
 				return;
 			}
 
@@ -568,50 +589,60 @@ class Nesting_Guard {
 
 			$resolved = self::resolve_component( $node, $component_resolver );
 
-			if ( null !== $resolved && $depth < self::MAX_COMPONENT_DEPTH ) {
-				$component_id = $resolved['id'] ?? null;
-				$already_visited = null !== $component_id && in_array( $component_id, $visited_components, true );
+			if ( null !== $resolved ) {
+				if ( $depth >= self::MAX_COMPONENT_DEPTH ) {
+					$truncated = true;
+				} else {
+					$component_id = $resolved['id'] ?? null;
+					$already_visited = null !== $component_id && in_array( $component_id, $visited_components, true );
 
-				if ( ! $already_visited ) {
-					$next_visited = null !== $component_id
-						? array_merge( $visited_components, [ $component_id ] )
-						: $visited_components;
-					$next_overrides = self::resolve_instance_overrides( $node, $overrides );
-					$memo_key = null !== $component_id && empty( $next_overrides )
-						? (string) $component_id . '|' . ( $in_submenu ? '1' : '0' )
-						: null;
-
-					if ( null !== $memo_key && isset( $memo[ $memo_key ] ) ) {
-						$cached = $memo[ $memo_key ];
-						$flags['has_menu'] = $flags['has_menu'] || $cached['has_menu'];
-						$flags['has_menu_outside_submenus'] = $flags['has_menu_outside_submenus'] || $cached['has_menu_outside_submenus'];
-						$flags['has_link'] = $flags['has_link'] || $cached['has_link'];
+					if ( $already_visited ) {
+						$truncated = true;
 					} else {
-						$sub_flags = [
-							'has_menu' => false,
-							'has_menu_outside_submenus' => false,
-							'has_link' => false,
-						];
+						$next_visited = null !== $component_id
+							? array_merge( $visited_components, [ $component_id ] )
+							: $visited_components;
+						$next_overrides = self::resolve_instance_overrides( $node, $overrides );
+						$memo_key = null !== $component_id && empty( $next_overrides )
+							? (string) $component_id . '|' . ( $in_submenu ? '1' : '0' )
+							: null;
 
-						self::walk_inspect(
-							$resolved['elements'],
-							$component_resolver,
-							$next_overrides,
-							$next_visited,
-							$in_submenu,
-							$sub_flags,
-							$memo,
-							$depth + 1,
-							$budget
-						);
+						if ( null !== $memo_key && isset( $memo[ $memo_key ] ) ) {
+							$cached = $memo[ $memo_key ];
+							$flags['has_menu'] = $flags['has_menu'] || $cached['has_menu'];
+							$flags['has_menu_outside_submenus'] = $flags['has_menu_outside_submenus'] || $cached['has_menu_outside_submenus'];
+							$flags['has_link'] = $flags['has_link'] || $cached['has_link'];
+						} else {
+							$sub_flags = [
+								'has_menu' => false,
+								'has_menu_outside_submenus' => false,
+								'has_link' => false,
+							];
+							$sub_truncated = false;
 
-						if ( null !== $memo_key ) {
-							$memo[ $memo_key ] = $sub_flags;
+							self::walk_inspect(
+								$resolved['elements'],
+								$component_resolver,
+								$next_overrides,
+								$next_visited,
+								$in_submenu,
+								$sub_flags,
+								$memo,
+								$depth + 1,
+								$budget,
+								$sub_truncated
+							);
+
+							$truncated = $truncated || $sub_truncated;
+
+							if ( null !== $memo_key && ! $sub_truncated ) {
+								$memo[ $memo_key ] = $sub_flags;
+							}
+
+							$flags['has_menu'] = $flags['has_menu'] || $sub_flags['has_menu'];
+							$flags['has_menu_outside_submenus'] = $flags['has_menu_outside_submenus'] || $sub_flags['has_menu_outside_submenus'];
+							$flags['has_link'] = $flags['has_link'] || $sub_flags['has_link'];
 						}
-
-						$flags['has_menu'] = $flags['has_menu'] || $sub_flags['has_menu'];
-						$flags['has_menu_outside_submenus'] = $flags['has_menu_outside_submenus'] || $sub_flags['has_menu_outside_submenus'];
-						$flags['has_link'] = $flags['has_link'] || $sub_flags['has_link'];
 					}
 				}
 			}
@@ -632,7 +663,8 @@ class Nesting_Guard {
 					$flags,
 					$memo,
 					$depth,
-					$budget
+					$budget,
+					$truncated
 				);
 			}
 

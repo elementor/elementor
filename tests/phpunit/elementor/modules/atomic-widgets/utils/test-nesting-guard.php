@@ -728,6 +728,68 @@ class Test_Nesting_Guard extends TestCase {
 		);
 	}
 
+	public function test_inspect_elements__does_not_poison_memo_on_cycle_truncation() {
+		// Arrange
+		$resolver = $this->component_resolver( [
+			80 => [
+				$this->component_node( 'b-in-a', 81 ),
+				$this->node( 'menu-in-a', 'e-menu' ),
+			],
+			81 => [
+				$this->component_node( 'a-in-b', 80 ),
+			],
+		] );
+		$memo = [];
+
+		// Act
+		$flags_a = Nesting_Guard::inspect_elements( [ $this->component_node( 'root-a', 80 ) ], $resolver, [], [], $memo );
+		$flags_b = Nesting_Guard::inspect_elements( [ $this->component_node( 'root-b', 81 ) ], $resolver, [], [], $memo );
+
+		// Assert
+		$this->assertTrue( $flags_a['has_menu'] );
+		$this->assertTrue( $flags_b['has_menu'] );
+		$this->assertArrayNotHasKey( '81|0', $memo );
+	}
+
+	public function test_sanitize__caches_component_resolution_per_sanitize_pass() {
+		// Arrange
+		$calls = [];
+		$base_resolver = $this->component_resolver( [
+			90 => [ $this->component_node( 'nested-91', 91 ) ],
+			91 => [ $this->node( 'leaf-link', 'e-heading', $this->linked() ) ],
+		] );
+		$counting_resolver = static function ( array $node ) use ( $base_resolver, &$calls ) {
+			$component_id = $node['settings']['component_instance']['value']['component_id']['value'] ?? null;
+
+			if ( null !== $component_id ) {
+				$calls[ $component_id ] = ( $calls[ $component_id ] ?? 0 ) + 1;
+			}
+
+			return $base_resolver( $node );
+		};
+		$tree = [
+			$this->node( 'outer-1', 'e-div-block', $this->linked(), [
+				$this->component_node( 'inst-90-a', 90 ),
+				$this->component_node( 'inst-90-b', 90 ),
+			] ),
+			$this->node( 'outer-2', 'e-div-block', $this->linked(), [
+				$this->component_node( 'inst-90-c', 90 ),
+			] ),
+		];
+
+		// Act
+		Nesting_Guard::sanitize( $tree, [], [], null, [], $counting_resolver );
+		$calls_after_first = $calls;
+
+		Nesting_Guard::sanitize( $tree, [], [], null, [], $counting_resolver );
+
+		// Assert
+		$this->assertSame( 1, $calls_after_first[90] );
+		$this->assertSame( 1, $calls_after_first[91] );
+		$this->assertSame( 2, $calls[90] );
+		$this->assertSame( 2, $calls[91] );
+	}
+
 	private function component_node( string $id, int $component_id, array $overrides = [] ): array {
 		$instance_value = [
 			'component_id' => [
