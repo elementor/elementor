@@ -55,6 +55,7 @@ class Empty_States_Rules {
 
 			if ( ! is_string( $prop ) || ! isset( $parts[ $part ]['schema'][ $prop ] ) ) {
 				$errors->add( $state_path . '.' . Widget_Definition::EMPTY_STATE_PROP_KEY, Definition_Error_Codes::EMPTY_STATE_INVALID );
+				continue;
 			}
 
 			if ( in_array( $part, $used_parts, true ) ) {

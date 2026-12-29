@@ -47,6 +47,9 @@ class Test_Empty_States extends Elementor_Test_Base {
 			'white space and no-break spaces' => [ " \u{00A0}&nbsp; ", true ],
 			'tags around nothing' => [ '<strong> </strong>', true ],
 			'text in a tag' => [ '<strong>Hi</strong>', false ],
+			'a line break and a zero-width space' => [ '<br>&#8203;', true ],
+			'a script and nothing else' => [ '<script>alert(1)</script>', true ],
+			'an entity that is a character' => [ '&amp;', false ],
 		];
 	}
 
@@ -100,6 +103,7 @@ class Test_Empty_States extends Elementor_Test_Base {
 			'prop the part does not have' => [ [ [ 'part' => 'caption', 'prop' => 'title' ] ], "empty_states.0.prop: {$invalid}" ],
 			'unknown key' => [ [ $valid + [ 'extra' => true ] ], 'empty_states.0.extra: ' . Definition_Error_Codes::DEFINITION_KEY_UNKNOWN ],
 			'same part twice' => [ [ $valid, $valid ], "empty_states.1: {$invalid}" ],
+			'a wrong prop, then the part with its right prop' => [ [ [ 'part' => 'caption', 'prop' => 'title' ], $valid ], "empty_states.0.prop: {$invalid}" ],
 		];
 	}
 
