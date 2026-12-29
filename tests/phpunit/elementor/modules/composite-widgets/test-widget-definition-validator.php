@@ -657,6 +657,68 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'general.0.fields.0.removable', Definition_Error_Codes::REMOVABLE_PART_INVALID );
 	}
 
+	public function test_validate__accepts_a_removed_part_that_a_field_can_add() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['template']['elements'][0]['removed'] = true;
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
+	public function test_validate__rejects_a_removed_part_that_no_field_can_add() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['template']['elements'][1]['removed'] = true;
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'template.elements.1.removed', Definition_Error_Codes::REMOVED_PART_INVALID );
+	}
+
+	public function test_validate__rejects_removed_on_the_root_and_values_other_than_true() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['template']['removed'] = true;
+		$definition['template']['elements'][0]['removed'] = 'yes';
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'template.removed', Definition_Error_Codes::REMOVED_PART_INVALID );
+		$this->assert_has_error( $result, 'template.elements.0.removed', Definition_Error_Codes::REMOVED_PART_INVALID );
+	}
+
+	public function test_validate__accepts_a_removed_slot_with_its_slot_field() {
+		// Arrange.
+		$definition = $this->tabs_like_with_slot();
+		$definition['template']['elements'][1]['removed'] = true;
+		$definition['general'] = [
+			[
+				'section' => 'Content',
+				'fields' => [
+					[
+						'label' => 'Slot',
+						'target' => [ 'part' => 'content' ],
+						'removable' => true,
+					],
+				],
+			],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
 	public function test_validate__rejects_invalid_preset_option_styles() {
 		// Arrange.
 		$definition = $this->icon_button();

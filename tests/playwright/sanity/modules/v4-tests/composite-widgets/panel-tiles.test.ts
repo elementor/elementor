@@ -7,9 +7,11 @@ import { buildCompositeWidgetId } from './composite-widget-id';
 
 const BUILT_IN_WIDGETS = [
 	{ id: buildCompositeWidgetId( 'icon-button' ), title: 'Icon button' },
+	{ id: buildCompositeWidgetId( 'card' ), title: 'Card' },
 ];
 
 const CONTENT_GROUP_ID = 'basic';
+const WRAPPER_TYPE = 'e-flexbox';
 const LEGACY_ATOMIC_ELEMENTS_CATEGORY = '#elementor-panel-category-v4-elements';
 
 test.describe( 'Built-in composite widget tiles @atomic-widgets', () => {
@@ -52,6 +54,12 @@ test.describe( 'Built-in composite widget tiles @atomic-widgets', () => {
 
 		// Assert
 		await expect( editor.getPreviewFrame().locator( 'button', { hasText: 'Get started' } ) ).toBeVisible();
+
+		const topLevelElements = await page.evaluate( () => elementor.getPreviewContainer().children.map( ( container ) => ( {
+			type: container.model.get( 'elType' ),
+			widgetIds: container.children.map( ( child ) => child.model.get( 'widget' )?.id ),
+		} ) ) );
+		expect( topLevelElements ).toEqual( [ { type: WRAPPER_TYPE, widgetIds: [ BUILT_IN_WIDGETS[ 0 ].id ] } ] );
 	} );
 
 	test( 'Legacy panel lists the built-in widgets under Atomic Elements', async () => {
