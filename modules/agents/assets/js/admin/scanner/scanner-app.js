@@ -90,6 +90,7 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, is
 			isAgentAccessOn={ flow.isAgentAccessOn }
 			isBusy={ isActivating || flow.isTurningAgentAccessOn }
 			isTurningOn={ flow.isTurningAgentAccessOn }
+			isPoppySaving={ flow.isPoppyFixSaving }
 			needsRescanForScore={ flow.needsRescanForScore }
 			siteDomain={ siteDomain }
 			ranAt={ scan?.ranAt }
@@ -109,6 +110,7 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, is
 			</Stack>
 			<FixesSection
 				checks={ flow.visibleChecks }
+				notApplicableChecks={ scan?.notApplicableChecks }
 				flow={ flow }
 				agentAccessUrl={ agentAccessUrl }
 				seoPluginSearchUrl={ seoPluginSearchUrl }

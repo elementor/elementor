@@ -157,6 +157,9 @@ class Module extends BaseModule {
 		( new Widget_Render_Parts( $this->get_native_widgets(), $rendered_parts ) )->register_hooks();
 		( new Widget_Scripts( $this->get_native_widgets() ) )->register_hooks();
 
+		// Reads the native widgets late, so Pro's are included.
+		add_action( 'wp_loaded', fn () => $this->get_native_widgets()->register_render_hooks() );
+
 		add_filter(
 			Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER,
 			fn ( $schema, string $widget_id ) => $this->get_native_widgets()->has( $widget_id )
