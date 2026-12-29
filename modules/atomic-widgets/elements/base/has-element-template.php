@@ -191,6 +191,6 @@ trait Has_Element_Template {
 			return false;
 		}
 
-		return 1 === preg_match( '/<a(?:\s|>|\/)|data-element_type=["\']e-menu["\']/i', $html );
+		return 1 === preg_match( '/<a(?:\s|>|\/)|data-element_type=["\']e-menu["\']|\bdata-action-link\b/i', $html );
 	}
 }

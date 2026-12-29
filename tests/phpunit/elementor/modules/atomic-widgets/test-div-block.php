@@ -403,4 +403,41 @@ class Test_Div_Block extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'https://example.com/outer', $rendered_output );
 		$this->assertStringContainsString( 'data-element_type="e-menu"', $rendered_output );
 	}
+
+	public function test__render_div_block_downgrades_outer_anchor_when_child_renders_action_link(): void {
+		// Arrange.
+		$outer = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'outer-action-link',
+			'elType' => Div_Block::get_element_type(),
+			'settings' => [
+				'link' => [
+					'href' => 'https://example.com/outer',
+					'tag' => 'a',
+				],
+			],
+		] );
+		$outer->add_child( [
+			'id' => 'inner-action',
+			'elType' => Div_Block::get_element_type(),
+			'settings' => [
+				'link' => [
+					'href' => 'https://very.dynamic.content.elementor',
+					'target' => '_blank',
+					'tag' => 'button',
+				],
+			],
+			'elements' => [],
+		] );
+
+		// Act.
+		ob_start();
+		$outer->print_element();
+		$rendered_output = ob_get_clean();
+
+		// Assert.
+		$this->assertMatchesRegularExpression( '/^\s*<div\b/', $rendered_output );
+		$this->assertStringNotContainsString( 'https://example.com/outer', $rendered_output );
+		$this->assertStringContainsString( 'data-action-link="https://very.dynamic.content.elementor"', $rendered_output );
+		$this->assertStringContainsString( '<button', $rendered_output );
+	}
 }
