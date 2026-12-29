@@ -523,6 +523,41 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertTrue( $fired, 'cache_invalidated action must fire on global change' );
 	}
 
+	public function test_woocommerce_llms_option_change__invalidates_cached_llms_txt() {
+		$initial_value = '1';
+		$changed_value = '2';
+
+		foreach ( Module::WOOCOMMERCE_LLMS_OPTIONS as $option ) {
+			foreach ( [ 'add', 'update' ] as $change ) {
+				// Arrange
+				delete_option( $option );
+
+				if ( 'update' === $change ) {
+					add_option( $option, $initial_value );
+				}
+
+				$cache = new \Elementor\Modules\Agents\Llms_Cache();
+				$this->module->get_generated_llms_txt();
+				$this->assertNotFalse( $cache->get_llms() );
+
+				// Act
+				update_option( $option, $changed_value );
+
+				// Assert
+				$this->assertFalse( $cache->get_llms(), "Cache must be invalidated on {$option} {$change}" );
+			}
+
+			// Arrange
+			$this->module->get_generated_llms_txt();
+
+			// Act
+			delete_option( $option );
+
+			// Assert
+			$this->assertFalse( $cache->get_llms(), "Cache must be invalidated on {$option} delete" );
+		}
+	}
+
 	public function test_get_llms_txt_content__is_deprecated_and_returns_empty() {
 		// Arrange
 		$this->setExpectedDeprecated( 'Elementor\\Modules\\Agents\\Module::get_llms_txt_content' );
