@@ -4,6 +4,7 @@ namespace Elementor\Modules\MarkdownRender;
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Core\Frontend\Widget_Content_Render_Mode;
+use Elementor\Core\Utils\Woocommerce_Coming_Soon;
 use Elementor\Plugin;
 use Elementor\Settings;
 use Elementor\Utils;
@@ -93,7 +94,7 @@ class Module extends BaseModule {
 			return;
 		}
 
-		if ( post_password_required( $post ) ) {
+		if ( post_password_required( $post ) || Woocommerce_Coming_Soon::is_hidden_from_current_user( $post ) ) {
 			return;
 		}
 
