@@ -35,6 +35,10 @@ export type ClassState =
 			value: 'e--leaving';
 	  }
 	| {
+			name: 'root-hovered';
+			value: 'e--root-hovered';
+	  }
+	| {
 			name: 'empty';
 			value: 'e--empty';
 	  };
