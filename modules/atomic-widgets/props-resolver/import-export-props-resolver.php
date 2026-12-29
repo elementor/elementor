@@ -3,6 +3,8 @@
 namespace Elementor\Modules\AtomicWidgets\PropsResolver;
 
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Ref_Prop_Type;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -46,6 +48,10 @@ class Import_Export_Props_Resolver extends Props_Resolver {
 		}
 
 		if ( ! $this->is_transformable( $value ) ) {
+			return $value;
+		}
+
+		if ( $prop_type instanceof Code_Prop_Type && Code_Ref_Prop_Type::is_ref( $value ) ) {
 			return $value;
 		}
 

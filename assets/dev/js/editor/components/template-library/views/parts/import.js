@@ -1,6 +1,7 @@
 import FilesUploadHandler from '../../../../utils/files-upload-handler';
 import { showJsonUploadWarningMessageIfNeeded } from 'elementor-utils/json-upload-warning-message';
 import { showGlobalStylesDialog } from './global-styles-dialog';
+import { CODE_EFFECTS_IMPORT, requestZipImportOptions, showCodeEffectsImportDialog } from '../../../../utils/zip-code-effects-import';
 
 var TemplateLibraryImportView;
 
@@ -43,7 +44,20 @@ TemplateLibraryImportView = Marionette.ItemView.extend( {
 		fileReader.readAsDataURL( file );
 	},
 
+	getSuccessMessage( count ) {
+		/* Translators: 1: Number of templates */
+		const message = sprintf( __( 'You successfully imported %1$d template(s).', 'elementor' ), count );
+
+		if ( ! this.codeEffectsLeftOut ) {
+			return message;
+		}
+
+		return `${ message } ${ __( 'Interactions that run custom code were left out.', 'elementor' ) }`;
+	},
+
 	async importTemplate( fileName, fileData ) {
+		this.codeEffectsLeftOut = false;
+
 		const layout = elementor.templates.layout;
 		const activeSource = elementor.templates.getFilter( 'source' );
 
@@ -59,8 +73,7 @@ TemplateLibraryImportView = Marionette.ItemView.extend( {
 				elementor.templates.setToastConfig( {
 					show: true,
 					options: {
-						/* Translators: 1: Number of templates */
-						message: sprintf( __( 'You successfully imported %1$d template(s).', 'elementor' ), successData.length ),
+						message: this.getSuccessMessage( successData.length ),
 						position: {
 							my: 'right bottom',
 							at: 'right-10 bottom-10',
@@ -108,12 +121,39 @@ TemplateLibraryImportView = Marionette.ItemView.extend( {
 			}
 		}
 
+		if ( fileName.endsWith( '.zip' ) ) {
+			try {
+				await this.resolveZipImportOptions();
+			} catch ( e ) {
+				return;
+			}
+		}
+
 		if ( ! elementorCommon.config.filesUpload.unfilteredFiles ) {
 			const enableUnfilteredFilesModal = FilesUploadHandler.getUnfilteredFilesNotEnabledImportTemplateDialog( () => this.sendImportRequest() );
 
 			enableUnfilteredFilesModal.show();
 		} else {
 			this.sendImportRequest();
+		}
+	},
+
+	async resolveZipImportOptions() {
+		const importOptions = await requestZipImportOptions( this.options.data );
+
+		if ( ! importOptions ) {
+			return;
+		}
+
+		if ( importOptions.has_global_styles ) {
+			const { mode } = await showGlobalStylesDialog();
+			this.options.data.import_mode = mode;
+		}
+
+		if ( importOptions.has_code_effects ) {
+			const decision = await showCodeEffectsImportDialog( { canAuthor: importOptions.can_author_code_effects } );
+			this.options.data.code_effects = decision;
+			this.codeEffectsLeftOut = CODE_EFFECTS_IMPORT !== decision;
 		}
 	},
 
