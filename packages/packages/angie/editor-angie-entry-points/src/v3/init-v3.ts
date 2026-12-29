@@ -24,8 +24,8 @@ const ANGIE_IN_PANELS_EXPERIMENT = 'e_angie_in_panels';
  * | Build with AI (structure / add-section)   | ED-26130 (+ template)|
  * | Create with AI (site logo / identity)     | ED-26337 (+ v3-kit-site-identity)   |
  * | Create with AI (media)                    | ED-27024 (+ v3-media-control) |
- * | Write/Edit with AI (excerpt)              | Placeholder (no replace ticket yet) |
- * | Convert to atomic widget (widget menu)    | POC, no ticket yet                  |
+ * | Write/Edit with AI (excerpt)              | ED-26459             |
+ * | Convert to atomic widget (widget menu)    | POC, no ticket yet   |
  * | Show AI gate                              | ED-26336             |
  * | Entry-points package infra                | ED-26335             |
  *

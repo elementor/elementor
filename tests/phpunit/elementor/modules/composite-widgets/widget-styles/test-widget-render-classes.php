@@ -3,9 +3,13 @@
 namespace Elementor\Testing\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Resolved_Widget_Settings;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Initial_States;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -36,7 +40,11 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		);
 		$this->registry->register( $this->icon_button_fixture() );
 
-		( new Widget_Render_Classes( fn () => $this->registry->all() ) )->register_hooks();
+		$rendered_parts = new Rendered_Widget_Parts();
+		$rendered_parts->register_hooks();
+		$native_widgets = Native_Widgets::make( [] );
+		$initial_states = new Initial_States( $native_widgets, new Resolved_Widget_Settings( $native_widgets ) );
+		( new Widget_Render_Classes( fn () => $this->registry->all(), $rendered_parts, $initial_states ) )->register_hooks();
 	}
 
 	public function tearDown(): void {

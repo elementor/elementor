@@ -57,6 +57,13 @@ class Cache_Validity {
 	}
 
 	/**
+	 * Writes each root changed inside the callback once, when the callback ends.
+	 */
+	public function defer_writes( callable $callback ): void {
+		Cache_Validity_Item::defer_writes( $callback );
+	}
+
+	/**
 	 * @param array<string> $keys
 	 * @return void
 	 */
