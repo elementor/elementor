@@ -48,6 +48,50 @@ describe( 'useVariablesManagerState', () => {
 		expect( result.current.isDirty ).toBe( false );
 	} );
 
+	it( 'keeps unsaved manual changes when the storage updates, unless the same variable changed in storage', () => {
+		// Arrange.
+		const type = 'global-color-variable';
+		const stored = {
+			edited: { label: 'edited', value: '#000', type },
+			deleted: { label: 'deleted', value: '#000', type },
+			conflict: { label: 'conflict', value: '#000', type },
+		};
+		const updatedStored = {
+			...stored,
+			conflict: { label: 'conflict', value: '#222', type },
+			added: { label: 'added', value: '#333', type },
+		};
+		jest.mocked( getVariables ).mockReturnValueOnce( stored ).mockReturnValue( updatedStored );
+		const { result } = renderHook( () => useVariablesManagerState() );
+		let createdId = '';
+
+		act( () => {
+			createdId = result.current.createVariable( type, 'created', '#fff' );
+		} );
+		act( () => {
+			result.current.handleOnChange( {
+				edited: { label: 'edited', value: '#111', type },
+				conflict: { label: 'conflict', value: '#111', type },
+			} );
+		} );
+		act( () => result.current.handleDeleteVariable( 'deleted' ) );
+
+		// Act.
+		act( () => {
+			window.dispatchEvent( new Event( STORAGE_UPDATED_EVENT ) );
+			window.dispatchEvent( new Event( STORAGE_UPDATED_EVENT ) );
+		} );
+
+		// Assert.
+		expect( Object.keys( result.current.variables ).sort() ).toEqual(
+			[ 'added', 'conflict', 'edited', createdId ].sort()
+		);
+		expect( result.current.variables.edited.value ).toBe( '#111' );
+		expect( result.current.variables.conflict.value ).toBe( '#222' );
+		expect( result.current.deletedVariables ).toEqual( [ 'deleted' ] );
+		expect( result.current.isDirty ).toBe( true );
+	} );
+
 	it( 're-reads variables from storage when STORAGE_UPDATED_EVENT fires', () => {
 		const initialVariables = {
 			'var-1': { label: 'old', value: '#000', type: 'color' },

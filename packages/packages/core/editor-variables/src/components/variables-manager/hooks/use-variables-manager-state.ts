@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { buildOperationsArray, generateTempId } from '../../../batch-operations';
 import { getVariables } from '../../../hooks/use-prop-variables';
@@ -7,6 +7,7 @@ import { service } from '../../../service';
 import { STORAGE_UPDATED_EVENT, type TVariablesList } from '../../../storage';
 import { generateDuplicateLabel } from '../../../utils/duplicate-label';
 import { filterBySearch } from '../../../utils/filter-by-search';
+import { isSameVariable, mergeUnsavedVariables } from '../../../utils/merge-unsaved-variables';
 import { applySelectionFilters, variablesToList } from '../../../utils/variables-to-list';
 import { getVariableTypes } from '../../../variables-registry/variable-type-registry';
 
@@ -18,11 +19,25 @@ export const useVariablesManagerState = () => {
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ searchValue, setSearchValue ] = useState( '' );
 
+	const storedVariablesRef = useRef( variables );
+	const variablesRef = useRef( variables );
+	variablesRef.current = variables;
+
 	useEffect( () => {
 		const handleStorageUpdated = () => {
-			setVariables( getVariables( false ) );
-			setDeletedVariables( [] );
-			setIsDirty( hasPendingVariableChanges() );
+			const stored = getVariables( false );
+			const { variables: mergedVariables, unsavedIds } = mergeUnsavedVariables( {
+				current: variablesRef.current,
+				previousStored: storedVariablesRef.current,
+				stored,
+			} );
+
+			storedVariablesRef.current = stored;
+			variablesRef.current = mergedVariables;
+
+			setVariables( mergedVariables );
+			setDeletedVariables( ( prev ) => prev.filter( ( id ) => unsavedIds.includes( id ) ) );
+			setIsDirty( unsavedIds.length > 0 || hasPendingVariableChanges() );
 		};
 
 		window.addEventListener( STORAGE_UPDATED_EVENT, handleStorageUpdated );
@@ -34,19 +49,9 @@ export const useVariablesManagerState = () => {
 
 	const handleOnChange = useCallback(
 		( newVariables: TVariablesList ) => {
-			const hasChanges = Object.entries( newVariables ).some( ( [ id, newVar ] ) => {
-				const existingVar = variables[ id ];
-				if ( ! existingVar ) {
-					return true;
-				}
-				return (
-					existingVar.label !== newVar.label ||
-					existingVar.value !== newVar.value ||
-					existingVar.order !== newVar.order ||
-					existingVar.type !== newVar.type ||
-					( existingVar.sync_to_v3 ?? false ) !== ( newVar.sync_to_v3 ?? false )
-				);
-			} );
+			const hasChanges = Object.entries( newVariables ).some(
+				( [ id, newVar ] ) => ! isSameVariable( variables[ id ], newVar )
+			);
 
 			if ( hasChanges ) {
 				setVariables( { ...variables, ...newVariables } );
@@ -124,15 +129,24 @@ export const useVariablesManagerState = () => {
 		setSearchValue( searchTerm );
 	};
 
+	const resetToStoredVariables = () => {
+		const stored = getVariables( false );
+
+		storedVariablesRef.current = stored;
+		variablesRef.current = stored;
+
+		setVariables( stored );
+		setDeletedVariables( [] );
+		setIsDirty( hasPendingVariableChanges() );
+	};
+
 	const handleSave = useCallback( async (): Promise< { success: boolean } > => {
 		const originalVariables = getVariables( false );
 		setIsSaving( true );
 		await savePendingVariableChanges( buildOperationsArray( originalVariables, variables, deletedVariables ) );
+		resetToStoredVariables();
 		await service.load();
-
-		setVariables( service.variables() );
-		setDeletedVariables( [] );
-		setIsDirty( hasPendingVariableChanges() );
+		resetToStoredVariables();
 
 		return { success: true };
 	}, [ variables, deletedVariables ] );
