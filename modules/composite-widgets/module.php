@@ -62,6 +62,7 @@ class Module extends BaseModule {
 	const NATIVE_WIDGETS_REVISION_KEY = 'native_widgets';
 	const CAN_EDIT_PARTS_FILTER = 'elementor/composite-widgets/can-edit-parts';
 	const SYNC_LOCKS_PRIORITY = 20;
+	const RENDER_HOOKS_PRIORITY = 100;
 
 	const PACKAGES = [
 		'editor-composite-widgets',
@@ -157,8 +158,8 @@ class Module extends BaseModule {
 		( new Widget_Render_Parts( $this->get_native_widgets(), $rendered_parts ) )->register_hooks();
 		( new Widget_Scripts( $this->get_native_widgets() ) )->register_hooks();
 
-		// Reads the native widgets late, so Pro's are included.
-		add_action( 'wp_loaded', fn () => $this->get_native_widgets()->register_render_hooks() );
+		// Late, so Pro's native widgets are included: Pro loads its modules on this hook too.
+		add_action( 'elementor/init', fn () => $this->get_native_widgets()->register_render_hooks(), self::RENDER_HOOKS_PRIORITY );
 
 		add_filter(
 			Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER,
