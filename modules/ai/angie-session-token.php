@@ -69,14 +69,6 @@ class Angie_Session_Token {
 			);
 		}
 
-		if ( Module::is_current_user_ai_disabled() ) {
-			return new \WP_Error(
-				'elementor_angie_ai_user_disabled',
-				esc_html__( 'AI is disabled for your user.', 'elementor' ),
-				[ 'status' => self::FORBIDDEN_STATUS ]
-			);
-		}
-
 		return true;
 	}
 

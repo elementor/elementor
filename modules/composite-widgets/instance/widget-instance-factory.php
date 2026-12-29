@@ -30,12 +30,12 @@ class Widget_Instance_Factory {
 	 *                                        items first, then copies of the repeater's prototype.
 	 */
 	public function create( array $definition, array $item_counts = [] ): array {
-		$root = Repeater_Item_Count::apply(
+		$root = Template_Parts::without_removed( Repeater_Item_Count::apply(
 			$this->mutator->regenerate_ids( $definition['template'] ),
 			$definition,
 			$item_counts,
 			fn ( array $prototype ) => $this->mutator->regenerate_ids( $prototype )
-		);
+		) );
 
 		$root[ Widget_Markers::WIDGET_KEY ] = $this->build_widget_marker( $definition );
 		$root[ Structure_Lock::KEY ] = true;
