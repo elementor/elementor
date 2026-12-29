@@ -42,7 +42,8 @@ const alignWithWidget = ( row, element ) => {
 };
 
 /**
- * The stat's parts and numbers. The number part shows only digits, so the prefix and suffix decide the row's direction.
+ * The stat's parts and numbers. On the page, the row's direction is the one the server printed. In the editor it comes
+ * from the text being edited: the number part shows only digits, so the prefix and suffix decide it.
  *
  * @param {Object}                          settings
  * @param {function(string): HTMLElement[]} getParts
@@ -61,7 +62,7 @@ const readStat = ( settings, getParts ) => {
 	const end = toNumber( settings.end );
 	const separator = separatorFor( settings.separator );
 	const decimalPlaces = placesFor( start, end );
-	const isRtl = isRightToLeft( row.textContent );
+	const isRtl = isEditMode() ? isRightToLeft( row.textContent ) : 'rtl' === row.dir;
 
 	return { row, number, start, end, isRtl, format: ( value ) => formatNumber( value, decimalPlaces, separator, isRtl ) };
 };

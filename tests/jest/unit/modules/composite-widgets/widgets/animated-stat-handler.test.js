@@ -514,6 +514,18 @@ describe( 'animated stat handler', () => {
 		expect( getPart( 'number' ).textContent ).toBe( `${ LEFT_TO_RIGHT_MARK }-18` );
 	} );
 
+	it( 'should count in the direction the server printed, whatever the text says', () => {
+		// Arrange: a dynamic Hebrew suffix, say, that the server couldn't see.
+		mount( buildStat( { number: '-18', suffix: ' מעלות' } ), { start: 25, end: -18 } );
+
+		// Act.
+		setInView( true );
+		jest.advanceTimersByTime( DURATION_MS * 2 );
+
+		// Assert.
+		expect( getPart( 'number' ).textContent ).toBe( '-18' );
+	} );
+
 	it( 'should align a row that reads the other way with the widget', () => {
 		// Arrange.
 		const stat = buildStat( { suffix: '%' } );

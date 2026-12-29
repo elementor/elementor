@@ -5,15 +5,12 @@ namespace Elementor\Modules\CompositeWidgets\Widgets\Animated_Stat;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
-use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset_Option;
-use Elementor\Modules\CompositeWidgets\Definitions\Builders\Quick_Edit;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Style_Section;
+use Elementor\Modules\CompositeWidgets\Definitions\Utils\Style_Utils;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -29,9 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * `justify-items`, and its wrapped lines through `justify-content`.
  */
 class Animated_Stat_Styles {
-	const DESKTOP = 'desktop';
-	const TABLET = 'tablet';
-	const MOBILE = 'mobile';
+	use Style_Utils;
 
 	const CARD_TEXT_COLOR = '#111827';
 	const CARD_BACKGROUND = '#f3f4f6';
@@ -205,66 +200,7 @@ class Animated_Stat_Styles {
 		return self::responsive( $props, [ 'padding' => self::px( 20 ) ], [ 'padding' => self::px( 16 ) ] );
 	}
 
-	private static function quick_edit( string $style_prop, string $label, array $targets ): Quick_Edit {
-		return Quick_Edit::make( $style_prop )->label( $label )->targets( $targets );
-	}
-
-	private static function state( string $state, array $props ): Style_Variant {
-		return Style_Variant::make()->set_breakpoint( self::DESKTOP )->set_state( $state )->add_props( $props );
-	}
-
-	private static function style( array $props ): Style_Definition {
-		return self::responsive( $props );
-	}
-
-	private static function responsive( array $desktop_props, array $tablet_props = [], array $mobile_props = [] ): Style_Definition {
-		$style = Style_Definition::make()->add_variant(
-			Style_Variant::make()->set_breakpoint( self::DESKTOP )->add_props( $desktop_props )
-		);
-
-		foreach ( [
-			self::TABLET => $tablet_props,
-			self::MOBILE => $mobile_props,
-		] as $breakpoint => $props ) {
-			if ( ! empty( $props ) ) {
-				$style->add_variant( Style_Variant::make()->set_breakpoint( $breakpoint )->add_props( $props ) );
-			}
-		}
-
-		return $style;
-	}
-
 	private static function inherit_color(): array {
 		return Color_Prop_Type::generate( 'inherit' );
-	}
-
-	private static function string( string $value ): array {
-		return String_Prop_Type::generate( $value );
-	}
-
-	private static function px( int $size ): array {
-		return self::size( $size, 'px' );
-	}
-
-	private static function percent( int $size ): array {
-		return self::size( $size, '%' );
-	}
-
-	private static function auto(): array {
-		return self::size( '', 'auto' );
-	}
-
-	private static function custom_size( string $value ): array {
-		return self::size( $value, 'custom' );
-	}
-
-	/**
-	 * @param int|float|string $size
-	 */
-	private static function size( $size, string $unit ): array {
-		return Size_Prop_Type::generate( [
-			'size' => $size,
-			'unit' => $unit,
-		] );
 	}
 }

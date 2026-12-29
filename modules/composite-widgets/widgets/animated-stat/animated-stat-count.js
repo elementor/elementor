@@ -8,9 +8,6 @@ const MS_IN_SECOND = 1000;
 const IN_VIEW_THRESHOLD = 0.25;
 const RESIZE_DEBOUNCE_MS = 150;
 
-const BEZIER_ITERATIONS = 8;
-const BEZIER_EPSILON = 1e-6;
-
 // Interactions can listen to these on the widget. Their names are permanent, as in the definition.
 const EVENT_COUNT_START = 'count-start';
 const EVENT_COUNT_END = 'count-end';
@@ -20,43 +17,8 @@ const SPOKEN_CSS = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0
 
 const clamp = ( value, min, max ) => Math.min( max, Math.max( min, value ) );
 
-/**
- * A CSS `cubic-bezier()` timing function.
- *
- * @param {number} x1
- * @param {number} y1
- * @param {number} x2
- * @param {number} y2
- * @return {function(number): number}
- */
-export const cubicBezier = ( x1, y1, x2, y2 ) => {
-	const curve = ( t, a, b ) => ( ( ( ( ( 1 - ( 3 * b ) + ( 3 * a ) ) * t ) + ( ( 3 * b ) - ( 6 * a ) ) ) * t ) + ( 3 * a ) ) * t;
-	const slope = ( t, a, b ) => ( 3 * ( 1 - ( 3 * b ) + ( 3 * a ) ) * t * t ) + ( 2 * ( ( 3 * b ) - ( 6 * a ) ) * t ) + ( 3 * a );
-
-	return ( progress ) => {
-		if ( progress <= 0 || progress >= 1 ) {
-			return clamp( progress, 0, 1 );
-		}
-
-		let t = progress;
-
-		for ( let i = 0; i < BEZIER_ITERATIONS; i++ ) {
-			const error = curve( t, x1, x2 ) - progress;
-			const derivative = slope( t, x1, x2 );
-
-			if ( Math.abs( error ) < BEZIER_EPSILON || Math.abs( derivative ) < BEZIER_EPSILON ) {
-				break;
-			}
-
-			t -= error / derivative;
-		}
-
-		return curve( clamp( t, 0, 1 ), y1, y2 );
-	};
-};
-
-// CSS `ease-in-out`: it starts and ends slowly.
-export const ease = cubicBezier( 0.42, 0, 0.58, 1 );
+// Starts and ends slowly, like CSS `ease-in-out`.
+export const ease = ( progress ) => progress * progress * ( 3 - ( 2 * progress ) );
 
 /**
  * Layout pixels, not `getBoundingClientRect()`, which changes when the widget is rotated or scaled.

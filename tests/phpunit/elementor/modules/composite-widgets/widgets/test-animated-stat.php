@@ -34,8 +34,6 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 		parent::set_up();
 
 		$this->initial_ob_level = ob_get_level();
-
-		Animated_Stat::register_frontend_handlers();
 	}
 
 	public function test_registry__registers_the_stat_with_its_sections_presets_and_quick_edits() {
@@ -346,6 +344,24 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertMatchesRegularExpression( '/<p [^>]*data-e-part="caption"[^>]*><\/p>/', $html );
+	}
+
+	public function test_render__the_number_is_printed_when_the_frontend_scripts_are_not_registered() {
+		// Act: as in a REST response or a feed, where `wp_enqueue_scripts` never runs.
+		$html = $this->render( $this->create_instance() );
+
+		// Assert.
+		$this->assertStringContainsString( '>12,500</div>', $html );
+		$this->assertSame( 'ltr', $this->get_row_dir( $html ) );
+	}
+
+	public function test_render__an_end_number_that_is_not_a_number_prints_as_the_handler_reads_it() {
+		// Act.
+		$html = $this->render( $this->with_config( [ 'end' => String_Prop_Type::generate( 'soon' ) ] ) );
+
+		// Assert.
+		$this->assertNull( $this->get_handler_settings( $html )['end'] );
+		$this->assertStringContainsString( '>0</div>', $html );
 	}
 
 	public function test_render__each_copy_formats_with_its_own_settings() {

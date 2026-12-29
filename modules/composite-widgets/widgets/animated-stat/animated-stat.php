@@ -4,19 +4,17 @@ namespace Elementor\Modules\CompositeWidgets\Widgets\Animated_Stat;
 
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Number_Control;
-use Elementor\Modules\AtomicWidgets\Controls\Types\Select_Control;
-use Elementor\Modules\AtomicWidgets\Controls\Types\Size_Control;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Loader\Frontend_Assets_Loader;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
-use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
+use Elementor\Modules\CompositeWidgets\Definitions\Utils\Field_Utils;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
+use Elementor\Modules\CompositeWidgets\Widgets\Has_Render_Hooks;
 use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -28,7 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The server prints the final number, formatted with the separator, and the number row's reading direction, so the
  * page is right before the handler runs, without it, and for search engines; the handler only counts.
  */
-class Animated_Stat implements Has_Frontend_Handlers {
+class Animated_Stat implements Has_Frontend_Handlers, Has_Render_Hooks {
+	use Field_Utils;
+
 	const ID = 'elementor/core/animated-stat';
 	const KEYWORDS = [ 'stat', 'stats', 'statistics', 'counter', 'count up', 'count down', 'number', 'metric', 'kpi', 'milestone' ];
 	const SCRIPT_HANDLE = 'elementor-animated-stat-handler';
@@ -93,12 +93,12 @@ class Animated_Stat implements Has_Frontend_Handlers {
 			ELEMENTOR_VERSION,
 			true
 		);
+	}
 
-		if ( ! has_filter( 'elementor/atomic-widgets/render/settings', [ self::class, 'add_render_settings' ] ) ) {
-			add_filter( 'elementor/atomic-widgets/render/settings', [ self::class, 'add_render_settings' ], self::RENDER_FILTER_PRIORITY, 2 );
-			add_action( 'elementor/frontend/before_render', [ self::class, 'hold_part' ] );
-			add_action( 'elementor/frontend/after_render', [ self::class, 'print_part' ] );
-		}
+	public static function register_render_hooks(): void {
+		add_filter( 'elementor/atomic-widgets/render/settings', [ self::class, 'add_render_settings' ], self::RENDER_FILTER_PRIORITY, 2 );
+		add_action( 'elementor/frontend/before_render', [ self::class, 'hold_part' ] );
+		add_action( 'elementor/frontend/after_render', [ self::class, 'print_part' ] );
 	}
 
 	public static function get_script_depends(): array {
@@ -196,7 +196,7 @@ class Animated_Stat implements Has_Frontend_Handlers {
 
 		$is_rtl = Animated_Stat_Number::is_right_to_left( $text );
 		$start = Animated_Stat_Number::to_number( $values['start'] ?? null );
-		$end = Animated_Stat_Number::to_number( $values['end'] ?? null, self::DEFAULT_END );
+		$end = Animated_Stat_Number::to_number( $values['end'] ?? null );
 		$number_text = Animated_Stat_Number::format(
 			$end,
 			Animated_Stat_Number::places_for( $start, $end ),
@@ -244,7 +244,6 @@ class Animated_Stat implements Has_Frontend_Handlers {
 					->children( [
 						self::text( 'prefix', __( 'Prefix', 'elementor' ), '$', 'span' )->removed()->build(),
 						// Its content is the end number setting: the server and the handler write it inside.
-						// TODO: a `span` once containers take inline tags (ED-27130); `display: inline` until then.
 						Element_Builder::make( 'e-div-block' )
 							->part( 'number' )
 							->editor_settings( [ 'title' => __( 'Number', 'elementor' ) ] )
@@ -301,9 +300,9 @@ class Animated_Stat implements Has_Frontend_Handlers {
 				'fields' => [
 					self::setting_field( __( 'Start number', 'elementor' ), 'start' ),
 					self::setting_field( __( 'End number', 'elementor' ), 'end' ),
-					self::part_field( __( 'Prefix', 'elementor' ), 'prefix', true ),
-					self::part_field( __( 'Suffix', 'elementor' ), 'suffix', true ),
-					self::part_field( __( 'Caption', 'elementor' ), 'caption', true ),
+					self::part_field( __( 'Prefix', 'elementor' ), 'prefix', 'paragraph', true ),
+					self::part_field( __( 'Suffix', 'elementor' ), 'suffix', 'paragraph', true ),
+					self::part_field( __( 'Caption', 'elementor' ), 'caption', 'paragraph', true ),
 					self::setting_field( __( 'Thousands separator', 'elementor' ), 'separator' ),
 				],
 			],
@@ -314,29 +313,6 @@ class Animated_Stat implements Has_Frontend_Handlers {
 					self::setting_field( __( 'Delay', 'elementor' ), 'delay' ),
 				],
 			],
-		];
-	}
-
-	private static function part_field( string $label, string $part, bool $removable = false ): array {
-		$field = [
-			'label' => $label,
-			'target' => [
-				'part' => $part,
-				'prop' => 'paragraph',
-			],
-		];
-
-		if ( $removable ) {
-			$field['removable'] = true;
-		}
-
-		return $field;
-	}
-
-	private static function setting_field( string $label, string $setting ): array {
-		return [
-			'label' => $label,
-			'target' => [ 'setting' => $setting ],
 		];
 	}
 
@@ -375,40 +351,5 @@ class Animated_Stat implements Has_Frontend_Handlers {
 				self::seconds( 0 ),
 				self::seconds_control( 'delay', __( 'Delay', 'elementor' ) )
 			);
-	}
-
-	/**
-	 * @param int|float $default_seconds
-	 */
-	private static function seconds( $default_seconds ): Size_Prop_Type {
-		return Size_Prop_Type::make()
-			->units( Size_Constants::time() )
-			->default_unit( Size_Constants::UNIT_SECOND )
-			->default( [
-				'size' => $default_seconds,
-				'unit' => Size_Constants::UNIT_SECOND,
-			] );
-	}
-
-	private static function seconds_control( string $setting, string $label ): Size_Control {
-		return Size_Control::bind_to( $setting )
-			->set_label( $label )
-			->set_variant( 'time' )
-			->set_units( Size_Constants::time() )
-			->set_default_unit( Size_Constants::UNIT_SECOND )
-			->set_disable_custom( true );
-	}
-
-	private static function select( string $setting, string $label, array $labels_by_value ): Select_Control {
-		$options = [];
-
-		foreach ( $labels_by_value as $value => $option_label ) {
-			$options[] = [
-				'value' => $value,
-				'label' => $option_label,
-			];
-		}
-
-		return Select_Control::bind_to( $setting )->set_label( $label )->set_options( $options );
 	}
 }
