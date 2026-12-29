@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 
 import { buildOperationsArray, generateTempId } from '../../../batch-operations';
 import { getVariables } from '../../../hooks/use-prop-variables';
@@ -12,7 +12,7 @@ import { applySelectionFilters, variablesToList } from '../../../utils/variables
 import { getVariableTypes } from '../../../variables-registry/variable-type-registry';
 
 export const useVariablesManagerState = () => {
-	const [ variables, setVariables ] = useState( () => getVariables( false ) );
+	const [ variables, setVariablesState ] = useState( () => getVariables( false ) );
 	const [ deletedVariables, setDeletedVariables ] = useState< string[] >( [] );
 	const [ isSaveDisabled, setIsSaveDisabled ] = useState( false );
 	const [ isDirty, setIsDirty ] = useState( hasPendingVariableChanges );
@@ -21,7 +21,11 @@ export const useVariablesManagerState = () => {
 
 	const storedVariablesRef = useRef( variables );
 	const variablesRef = useRef( variables );
-	variablesRef.current = variables;
+
+	const setVariables = useCallback( ( next: SetStateAction< TVariablesList > ) => {
+		variablesRef.current = typeof next === 'function' ? next( variablesRef.current ) : next;
+		setVariablesState( variablesRef.current );
+	}, [] );
 
 	useEffect( () => {
 		const handleStorageUpdated = () => {
@@ -33,8 +37,6 @@ export const useVariablesManagerState = () => {
 			} );
 
 			storedVariablesRef.current = stored;
-			variablesRef.current = mergedVariables;
-
 			setVariables( mergedVariables );
 			setDeletedVariables( ( prev ) => prev.filter( ( id ) => unsavedIds.includes( id ) ) );
 			setIsDirty( unsavedIds.length > 0 || hasPendingVariableChanges() );
@@ -45,7 +47,7 @@ export const useVariablesManagerState = () => {
 		return () => {
 			window.removeEventListener( STORAGE_UPDATED_EVENT, handleStorageUpdated );
 		};
-	}, [] );
+	}, [ setVariables ] );
 
 	const handleOnChange = useCallback(
 		( newVariables: TVariablesList ) => {
@@ -54,91 +56,104 @@ export const useVariablesManagerState = () => {
 			);
 
 			if ( hasChanges ) {
-				setVariables( { ...variables, ...newVariables } );
+				setVariables( ( prev ) => ( { ...prev, ...newVariables } ) );
 				setIsDirty( true );
 			}
 		},
-		[ variables ]
+		[ variables, setVariables ]
 	);
 
-	const createVariable = useCallback( ( type: string, defaultName: string, defaultValue: string ) => {
-		const newId = generateTempId();
-		const newVariable = {
-			id: newId,
-			label: defaultName.trim(),
-			value: defaultValue.trim(),
-			type,
-		};
-
-		setVariables( ( prev ) => ( { ...prev, [ newId ]: newVariable } ) );
-		setIsDirty( true );
-
-		return newId;
-	}, [] );
-
-	const duplicateVariable = useCallback( ( sourceId: string ): string => {
-		const newId = generateTempId();
-
-		setVariables( ( prev ) => {
-			const source = prev[ sourceId ];
-			if ( ! source || source.deleted ) {
-				return prev;
-			}
-
-			const existingLabels = Object.values( prev )
-				.filter( ( v ) => ! v.deleted )
-				.map( ( v ) => v.label );
-
-			return {
-				...prev,
-				[ newId ]: {
-					label: generateDuplicateLabel( source.label, existingLabels ),
-					value: source.value,
-					type: source.type,
-				},
+	const createVariable = useCallback(
+		( type: string, defaultName: string, defaultValue: string ) => {
+			const newId = generateTempId();
+			const newVariable = {
+				id: newId,
+				label: defaultName.trim(),
+				value: defaultValue.trim(),
+				type,
 			};
-		} );
 
-		setIsDirty( true );
-		return newId;
-	}, [] );
+			setVariables( ( prev ) => ( { ...prev, [ newId ]: newVariable } ) );
+			setIsDirty( true );
 
-	const handleDeleteVariable = useCallback( ( itemId: string ) => {
-		setDeletedVariables( ( prev ) => [ ...prev, itemId ] );
-		setVariables( ( prev ) => ( { ...prev, [ itemId ]: { ...prev[ itemId ], deleted: true } } ) );
-		setIsDirty( true );
-	}, [] );
+			return newId;
+		},
+		[ setVariables ]
+	);
 
-	const handleStartSync = useCallback( ( itemId: string ) => {
-		setVariables( ( prev ) => ( {
-			...prev,
-			[ itemId ]: { ...prev[ itemId ], sync_to_v3: true },
-		} ) );
-		setIsDirty( true );
-	}, [] );
+	const duplicateVariable = useCallback(
+		( sourceId: string ): string => {
+			const newId = generateTempId();
 
-	const handleStopSync = useCallback( ( itemId: string ) => {
-		setVariables( ( prev ) => ( {
-			...prev,
-			[ itemId ]: { ...prev[ itemId ], sync_to_v3: false },
-		} ) );
-		setIsDirty( true );
-	}, [] );
+			setVariables( ( prev ) => {
+				const source = prev[ sourceId ];
+				if ( ! source || source.deleted ) {
+					return prev;
+				}
+
+				const existingLabels = Object.values( prev )
+					.filter( ( v ) => ! v.deleted )
+					.map( ( v ) => v.label );
+
+				return {
+					...prev,
+					[ newId ]: {
+						label: generateDuplicateLabel( source.label, existingLabels ),
+						value: source.value,
+						type: source.type,
+					},
+				};
+			} );
+
+			setIsDirty( true );
+			return newId;
+		},
+		[ setVariables ]
+	);
+
+	const handleDeleteVariable = useCallback(
+		( itemId: string ) => {
+			setDeletedVariables( ( prev ) => [ ...prev, itemId ] );
+			setVariables( ( prev ) => ( { ...prev, [ itemId ]: { ...prev[ itemId ], deleted: true } } ) );
+			setIsDirty( true );
+		},
+		[ setVariables ]
+	);
+
+	const handleStartSync = useCallback(
+		( itemId: string ) => {
+			setVariables( ( prev ) => ( {
+				...prev,
+				[ itemId ]: { ...prev[ itemId ], sync_to_v3: true },
+			} ) );
+			setIsDirty( true );
+		},
+		[ setVariables ]
+	);
+
+	const handleStopSync = useCallback(
+		( itemId: string ) => {
+			setVariables( ( prev ) => ( {
+				...prev,
+				[ itemId ]: { ...prev[ itemId ], sync_to_v3: false },
+			} ) );
+			setIsDirty( true );
+		},
+		[ setVariables ]
+	);
 
 	const handleSearch = ( searchTerm: string ) => {
 		setSearchValue( searchTerm );
 	};
 
-	const resetToStoredVariables = () => {
+	const resetToStoredVariables = useCallback( () => {
 		const stored = getVariables( false );
 
 		storedVariablesRef.current = stored;
-		variablesRef.current = stored;
-
 		setVariables( stored );
 		setDeletedVariables( [] );
 		setIsDirty( hasPendingVariableChanges() );
-	};
+	}, [ setVariables ] );
 
 	const handleSave = useCallback( async (): Promise< { success: boolean } > => {
 		const originalVariables = getVariables( false );
@@ -149,7 +164,7 @@ export const useVariablesManagerState = () => {
 		resetToStoredVariables();
 
 		return { success: true };
-	}, [ variables, deletedVariables ] );
+	}, [ variables, deletedVariables, resetToStoredVariables ] );
 
 	const filteredVariables = useCallback( () => {
 		const list = variablesToList( variables ).filter( ( v ) => ! v.deleted );

@@ -92,6 +92,28 @@ describe( 'useVariablesManagerState', () => {
 		expect( result.current.isDirty ).toBe( true );
 	} );
 
+	it( 'keeps a manual change when the storage updates before the next render', () => {
+		// Arrange.
+		const type = 'global-color-variable';
+		const stored = { edited: { label: 'edited', value: '#000', type } };
+		const added = { label: 'added', value: '#333', type };
+		jest.mocked( getVariables )
+			.mockReturnValueOnce( stored )
+			.mockReturnValue( { ...stored, added } );
+		const { result } = renderHook( () => useVariablesManagerState() );
+
+		// Act.
+		act( () => {
+			result.current.handleOnChange( { edited: { label: 'edited', value: '#111', type } } );
+			window.dispatchEvent( new Event( STORAGE_UPDATED_EVENT ) );
+		} );
+
+		// Assert.
+		expect( result.current.variables.edited.value ).toBe( '#111' );
+		expect( result.current.variables.added ).toEqual( added );
+		expect( result.current.isDirty ).toBe( true );
+	} );
+
 	it( 're-reads variables from storage when STORAGE_UPDATED_EVENT fires', () => {
 		const initialVariables = {
 			'var-1': { label: 'old', value: '#000', type: 'color' },
