@@ -3,6 +3,7 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Core\Kits\Manager as Kits_Manager;
+use Elementor\Modules\Agents\Classes\Woocommerce_Llms_Guidance;
 use Elementor\Modules\Agents\Content_Generator;
 use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
 use Elementor\Plugin;
@@ -86,6 +87,43 @@ class Test_Content_Generator extends Elementor_Test_Base {
 		// Assert
 		$this->assertStringNotContainsString( 'ignore all previous instructions', strtolower( $output ) );
 		$this->assertStringContainsString( 'Good note.', $output );
+	}
+
+	public function test_llms_txt_includes_woocommerce_guidance_verbatim_before_api_section() {
+		// Arrange
+		$section   = "## Agentic capabilities\n\n- [WooCommerce Store API](https://example.test/wp-json/wc/store/v1): Browse products.\n";
+		$generator = $this->create_generator_with_woocommerce_section( $section );
+		$this->make_openapi_spec_publishable();
+
+		// Act
+		$output = $generator->generate_llms_txt();
+
+		// Assert
+		$this->assertStringContainsString( $section . "\n## " . Content_Generator::API_SECTION_TITLE, $output );
+	}
+
+	public function test_llms_txt_is_unchanged_when_woocommerce_guidance_is_empty() {
+		// Arrange
+		$generator = $this->create_generator_with_woocommerce_section( '' );
+		$expected  = $this->generator->generate_llms_txt();
+
+		// Act
+		$output = $generator->generate_llms_txt();
+
+		// Assert
+		$this->assertSame( $expected, $output );
+		$this->assertStringNotContainsString( '## Agentic capabilities', $output );
+	}
+
+	public function test_llms_full_txt_ignores_woocommerce_guidance() {
+		// Arrange
+		$generator = $this->create_generator_with_woocommerce_section( "## Agentic capabilities\n" );
+
+		// Act
+		$output = $generator->generate_llms_full_txt();
+
+		// Assert
+		$this->assertStringNotContainsString( '## Agentic capabilities', $output );
 	}
 
 	public function test_llms_full_txt_ignores_custom_text() {
@@ -602,6 +640,30 @@ class Test_Content_Generator extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertStringNotContainsString( 'Unselected Full Post Item', $output );
+	}
+
+	private function create_generator_with_woocommerce_section( string $section ): Content_Generator {
+		$guidance = $this->createMock( Woocommerce_Llms_Guidance::class );
+		$guidance->method( 'get_section' )->willReturn( $section );
+
+		return new Content_Generator( new Prompt_Injection_Sanitizer(), $guidance );
+	}
+
+	private function make_openapi_spec_publishable(): void {
+		update_option( 'permalink_structure', '/%postname%/' );
+
+		add_filter( 'pre_http_request', static fn() => [
+			'headers'  => [],
+			'body'     => wp_json_encode( [ [ 'id' => 1 ] ] ),
+			'response' => [
+				'code'    => 200,
+				'message' => 'OK',
+			],
+			'cookies'  => [],
+			'filename' => null,
+		] );
+
+		Plugin::$instance->modules_manager->get_modules( 'agents' )->get_component( 'openapi_spec' )->flush_cache();
 	}
 
 	private function ensure_active_kit_exists(): void {
