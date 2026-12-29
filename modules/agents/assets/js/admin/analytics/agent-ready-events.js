@@ -6,6 +6,7 @@ export const EVENT_POST_TYPE_TOGGLED = 'agent_readiness_post_type_toggled';
 export const EVENT_FILE_OPENED = 'agent_readiness_file_opened';
 export const EVENT_BOT_PERMISSION_CHANGED = 'agent_readiness_bot_permission_changed';
 export const EVENT_CUSTOM_CRAWLER_ADDED = 'agent_readiness_custom_crawler_added';
+export const EVENT_CUSTOM_CRAWLER_REMOVED = 'agent_readiness_custom_crawler_removed';
 export const EVENT_DASHBOARD_CTA_CLICKED = 'agent_readiness_dashboard_cta_clicked';
 export const EVENT_POPPY_PREVIEW_OPENED = 'agent_readiness_poppy_preview_opened';
 export const EVENT_CHECK_SITE_CLICKED = 'agent_readiness_check_site_clicked';

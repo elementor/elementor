@@ -26,6 +26,14 @@ export const addBot = ( bots, token, catalogTokens ) => {
 	return nextBots.sort( ( first, second ) => catalogTokens.indexOf( first.token ) - catalogTokens.indexOf( second.token ) );
 };
 
+export const removeBot = ( bots, token ) => {
+	if ( ! bots.some( ( bot ) => bot.token === token ) ) {
+		return bots;
+	}
+
+	return bots.filter( ( bot ) => bot.token !== token );
+};
+
 export const toSettingsBots = ( bots ) => Object.fromEntries( bots.map( ( bot ) => [
 	bot.token,
 	Object.fromEntries( BOT_PERMISSIONS.map( ( permission ) => [ BOT_PERMISSION_SETTING_KEYS[ permission ], bot[ permission ] ] ) ),

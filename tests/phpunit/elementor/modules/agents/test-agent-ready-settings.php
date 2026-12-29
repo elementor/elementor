@@ -619,6 +619,66 @@ class Test_Agent_Ready_Settings extends Elementor_Test_Base {
 		$this->assertSame( Agent_Ready_Settings::DEFAULT_BOT_PERMISSIONS, $bots['GPTBot'] );
 	}
 
+	public function test_rest_update__removing_a_bot_persists_without_defaults_returning() {
+		// Arrange
+		$managed = $this->settings->get_managed_bots();
+		unset( $managed['GPTBot'] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL => [
+				'bots' => $managed,
+			],
+		] );
+
+		// Assert
+		$bots = $this->settings->get_managed_bots();
+		$this->assertArrayNotHasKey( 'GPTBot', $bots );
+		$this->assertNotEmpty( $bots );
+	}
+
+	public function test_rest_update__removing_all_bots_stores_an_empty_list() {
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL => [
+				'bots' => [],
+			],
+		] );
+
+		// Assert
+		$this->assertSame( [], $this->settings->get_managed_bots() );
+		$this->assertSame(
+			[],
+			$this->settings->get_module_settings( Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL )['bots']
+		);
+	}
+
+	public function test_rest_update__readds_a_removed_bot_with_default_permissions() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL => [
+				'bots' => [
+					'ClaudeBot' => Agent_Ready_Settings::DEFAULT_BOT_PERMISSIONS,
+				],
+			],
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL => [
+				'bots' => [
+					'ClaudeBot' => Agent_Ready_Settings::DEFAULT_BOT_PERMISSIONS,
+					'GPTBot' => Agent_Ready_Settings::DEFAULT_BOT_PERMISSIONS,
+				],
+			],
+		] );
+
+		// Assert
+		$bots = $this->settings->get_managed_bots();
+		$this->assertSame( Agent_Ready_Settings::DEFAULT_BOT_PERMISSIONS, $bots['GPTBot'] );
+		$this->assertSame( 'GPTBot', array_key_first( $bots ) );
+	}
+
 	private function put_settings( array $value ): \WP_REST_Response {
 		$request = new \WP_REST_Request( 'PUT', self::ROUTE );
 		$request->set_param( 'value', $value );

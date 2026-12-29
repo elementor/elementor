@@ -23,10 +23,12 @@ jest.mock( '@elementor/icons', () => ( {
 	CircleCheckIcon: () => <span />,
 	ContentIcon: () => <span />,
 	SearchIcon: () => <span />,
+	TrashIcon: () => <span />,
 	XIcon: () => <span />,
 	ZoomIcon: () => <span />,
 } ) );
 
+jest.mock( '@elementor/ui/Alert', () => ( { children } ) => <div role="alert">{ children }</div> );
 jest.mock( '@elementor/ui/Avatar', () => ( { children } ) => <span>{ children }</span> );
 jest.mock( '@elementor/ui/Box', () => ( { children } ) => <div>{ children }</div> );
 jest.mock( '@elementor/ui/Button', () => ( { children, onClick, disabled, 'aria-label': label } ) => (
@@ -36,6 +38,16 @@ jest.mock( '@elementor/ui/Chip', () => ( { label } ) => <span>{ label }</span> )
 jest.mock( '@elementor/ui/CloseButton', () => ( { onClick, 'aria-label': label } ) => (
 	<button type="button" onClick={ onClick } aria-label={ label } />
 ) );
+jest.mock( '@elementor/ui/Dialog', () => ( { children } ) => <div role="dialog">{ children }</div> );
+jest.mock( '@elementor/ui/DialogActions', () => ( { children } ) => <div>{ children }</div> );
+jest.mock( '@elementor/ui/DialogContent', () => ( { children } ) => <div>{ children }</div> );
+jest.mock( '@elementor/ui/DialogHeader', () => ( { children, onClose } ) => (
+	<div>
+		{ children }
+		<button type="button" onClick={ onClose } aria-label="Close dialog" />
+	</div>
+) );
+jest.mock( '@elementor/ui/DialogTitle', () => ( { children } ) => <h2>{ children }</h2> );
 jest.mock( '@elementor/ui/Divider', () => () => <hr /> );
 jest.mock( '@elementor/ui/IconButton', () => ( { children, onClick, disabled, 'aria-label': label } ) => (
 	<button type="button" onClick={ onClick } disabled={ disabled } aria-label={ label }>{ children }</button>
@@ -167,5 +179,48 @@ describe( 'BotAccessPanel', () => {
 		screen.getAllByRole( 'switch' ).forEach( ( toggle ) => expect( toggle.disabled ).toBe( true ) );
 		expect( screen.getByRole( 'button', { name: 'Add' } ).disabled ).toBe( true );
 		expect( screen.getByRole( 'button', { name: 'Block all Search' } ).disabled ).toBe( true );
+	} );
+
+	it( 'asks for confirmation before removing a bot and returns it to the add menu', async () => {
+		// Arrange
+		render( <PanelWithSettings config={ createConfig() } /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Remove GPTBot' } ) );
+		expect( screen.getByRole( 'dialog' ) ).toBeTruthy();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Remove' } ) );
+
+		// Assert
+		expect( saveAgentReadySettings ).toHaveBeenCalledWith( {
+			bot_access_control: {
+				enabled: true,
+				bots: {
+					ClaudeBot: { search: false, ai_input: false, ai_train: false },
+				},
+			},
+		} );
+		await waitFor( () => {
+			expect( screen.queryByRole( 'dialog' ) ).toBeNull();
+			expect( screen.queryByRole( 'switch', { name: 'Search for GPTBot' } ) ).toBeNull();
+		} );
+		fireEvent.click( screen.getByRole( 'combobox', { name: 'Select bot' } ) );
+		expect( screen.getByRole( 'option', { name: /GPTBot/ } ) ).toBeTruthy();
+	} );
+
+	it( 'keeps the confirm dialog open when removing a bot fails to save', async () => {
+		// Arrange
+		saveAgentReadySettings.mockRejectedValueOnce( new Error( 'save failed' ) );
+		render( <PanelWithSettings config={ createConfig() } /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Remove GPTBot' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Remove' } ) );
+
+		// Assert
+		await waitFor( () => {
+			expect( screen.getByRole( 'dialog' ) ).toBeTruthy();
+			expect( screen.getByRole( 'alert' ).textContent ).toBe( 'save failed' );
+			expect( screen.getByRole( 'switch', { name: 'Search for GPTBot' } ) ).toBeTruthy();
+		} );
 	} );
 } );

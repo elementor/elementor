@@ -195,6 +195,70 @@ class Test_Robots_Txt_Handler extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'User-agent: CCBot', $after );
 	}
 
+	public function test_add_rules__removing_a_bot_drops_only_its_managed_group() {
+		// Arrange
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL, 'bots', [
+			'GPTBot' => [ 'search' => true, 'ai_input' => true, 'ai_train' => false ],
+			'ClaudeBot' => [ 'search' => true, 'ai_input' => true, 'ai_train' => false ],
+		] );
+		$handler = new Robots_Txt_Handler( $this->settings );
+		$before  = $handler->add_rules( "User-agent: *\nDisallow: /wp-admin/\n", true );
+
+		// Act
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL, 'bots', [
+			'ClaudeBot' => [ 'search' => true, 'ai_input' => true, 'ai_train' => false ],
+		] );
+		$after = $handler->add_rules( "User-agent: *\nDisallow: /wp-admin/\n", true );
+
+		// Assert
+		$gpt_group = "User-agent: GPTBot\nDisallow: /wp-admin/\nContent-Signal: search=yes, ai-input=yes, ai-train=no\n\n";
+		$this->assertStringContainsString( $gpt_group, $before );
+		$this->assertSame( str_replace( $gpt_group, '', $before ), $after );
+		$this->assertStringContainsString( 'User-agent: ClaudeBot', $after );
+	}
+
+	public function test_add_rules__keeps_site_content_signal_for_a_removed_bot() {
+		// Arrange
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL, 'bots', [
+			'GPTBot' => [ 'search' => true, 'ai_input' => true, 'ai_train' => false ],
+			'ClaudeBot' => [ 'search' => true, 'ai_input' => true, 'ai_train' => false ],
+		] );
+		$handler = new Robots_Txt_Handler( $this->settings );
+		$input   = "User-agent: *\nDisallow: /wp-admin/\n\nUser-agent: GPTBot\nDisallow: /private/\nContent-Signal: search=no, ai-input=no, ai-train=no\n";
+
+		// Act
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL, 'bots', [
+			'ClaudeBot' => [ 'search' => true, 'ai_input' => true, 'ai_train' => false ],
+		] );
+		$output = $handler->add_rules( $input, true );
+
+		// Assert
+		$this->assertStringContainsString( "User-agent: GPTBot\nDisallow: /private/\nContent-Signal: search=no, ai-input=no, ai-train=no", $output );
+		$this->assertStringNotContainsString( "User-agent: GPTBot\nDisallow: /wp-admin/", $output );
+		$this->assertStringContainsString( 'User-agent: ClaudeBot', $output );
+	}
+
+	public function test_add_rules__removing_a_fully_blocked_bot_drops_disallow() {
+		// Arrange
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL, 'bots', [
+			'GPTBot' => [ 'search' => false, 'ai_input' => false, 'ai_train' => false ],
+			'ClaudeBot' => [ 'search' => true, 'ai_input' => true, 'ai_train' => false ],
+		] );
+		$handler = new Robots_Txt_Handler( $this->settings );
+		$before  = $handler->add_rules( '', true );
+
+		// Act
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL, 'bots', [
+			'ClaudeBot' => [ 'search' => true, 'ai_input' => true, 'ai_train' => false ],
+		] );
+		$after = $handler->add_rules( '', true );
+
+		// Assert
+		$this->assertStringContainsString( "User-agent: GPTBot\nDisallow: /\n", $before );
+		$this->assertStringNotContainsString( 'User-agent: GPTBot', $after );
+		$this->assertStringNotContainsString( "User-agent: GPTBot\nDisallow: /", $after );
+	}
+
 	public function test_add_rules__returns_output_unchanged_when_site_is_not_public() {
 		// Arrange
 		$handler = new Robots_Txt_Handler( $this->settings );

@@ -3,6 +3,7 @@ import {
 	trackBotPermissionChanged,
 	trackCheckSiteClicked,
 	trackCustomCrawlerAdded,
+	trackCustomCrawlerRemoved,
 	trackDashboardCtaClicked,
 	trackFeatureConflictDetected,
 	trackFeatureToggled,
@@ -159,6 +160,19 @@ describe( 'track-agent-ready-event', () => {
 		// Assert
 		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_custom_crawler_added', expect.objectContaining( {
 			target_name: 'add_custom_crawler_button',
+			crawler_token: 'GPTBot',
+			interaction_result: 'success',
+			location_l2: 'bot_access',
+		} ) );
+	} );
+
+	it( 'should dispatch custom crawler removed with the crawler token', () => {
+		// Act
+		trackCustomCrawlerRemoved( { crawlerToken: 'GPTBot' } );
+
+		// Assert
+		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_custom_crawler_removed', expect.objectContaining( {
+			target_name: 'remove_custom_crawler_button',
 			crawler_token: 'GPTBot',
 			interaction_result: 'success',
 			location_l2: 'bot_access',

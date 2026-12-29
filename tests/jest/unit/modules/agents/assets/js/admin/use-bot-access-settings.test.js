@@ -80,4 +80,40 @@ describe( 'useBotAccessSettings analytics', () => {
 			interaction_result: 'success',
 		} ) );
 	} );
+
+	it( 'tracks a removed crawler with its token', async () => {
+		// Arrange
+		const { result } = renderHook( () => useBotAccessSettings( initialState ) );
+
+		// Act
+		await act( () => result.current.removeBot( GPT_BOT ) );
+
+		// Assert
+		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_custom_crawler_removed', expect.objectContaining( {
+			crawler_token: GPT_BOT,
+			interaction_result: 'success',
+		} ) );
+		expect( result.current.bots ).toEqual( [] );
+	} );
+
+	it( 'rejects and rolls back when removing a bot fails to save', async () => {
+		// Arrange
+		saveAgentReadySettings.mockRejectedValueOnce( new Error( 'save failed' ) );
+		const { result } = renderHook( () => useBotAccessSettings( initialState ) );
+
+		// Act
+		let caught;
+		await act( async () => {
+			try {
+				await result.current.removeBot( GPT_BOT );
+			} catch ( reason ) {
+				caught = reason;
+			}
+		} );
+
+		// Assert
+		expect( caught ).toBeTruthy();
+		expect( result.current.bots ).toEqual( initialState.bots );
+		expect( result.current.saveError ).toBeTruthy();
+	} );
 } );
