@@ -1,6 +1,6 @@
 import { parallelTest as test } from '../../../parallelTest';
 import WpAdminPage from '../../../pages/wp-admin-page';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { wpCli } from '../../../assets/wp-cli';
 import { DriverFactory } from '../../../drivers/driver-factory';
 import {
@@ -16,7 +16,53 @@ const CAROUSEL_PROMOTION_CONTENT_PATTERN = /engaging slideshows with customizabl
 const categorySelector = '#elementor-panel-category-v4-elements';
 const carouselFixturePath = _path.resolve( __dirname, './templates/carousel-promotion.json' );
 
+const openEditorWithV4ElementsCategory = async (
+	wpAdmin: WpAdminPage,
+	page: Page,
+	panelCategorySelector: string,
+): Promise<void> => {
+	await wpAdmin.createNewPostWithAPI();
+	await page.waitForLoadState( 'load', { timeout: 20_000 } );
+	await page.waitForSelector( '.elementor-panel-loading', { state: 'detached', timeout: timeouts.heavyAction } );
+	await page.waitForFunction(
+		( categorySelector ) => {
+			const isTargetVisible = ( element: Element | null ) => {
+				if ( ! element ) {
+					return false;
+				}
+				const style = window.getComputedStyle( element );
+				if ( 'none' === style.display || 'hidden' === style.visibility ) {
+					return false;
+				}
+				const rect = element.getBoundingClientRect();
+				return rect.width > 0 && rect.height > 0 && parseFloat( style.opacity ) > 0;
+			};
+			if ( document.body.classList.contains( 'elementor-panel-loading' ) ) {
+				return false;
+			}
+			const loadingOverlaySelectors = [ '#elementor-loading', '#elementor-preview-loading' ];
+			if ( loadingOverlaySelectors.some( ( selector ) => isTargetVisible( document.querySelector( selector ) ) ) ) {
+				return false;
+			}
+			if ( ! isTargetVisible( document.querySelector( '#elementor-panel' ) ) ) {
+				return false;
+			}
+			return Boolean( document.querySelector( categorySelector ) );
+		},
+		panelCategorySelector,
+		{ timeout: timeouts.heavyAction },
+	);
+	await page.waitForFunction(
+		() => Boolean( ( window as unknown as { elementor?: { getContainer?: ( id: string ) => unknown } } ).elementor?.getContainer?.( 'document' ) ),
+		null,
+		{ timeout: timeouts.heavyAction },
+	);
+	await wpAdmin.closeAnnouncementsIfVisible();
+};
+
 test.describe( 'Carousel promotion test @promotions', () => {
+	test.describe.configure( { mode: 'serial' } );
+
 	test.beforeAll( async () => {
 		await wpCli( 'wp elementor experiments activate e_atomic_elements' );
 	} );
@@ -27,7 +73,7 @@ test.describe( 'Carousel promotion test @promotions', () => {
 
 	test( 'Carousel widget visible in Atomic Elements with nested-carousel icon', async ( { page, apiRequests }, testInfo ) => {
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
-		await wpAdmin.openNewPage();
+		await openEditorWithV4ElementsCategory( wpAdmin, page, categorySelector );
 
 		const category = page.locator( categorySelector );
 		await expandPanelCategory( category );
