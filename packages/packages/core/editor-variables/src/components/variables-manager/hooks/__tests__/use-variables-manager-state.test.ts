@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
+import { apiClient } from '../../../../api';
 import { getVariables } from '../../../../hooks/use-prop-variables';
 import { applyPlannedVariableChange, resetPendingVariableChanges } from '../../../../mcp/pending-variable-changes';
 import { service } from '../../../../service';
@@ -112,6 +113,34 @@ describe( 'useVariablesManagerState', () => {
 		expect( result.current.variables.edited.value ).toBe( '#111' );
 		expect( result.current.variables.added ).toEqual( added );
 		expect( result.current.isDirty ).toBe( true );
+	} );
+
+	it( 'does not bring back a deleted variable while the saved variables are loading', async () => {
+		// Arrange.
+		const removed = { label: 'removed', value: '#000', type: 'global-color-variable' };
+		jest.restoreAllMocks();
+		service.applyLocalChange( 'e-gv-removed', removed, true );
+		jest.mocked( getVariables ).mockImplementation( () =>
+			Object.fromEntries( Object.entries( service.variables() ).filter( ( [ , { deleted } ] ) => ! deleted ) )
+		);
+		jest.spyOn( apiClient, 'batch' ).mockResolvedValue( {
+			data: {
+				success: true,
+				data: { results: [ { type: 'delete', id: 'e-gv-removed', deleted: true } ], watermark: 0 },
+			},
+		} as never );
+		const load = jest.spyOn( service, 'load' ).mockReturnValue( new Promise( () => {} ) );
+		const { result } = renderHook( () => useVariablesManagerState() );
+		act( () => result.current.handleDeleteVariable( 'e-gv-removed' ) );
+
+		// Act.
+		await act( async () => {
+			void result.current.handleSave();
+		} );
+
+		// Assert.
+		expect( load ).toHaveBeenCalled();
+		expect( result.current.variables ).toEqual( {} );
 	} );
 
 	it( 're-reads variables from storage when STORAGE_UPDATED_EVENT fires', () => {
