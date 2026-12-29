@@ -50,11 +50,16 @@ class Phrasing_Content {
 		return in_array( $type, self::get_safe_element_types(), true );
 	}
 
-	public static function define_context( string $tag ): array {
+	/**
+	 * @param string $tag       The tag the element renders with.
+	 * @param bool   $from_link Whether the tag comes from an active link (`a`, or `button` for an action). A linked
+	 *                          element keeps the content it had before these tags existed, so it starts no context.
+	 */
+	public static function define_context( string $tag, bool $from_link = false ): array {
 		$parent = Render_Context::get( self::CONTEXT_KEY );
 
 		// Inside a phrasing container every descendant passes the context on, links included.
-		if ( empty( $parent ) && ! Html_Tag_Prop_Type::is_phrasing_tag( $tag ) ) {
+		if ( empty( $parent ) && ( $from_link || ! Html_Tag_Prop_Type::is_phrasing_tag( $tag ) ) ) {
 			return [];
 		}
 

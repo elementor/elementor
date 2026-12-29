@@ -59,7 +59,7 @@ class Phrasing_Save_Normalizer {
 			}
 
 			$tag = $this->get_rendered_tag( $element );
-			$context = $this->get_children_context( $tag, $phrasing_parent );
+			$context = $this->get_children_context( $tag, $this->has_active_link( $element ), $phrasing_parent );
 
 			if ( ! empty( $element[ self::FIELD_ELEMENTS ] ) && is_array( $element[ self::FIELD_ELEMENTS ] ) ) {
 				$element[ self::FIELD_ELEMENTS ] = $this->normalize( $element[ self::FIELD_ELEMENTS ], $context );
@@ -71,8 +71,12 @@ class Phrasing_Save_Normalizer {
 		return $elements;
 	}
 
-	private function get_children_context( ?string $tag, ?array $phrasing_parent ): ?array {
-		if ( null === $phrasing_parent && ! Html_Tag_Prop_Type::is_phrasing_tag( $tag ) ) {
+	/**
+	 * A linked element (`a`, or `button` for an action) keeps the content it had, so only a chosen tag starts the
+	 * context; inside one, every element passes it on.
+	 */
+	private function get_children_context( ?string $tag, bool $from_link, ?array $phrasing_parent ): ?array {
+		if ( null === $phrasing_parent && ( $from_link || ! Html_Tag_Prop_Type::is_phrasing_tag( $tag ) ) ) {
 			return null;
 		}
 
@@ -132,13 +136,17 @@ class Phrasing_Save_Normalizer {
 		return is_array( $enum ) && in_array( Html_Tag_Prop_Type::INLINE_TAG, $enum, true ) ? $tag_prop_type : null;
 	}
 
+	private function has_active_link( array $element ): bool {
+		return ! empty( $element['settings']['link']['value']['destination'] ?? null );
+	}
+
 	/**
 	 * The tag an atomic container renders with: an active link wins, then its tag setting.
 	 */
 	private function get_rendered_tag( array $element ): ?string {
 		$destination = $element['settings']['link']['value']['destination'] ?? null;
 
-		if ( ! empty( $destination ) ) {
+		if ( $this->has_active_link( $element ) ) {
 			$group = $destination['value']['group'] ?? null;
 			$group = $this->extract_string( $group ) ?? $group;
 

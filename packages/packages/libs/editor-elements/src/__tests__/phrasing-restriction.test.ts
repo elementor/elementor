@@ -138,6 +138,49 @@ describe( 'phrasing-restriction', () => {
 		expect( getPhrasingAncestor( 'button' ) ).toBeNull();
 	} );
 
+	it( 'leaves the children of a linked or action container free, as before', () => {
+		// Arrange.
+		const actionLink = { value: { destination: { value: { group: { value: 'action' } } } } };
+
+		build( {
+			id: 'action',
+			type: 'e-flexbox',
+			settings: { tag: tag( 'button' ), link: actionLink },
+			children: [ { id: 'in-action', type: 'e-div-block' } ],
+		} );
+		build( {
+			id: 'linked',
+			type: 'e-flexbox',
+			settings: { tag: tag( 'h2' ), link: { value: { destination: { value: 'https://example.com' } } } },
+			children: [ { id: 'in-link', type: 'e-paragraph' } ],
+		} );
+
+		// Act & Assert.
+		expect( getPhrasingAncestor( 'in-action' ) ).toBeNull();
+		expect( getPhrasingAncestor( 'in-link' ) ).toBeNull();
+		expect( getPhrasingRestriction( 'in-action' ) ).toEqual( { shouldRestrict: false } );
+	} );
+
+	it( 'counts an action container as a button for a heading container inside it', () => {
+		// Arrange.
+		build( {
+			id: 'action',
+			type: 'e-flexbox',
+			settings: { link: { value: { destination: { value: { group: { value: 'action' } } } } } },
+			children: [
+				{
+					id: 'heading',
+					type: 'e-div-block',
+					settings: { tag: tag( 'h3' ) },
+					children: [ { id: 'part', type: 'e-div-block' } ],
+				},
+			],
+		} );
+
+		// Act & Assert.
+		expect( getPhrasingAncestor( 'part' ) ).toEqual( { elementId: 'heading', tag: 'h3', insideButton: true } );
+	} );
+
 	it( 'limits an element inside a heading container to inline tags', () => {
 		// Arrange.
 		build( {

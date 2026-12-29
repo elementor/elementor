@@ -24,11 +24,15 @@ trait Has_Phrasing_Content {
 	private ?string $phrasing_rendered_tag = null;
 
 	protected function define_render_context(): array {
-		$tag = static::get_computed_html_tag( $this->get_atomic_settings() );
+		$settings = $this->get_atomic_settings();
+		$tag = static::get_computed_html_tag( $settings );
 
 		$this->phrasing_rendered_tag = Phrasing_Content::resolve_child_tag( $tag );
 
-		return Phrasing_Content::define_context( $this->phrasing_rendered_tag );
+		return Phrasing_Content::define_context(
+			$this->phrasing_rendered_tag,
+			Html_Tag_Computer::settings_have_active_link( $settings )
+		);
 	}
 
 	protected function build_template_context(): array {

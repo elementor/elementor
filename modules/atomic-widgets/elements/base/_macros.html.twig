@@ -8,8 +8,10 @@
 {%- endmacro -%}
 
 {#- A container that is a button doesn't submit the form it sits in. -#}
-{%- macro render_container_button_type(tag) -%}
-{%- if tag == 'button' %} type="button"{% endif -%}
+{#- A button chosen as the HTML tag gets type="button", so it never submits a form. An action link's button stays as it was. -#}
+{%- macro render_container_button_type(tag, link) -%}
+{%- set has_link = link is not empty and ((link.href | default('')) is not empty or (link.attributes | default('')) is not empty) -%}
+{%- if tag == 'button' and not has_link %} type="button"{% endif -%}
 {%- endmacro -%}
 
 {%- macro render_base_classes(id, base_styles, settings, extra_classes, tag) -%}

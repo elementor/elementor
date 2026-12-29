@@ -124,6 +124,30 @@ class Test_Container_Text_Tags extends Elementor_Test_Base {
 		$this->assertStringContainsString( '<span', $html );
 	}
 
+	public function test_render__action_link_button_keeps_its_content_as_before() {
+		// Arrange.
+		$instance = new Div_Block( [
+			'id' => 'action',
+			'elType' => Div_Block::get_element_type(),
+			'settings' => [
+				'tag' => Html_Tag_Prop_Type::generate( 'button' ),
+				'link' => [
+					'href' => 'https://example.com',
+					'tag' => 'button',
+				],
+			],
+		] );
+		$instance->add_child( $this->make_widget( 'text', Atomic_Paragraph::get_element_type() ) );
+
+		// Act.
+		$html = $this->render( $instance );
+
+		// Assert.
+		$this->assertStringStartsWith( '<button', $html );
+		$this->assertStringNotContainsString( 'type="button"', $html );
+		$this->assertStringContainsString( '<p', $html );
+	}
+
 	public function test_render__layout_container_children_keep_their_tags() {
 		// Arrange.
 		$instance = new Grid( [

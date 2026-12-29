@@ -111,20 +111,32 @@ export function getRenderedHtmlTag( element: V1Element | null | undefined ): str
 		return null;
 	}
 
+	return (
+		getFollowedLinkHtmlTag( element ) ??
+		getTagSettingValue( element ) ??
+		getElementConfig( element )?.default_html_tag ??
+		null
+	);
+}
+
+type HtmlTagConfig = { default_html_tag?: string; html_tag_follows_link?: boolean };
+
+function getElementConfig( element: V1Element ): HtmlTagConfig | undefined {
 	const type = getElementTypeOf( element );
-	const config = type
-		? ( getWidgetsCache()?.[ type ] as { default_html_tag?: string; html_tag_follows_link?: boolean } | undefined )
-		: undefined;
 
-	if ( false !== config?.html_tag_follows_link ) {
-		const linkTag = getLinkHtmlTag( element.settings?.get( LINK_SETTING_KEY ) as LinkSettingValue );
+	return type ? ( getWidgetsCache()?.[ type ] as HtmlTagConfig | undefined ) : undefined;
+}
 
-		if ( linkTag ) {
-			return linkTag;
-		}
+/**
+ * The tag an active link gives the element (`a`, or `button` for an action), when its tag follows its link.
+ * @param element
+ */
+function getFollowedLinkHtmlTag( element: V1Element ): string | null {
+	if ( false === getElementConfig( element )?.html_tag_follows_link ) {
+		return null;
 	}
 
-	return getTagSettingValue( element ) ?? config?.default_html_tag ?? null;
+	return getLinkHtmlTag( element.settings?.get( LINK_SETTING_KEY ) as LinkSettingValue );
 }
 
 function getLinkHtmlTag( link: LinkSettingValue ): string | null {
@@ -140,7 +152,16 @@ function getLinkHtmlTag( link: LinkSettingValue ): string | null {
 	return ACTION_LINK_GROUP === group ? BUTTON_HTML_TAG : LINK_HTML_TAG;
 }
 
+/**
+ * Whether the element's content must be inline: its tag is a heading, paragraph, inline or button tag that the user
+ * chose. A linked element renders as `a` (or `button` for an action) and keeps the content it has, as before.
+ * @param element
+ */
 export function isPhrasingContainer( element: V1Element | null | undefined ): boolean {
+	if ( ! element || getFollowedLinkHtmlTag( element ) ) {
+		return false;
+	}
+
 	return isPhrasingHtmlTag( getRenderedHtmlTag( element ) );
 }
 
@@ -168,7 +189,7 @@ export function findPhrasingAncestor( start: V1Element | null | undefined ): Phr
 			insideButton = true;
 		}
 
-		if ( ! closest && isPhrasingHtmlTag( tag ) ) {
+		if ( ! closest && isPhrasingContainer( ancestor ) ) {
 			closest = { elementId: ancestor.id, tag };
 		}
 	}

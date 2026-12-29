@@ -72,6 +72,30 @@ class Test_Phrasing_Save_Normalizer extends Elementor_Test_Base {
 		$this->assertSame( $elements, $result );
 	}
 
+	public function test_normalize__leaves_the_children_of_a_linked_container_alone() {
+		// Arrange.
+		$action = $this->container( 'action', 'e-flexbox', Html_Tag_Prop_Type::generate( 'button' ), [
+			$this->widget( 'title', 'e-heading', String_Prop_Type::generate( 'h2' ) ),
+			$this->container( 'box', 'e-div-block' ),
+		] );
+		$action['settings']['link'] = [
+			'$$type' => 'link',
+			'value' => [
+				'destination' => [
+					'$$type' => 'query',
+					'value' => [ 'group' => [ '$$type' => 'string', 'value' => 'action' ] ],
+				],
+			],
+		];
+		$elements = [ $action ];
+
+		// Act.
+		$result = ( new Phrasing_Save_Normalizer() )->normalize( $elements );
+
+		// Assert.
+		$this->assertSame( $elements, $result );
+	}
+
 	private function container( string $id, string $type, ?array $tag = null, array $children = [] ): array {
 		return [
 			'id' => $id,
