@@ -83,6 +83,20 @@ class Module extends BaseModule {
 
 	const THEME_MODS_OPTION_PREFIX = 'theme_mods_';
 
+	const WOOCOMMERCE_LLMS_OPTIONS = [
+		'woocommerce_coming_soon',
+		'woocommerce_store_pages_only',
+		'woocommerce_shop_page_id',
+		'woocommerce_cart_page_id',
+		'woocommerce_checkout_page_id',
+		'woocommerce_coming_soon_page_id',
+		'woocommerce_feature_ucp_enabled',
+		'woocommerce_terms_page_id',
+		'woocommerce_refund_returns_page_id',
+		'wp_page_for_privacy_policy',
+		Commerce_Signal::GUEST_CHECKOUT_OPTION,
+	];
+
 	const PAGE_ID = 'elementor-agents-ready';
 
 	const AGENT_ACCESS_PAGE_ID = 'elementor-agent-access';
@@ -242,6 +256,12 @@ class Module extends BaseModule {
 			add_action( 'activated_plugin', [ $this, 'on_global_change' ] );
 			add_action( 'deactivated_plugin', [ $this, 'on_global_change' ] );
 			add_action( 'elementor/core/files/clear_cache', [ $this, 'on_global_change' ] );
+
+			foreach ( self::WOOCOMMERCE_LLMS_OPTIONS as $option ) {
+				add_action( "add_option_{$option}", [ $this, 'on_global_change' ] );
+				add_action( "update_option_{$option}", [ $this, 'on_global_change' ] );
+				add_action( "delete_option_{$option}", [ $this, 'on_global_change' ] );
+			}
 
 			add_action( 'wp_update_nav_menu', [ $this, 'on_discovery_input_change' ] );
 			add_action( 'created_term', [ $this, 'on_term_change' ], 10, 3 );
