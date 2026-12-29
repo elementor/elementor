@@ -276,7 +276,7 @@ export const STAGE_HEALTH_COLORS = {
 	[ SCORE_TIER_HIGH ]: { fill: 'success.light', text: 'success.main' },
 };
 
-export const STAGE_COMING_SOON_FILL = 'action.disabled';
+export const STAGE_NO_DATA_FILL = 'action.disabled';
 
 export const SCANNER_LAYOUT = {
 	pageGap: 32,
