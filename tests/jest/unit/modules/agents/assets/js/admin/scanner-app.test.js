@@ -478,7 +478,33 @@ describe( 'Agent Ready scanner', () => {
 		await runFirstScan( { isStore: true } );
 
 		// Assert
-		expect( screen.getByText( 'Coming soon' ) ).toBeTruthy();
+		expect( screen.getByText( 'Commerce' ) ).toBeTruthy();
+		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
+	it( 'shows the Commerce stage without Coming soon in the first-run preview on a store', () => {
+		// Act
+		renderScanner( { isStore: true } );
+
+		// Assert
+		expect( screen.getByText( 'Commerce' ) ).toBeTruthy();
+		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
+	it( 'shows no check count for a Commerce stage without counted checks on a store', async () => {
+		// Arrange
+		const scan = getMockScanResult();
+		runSiteScan.mockResolvedValue( {
+			...scan,
+			stages: scan.stages.map( ( stage ) => ( STAGE_COMMERCE === stage.id ? { ...stage, earned: 0, total: 0 } : stage ) ),
+		} );
+
+		// Act
+		await runFirstScan( { isStore: true } );
+
+		// Assert
+		const commerceStage = screen.getByText( 'Commerce' ).parentElement;
+		expect( within( commerceStage ).queryByText( '0 / 0' ) ).toBeNull();
 	} );
 
 	it( 'hides the Commerce stage when the site is not a store', async () => {
@@ -486,7 +512,7 @@ describe( 'Agent Ready scanner', () => {
 		await runFirstScan();
 
 		// Assert
-		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+		expect( screen.queryByText( 'Commerce' ) ).toBeNull();
 	} );
 
 	it( 'hides the Commerce stage from the first-run preview when the site is not a store', () => {
@@ -494,7 +520,7 @@ describe( 'Agent Ready scanner', () => {
 		renderScanner();
 
 		// Assert
-		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+		expect( screen.queryByText( 'Commerce' ) ).toBeNull();
 	} );
 
 	it( 'hides the Commerce filter when the scan has no commerce findings', async () => {
@@ -1281,14 +1307,13 @@ describe( 'stage health', () => {
 		expect( getStagePassPercent( { earned: 5, total: 6 } ) ).toBe( 83 );
 	} );
 
-	it( 'has no pass percent or tier for coming soon or empty stages', () => {
+	it( 'has no pass percent or tier for empty stages', () => {
 		// Arrange
-		const comingSoon = { earned: 0, total: 0, isComingSoon: true };
+		const emptyStage = { earned: 0, total: 0 };
 
 		// Assert
-		expect( getStagePassPercent( comingSoon ) ).toBeNull();
-		expect( getStageHealthTier( comingSoon ) ).toBeNull();
-		expect( getStageHealthTier( { earned: 0, total: 0 } ) ).toBeNull();
+		expect( getStagePassPercent( emptyStage ) ).toBeNull();
+		expect( getStageHealthTier( emptyStage ) ).toBeNull();
 	} );
 
 	it( 'maps the pass percent to low, mid and high tiers', () => {
