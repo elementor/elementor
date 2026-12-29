@@ -69,7 +69,6 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 				'keywords' => [ 'plan', 'price' ],
 				'added_at' => '2027-01-10',
 				'images' => [ 'https://assets.elementor.com/widgets-library/v1/pricing-card/images/cover.webp' ],
-				'is_supported' => true,
 				'required_version' => '4.6.0',
 			],
 		], $response->get_data()['data'] );
@@ -130,17 +129,30 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 		$this->assertCount( 3, $this->requested_urls );
 	}
 
-	public function test_get__marks_an_unsupported_widget_with_the_required_version() {
+	public function test_get__leaves_out_widgets_the_site_does_not_support() {
+		// Arrange.
+		$this->act_as_editor();
+		$unsupported_widget = array_merge( $this->widget(), [ 'id' => 'unsupported', 'versions' => [ $this->version( '1.0.0', '4.8.0' ) ] ] );
+		$this->catalog = [ 'widgets' => [ $unsupported_widget, $this->widget() ] ];
+
+		// Act.
+		$response = $this->send_request();
+
+		// Assert.
+		$this->assertSame( [ 'pricing-card' ], array_column( $response->get_data()['data'], 'id' ) );
+	}
+
+	public function test_get__returns_an_empty_list_when_no_widget_is_supported() {
 		// Arrange.
 		$this->act_as_editor();
 		$this->register_route( new Version_Picker( '4.5.0', null ) );
 
 		// Act.
-		$widget = $this->send_request()->get_data()['data'][0];
+		$response = $this->send_request();
 
 		// Assert.
-		$this->assertFalse( $widget['is_supported'] );
-		$this->assertSame( '4.6.0', $widget['required_version'] );
+		$this->assertSame( \WP_Http::OK, $response->get_status() );
+		$this->assertSame( [], $response->get_data()['data'] );
 	}
 
 	/**
@@ -188,7 +200,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 		$response = $this->send_request();
 
 		// Assert.
-		$this->assertTrue( $response->get_data()['data'][0]['is_supported'] );
+		$this->assertSame( [ 'pricing-card' ], array_column( $response->get_data()['data'], 'id' ) );
 	}
 
 	/**
