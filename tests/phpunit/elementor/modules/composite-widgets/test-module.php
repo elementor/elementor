@@ -412,6 +412,29 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'plainbox', $plain_html );
 	}
 
+	public function test_frontend_render__renders_copies_of_a_site_widget_saved_with_keys_this_version_doesnt_know() {
+		// Arrange.
+		add_action( Module::REGISTER_SITE_HOOK, fn ( Site_Definitions_Registrar $registrar ) => $registrar->register(
+			Site_Definition_Fixture::definition() + [ 'added_by_a_newer_version' => true ]
+		) );
+		$this->detach_booted_module_render_hooks();
+		new Module();
+		$site_copy = $this->create_element( [
+			'id' => 'sitecopy',
+			'part' => 'root',
+			'widget' => [
+				'id' => Site_Definition_Fixture::WIDGET_ID,
+				'version' => 1,
+			],
+		] );
+
+		// Act.
+		$html = $this->render( $site_copy );
+
+		// Assert.
+		$this->assertStringContainsString( 'sitecopy', $html );
+	}
+
 	public function site_widget_render_provider(): array {
 		return [
 			'registered, no provider answer' => [ true, null, true ],
