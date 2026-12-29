@@ -27,7 +27,7 @@ class V4_Color_Variable_List extends Base_UI_Control {
 				#>
 				<div class="elementor-repeater-fields" role="listitem">
 					<div class="elementor-repeater-row-controls e-v4-color-variable-list__row">
-						<span class="elementor-control-title e-v4-color-variable-list__title">{{{ title }}}</span>
+						<span class="elementor-control-title e-v4-color-variable-list__title">{{ title }}</span>
 						<span class="e-v4-color-variable-list__edit-btn-wrapper">
 							<button class="e-v4-color-variable-list__edit-btn" onclick="window.dispatchEvent( new CustomEvent( 'elementor/open-variables-manager' ) )">
 								<i class="eicon-pencil" aria-hidden="true"></i>

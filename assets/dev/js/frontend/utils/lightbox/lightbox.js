@@ -244,22 +244,26 @@ module.exports = elementorModules.ViewModule.extend( {
 		this.getModal().setMessage( DOMPurify.sanitize( html ) );
 	},
 
+	getHostedVideoAttributes( options ) {
+		const allowedParams = [ 'autoplay', 'controls', 'controlsList', 'loop', 'muted', 'playsinline', 'poster', 'preload' ],
+			attributes = { src: options.url, autoplay: '' };
+
+		Object.entries( options.videoParams || {} ).forEach( ( [ key, value ] ) => {
+			if ( allowedParams.includes( key ) ) {
+				attributes[ key ] = value;
+			}
+		} );
+
+		return attributes;
+	},
+
 	setVideoContent( options ) {
 		const $ = jQuery;
 
 		let $videoElement;
 
 		if ( [ 'hosted', 'videopress', 'dailymotion' ].includes( options.videoType ) ) {
-			const videoParams = $.extend( { src: options.url, autoplay: '' }, options.videoParams );
-
-			const paramKeys = Object.keys( videoParams );
-			paramKeys.forEach( ( key ) => {
-				if ( key.toLowerCase().startsWith( 'on' ) ) {
-					delete videoParams[ key ];
-				}
-			} );
-
-			$videoElement = $( '<video>' ).attr( videoParams );
+			$videoElement = $( '<video>' ).attr( this.getHostedVideoAttributes( options ) );
 		} else {
 			let apiProvider;
 
