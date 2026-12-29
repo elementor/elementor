@@ -147,10 +147,16 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		$this->assertTrue( $settings['pause_on_hover'] );
 	}
 
+	public function test_render__the_root_is_a_heading_when_the_frontend_scripts_are_not_registered() {
+		// Act: as in a REST response or a feed, where `wp_enqueue_scripts` never runs.
+		$html = $this->render( $this->create_instance() );
+
+		// Assert.
+		$this->assertStringContainsString( 'role="heading" aria-level="2"', $html );
+	}
+
 	public function test_render__the_root_is_a_heading_of_the_chosen_level() {
 		// Arrange.
-		Rotating_Headline::register_frontend_handlers();
-
 		$instance = $this->create_instance();
 		$instance['widget'][ Widget_Markers::CONFIG_KEY ] = [
 			'level' => String_Prop_Type::generate( 'h3' ),
@@ -169,8 +175,6 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 
 	public function test_render__the_root_is_no_heading_when_the_level_says_so() {
 		// Arrange.
-		Rotating_Headline::register_frontend_handlers();
-
 		$instance = $this->create_instance();
 		$instance['widget'][ Widget_Markers::CONFIG_KEY ] = [
 			'level' => String_Prop_Type::generate( Rotating_Headline::NO_HEADING ),
