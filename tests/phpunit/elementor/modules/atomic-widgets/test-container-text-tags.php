@@ -76,7 +76,7 @@ class Test_Container_Text_Tags extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @dataProvider containers_data_provider
+	 * @dataProvider button_containers_data_provider
 	 */
 	public function test_render__button_container_does_not_submit_a_form( string $class ) {
 		// Arrange.
@@ -92,6 +92,26 @@ class Test_Container_Text_Tags extends Elementor_Test_Base {
 		// Assert.
 		$this->assertStringStartsWith( '<button', $html );
 		$this->assertStringContainsString( 'type="button"', $html );
+	}
+
+	/**
+	 * @dataProvider button_containers_data_provider
+	 */
+	public function test_render__custom_type_attribute_wins_over_the_button_type( string $class ) {
+		// Arrange.
+		add_filter( 'elementor/atomic-widgets/render/settings', fn ( $settings ) => array_merge( $settings, [ 'attributes' => 'type="submit"' ] ) );
+		$instance = new $class( [
+			'id' => 'submit',
+			'elType' => $class::get_element_type(),
+			'settings' => [ 'tag' => String_Prop_Type::generate( 'button' ) ],
+		] );
+
+		// Act.
+		$html = $this->render( $instance );
+
+		// Assert: the browser keeps the first of two attributes with the same name.
+		$this->assertStringContainsString( 'type="submit"', $html );
+		$this->assertLessThan( strpos( $html, 'type="button"' ), strpos( $html, 'type="submit"' ) );
 	}
 
 	public function test_render__action_link_button_keeps_its_markup() {
@@ -121,6 +141,12 @@ class Test_Container_Text_Tags extends Elementor_Test_Base {
 			'flexbox' => [ Flexbox::class ],
 			'div block' => [ Div_Block::class ],
 		];
+	}
+
+	public function button_containers_data_provider(): array {
+		return array_merge( $this->containers_data_provider(), [
+			'grid' => [ Grid::class ],
+		] );
 	}
 
 	private function make_widget( string $id, string $type, array $settings = [] ): array {

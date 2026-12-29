@@ -103,7 +103,7 @@ class Container_Html_Tag {
 
 	private static function get_description( string $container_name ): string {
 		return sprintf(
-			'The HTML tag for the %1$s container. One of: %2$s, a (link), or button. Use h1-h6 only when the container is one heading made of inline parts (for example a headline with a highlighted or rotating word), and set the tag of every child container, e-heading and e-paragraph inside it to span. Use span for an inline part inside such a heading. Block widgets (lists, tabs, forms, media players) do not belong inside an h1-h6 or span container. a and button are set automatically when the container has a link, which wins over the chosen tag.',
+			'The HTML tag for the %1$s container. One of: %2$s, a (link), or button. Use h1-h6 only when the container is one heading made of inline parts (for example a headline with a highlighted or rotating word), and set the tag of every child container, e-heading and e-paragraph inside it to span. Use span for an inline part inside such a heading. Block widgets (lists, tabs, forms, media players) and e-grid containers do not belong inside an h1-h6 or span container: e-grid has no span tag, so use e-flexbox or e-div-block for child containers. a and button are set automatically when the container has a link, which wins over the chosen tag.',
 			$container_name,
 			implode( ', ', array_merge( array_keys( self::LAYOUT_TAG_LABELS ), self::HEADING_TAGS, [ self::INLINE_TAG ] ) )
 		);
