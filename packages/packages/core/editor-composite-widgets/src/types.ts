@@ -3,6 +3,8 @@ import { type PropsSchema } from '@elementor/editor-props';
 import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 export type CompositeWidgetTemplateNode = Omit< V1ElementData, 'id' | 'elements' | 'widget' > & {
+	// New widgets start without this part, and its removable field adds it back.
+	removed?: boolean;
 	elements?: CompositeWidgetTemplateNode[];
 };
 
