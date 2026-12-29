@@ -195,6 +195,23 @@ class Test_Robots_Txt_Handler extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'User-agent: CCBot', $after );
 	}
 
+	public function test_add_rules__empty_bots_list_keeps_only_the_site_wide_group() {
+		// Arrange
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL, 'bots', [] );
+		$handler = new Robots_Txt_Handler( $this->settings );
+
+		// Act
+		$output = $handler->add_rules( "User-agent: *\nDisallow: /wp-admin/\n", true );
+
+		// Assert
+		$this->assertStringContainsString( Robots_Txt_Handler::BLOCK_BEGIN, $output );
+		$this->assertStringContainsString( "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no", $output );
+		$this->assertStringNotContainsString( 'User-agent: GPTBot', $output );
+		$this->assertStringNotContainsString( 'User-agent: ClaudeBot', $output );
+		$this->assertStringNotContainsString( 'User-agent: CCBot', $output );
+		$this->assertSame( 1, substr_count( $output, 'Content-Signal:' ) );
+	}
+
 	public function test_add_rules__removing_a_bot_drops_only_its_managed_group() {
 		// Arrange
 		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL, 'bots', [

@@ -181,7 +181,7 @@ describe( 'BotAccessPanel', () => {
 		expect( screen.getByRole( 'button', { name: 'Block all Search' } ).disabled ).toBe( true );
 	} );
 
-	it( 'asks for confirmation before removing a bot and returns it to the add menu', async () => {
+	it( 'asks for confirmation before removing a bot and allows re-adding it', async () => {
 		// Arrange
 		render( <PanelWithSettings config={ createConfig() } /> );
 
@@ -203,8 +203,51 @@ describe( 'BotAccessPanel', () => {
 			expect( screen.queryByRole( 'dialog' ) ).toBeNull();
 			expect( screen.queryByRole( 'switch', { name: 'Search for GPTBot' } ) ).toBeNull();
 		} );
+
 		fireEvent.click( screen.getByRole( 'combobox', { name: 'Select bot' } ) );
-		expect( screen.getByRole( 'option', { name: /GPTBot/ } ) ).toBeTruthy();
+		fireEvent.click( screen.getByRole( 'option', { name: /GPTBot/ } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Add' } ) );
+
+		await waitFor( () => {
+			expect( screen.getByRole( 'switch', { name: 'Search for GPTBot' } ) ).toBeTruthy();
+		} );
+		expect( saveAgentReadySettings ).toHaveBeenLastCalledWith( {
+			bot_access_control: {
+				enabled: true,
+				bots: {
+					GPTBot: { search: true, ai_input: true, ai_train: false },
+					ClaudeBot: { search: false, ai_input: false, ai_train: false },
+				},
+			},
+		} );
+	} );
+
+	it( 'keeps the row visible and disables dialog actions while removal is pending', async () => {
+		// Arrange
+		let resolveSave;
+		saveAgentReadySettings.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			resolveSave = resolve;
+		} ) );
+		render( <PanelWithSettings config={ createConfig() } /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Remove GPTBot' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Remove' } ) );
+
+		// Assert
+		await waitFor( () => {
+			expect( screen.getByRole( 'switch', { name: 'Search for GPTBot' } ) ).toBeTruthy();
+			expect( screen.getByRole( 'button', { name: 'Cancel' } ).disabled ).toBe( true );
+			expect( screen.getByRole( 'button', { name: 'Remove' } ).disabled ).toBe( true );
+		} );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Remove' } ) );
+		expect( saveAgentReadySettings ).toHaveBeenCalledTimes( 1 );
+
+		resolveSave();
+		await waitFor( () => {
+			expect( screen.queryByRole( 'dialog' ) ).toBeNull();
+			expect( screen.queryByRole( 'switch', { name: 'Search for GPTBot' } ) ).toBeNull();
+		} );
 	} );
 
 	it( 'keeps the confirm dialog open when removing a bot fails to save', async () => {

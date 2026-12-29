@@ -109,8 +109,6 @@ export const useBotAccessSettings = ( initialState ) => {
 		const previousBots = bots;
 		const nextBots = removeBotFromList( bots, token );
 
-		trackCustomCrawlerRemoved( { crawlerToken: token } );
-
 		setSaveError( '' );
 		setIsSaving( true );
 
@@ -122,6 +120,7 @@ export const useBotAccessSettings = ( initialState ) => {
 		} )
 			.then( () => {
 				setBots( nextBots );
+				trackCustomCrawlerRemoved( { crawlerToken: token } );
 			} )
 			.catch( ( reason ) => {
 				setBots( previousBots );

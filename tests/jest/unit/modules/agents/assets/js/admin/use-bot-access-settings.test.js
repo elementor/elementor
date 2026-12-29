@@ -81,7 +81,7 @@ describe( 'useBotAccessSettings analytics', () => {
 		} ) );
 	} );
 
-	it( 'tracks a removed crawler with its token', async () => {
+	it( 'tracks a removed crawler only after the save succeeds', async () => {
 		// Arrange
 		const { result } = renderHook( () => useBotAccessSettings( initialState ) );
 
@@ -115,5 +115,9 @@ describe( 'useBotAccessSettings analytics', () => {
 		expect( caught ).toBeTruthy();
 		expect( result.current.bots ).toEqual( initialState.bots );
 		expect( result.current.saveError ).toBeTruthy();
+		expect( dispatchEvent ).not.toHaveBeenCalledWith(
+			'agent_readiness_custom_crawler_removed',
+			expect.anything(),
+		);
 	} );
 } );
