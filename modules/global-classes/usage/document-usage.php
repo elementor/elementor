@@ -11,7 +11,6 @@ use Elementor\Plugin;
 class Document_Usage {
 
 
-	/** @var ElementorDocument */
 	private ElementorDocument $document;
 
 	/**
