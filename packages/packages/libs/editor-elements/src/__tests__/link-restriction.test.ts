@@ -548,6 +548,27 @@ describe( 'link-restriction', () => {
 			} );
 		} );
 
+		it( 'should return menu reason even when the Menu inside a component contains linked items', () => {
+			// Arrange
+			document.body.innerHTML = `
+				<div data-id="container">
+					<div data-id="comp-inst" data-element_type="widget" data-widget_type="e-component.default">
+						${ menuMarkup( '<a data-id="menu-link" href="https://example.com">Home</a>' ) }
+					</div>
+				</div>
+			`;
+
+			// Act
+			const result = getLinkInLinkRestriction( 'container', {} );
+
+			// Assert
+			expect( result ).toEqual( {
+				shouldRestrict: true,
+				reason: 'menu',
+				elementId: 'menu',
+			} );
+		} );
+
 		it( 'should restrict an element that contains a Menu several levels down', () => {
 			// Arrange
 			document.body.innerHTML = `
