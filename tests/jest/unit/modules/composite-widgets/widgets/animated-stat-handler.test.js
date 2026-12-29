@@ -434,42 +434,28 @@ describe( 'animated stat handler', () => {
 		expect( observers ).toHaveLength( 0 );
 	} );
 
-	it( 'should show the row as the page will in the editor, also after a part renders again', () => {
-		// Arrange: the editor wraps the suffix, with its template's line break inside; the number part is a container,
-		// an editor element of its own.
+	it( 'should show the number and the row\'s direction in the editor, also after a part renders again', () => {
+		// Arrange.
 		window.elementorFrontend = { isEditMode: () => true };
 
-		const stat = document.createElement( 'div' );
-
-		stat.innerHTML = '<div data-e-part="row">\n    ' +
-			'<div class="elementor-element" data-e-part="number">\n</div>' +
-			'<div class="elementor-element"><span data-e-part="suffix"> kilometers</span>\n</div>\n</div>';
-		document.body.append( stat );
+		const stat = buildStat( { number: '' } );
 
 		// Act.
 		mount( stat );
 
 		// Assert.
-		expect( getPart( 'row' ).textContent ).toBe( '12,500 kilometers' );
+		expect( getPart( 'number' ).textContent ).toBe( '12,500' );
 		expect( observers ).toHaveLength( 0 );
 
-		// Act: the number part renders again, empty.
-		getPart( 'number' ).textContent = '\n';
-		getPart( 'number' ).dispatchEvent( new CustomEvent( 'elementor/element/rendered', { bubbles: true } ) );
-		jest.advanceTimersByTime( FRAME_MS );
-
-		// Assert.
-		expect( getPart( 'row' ).textContent ).toBe( '12,500 kilometers' );
-
-		// Act: the suffix is edited, and renders again.
-		const wrapper = getPart( 'suffix' ).parentElement;
-
-		wrapper.innerHTML = '<span data-e-part="suffix"> miles</span>\n';
+		// Act: the number part renders again, empty, and the suffix is now Hebrew.
+		getPart( 'number' ).textContent = '';
+		getPart( 'suffix' ).textContent = ' מעלות';
 		getPart( 'suffix' ).dispatchEvent( new CustomEvent( 'elementor/element/rendered', { bubbles: true } ) );
 		jest.advanceTimersByTime( FRAME_MS );
 
 		// Assert.
-		expect( getPart( 'row' ).textContent ).toBe( '12,500 miles' );
+		expect( getPart( 'number' ).textContent ).toBe( '12,500' );
+		expect( getPart( 'row' ).dir ).toBe( 'rtl' );
 
 		// Act: once the handler stops, it leaves the row alone.
 		abortController.abort();

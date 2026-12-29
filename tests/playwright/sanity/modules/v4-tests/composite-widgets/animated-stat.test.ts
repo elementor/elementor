@@ -12,6 +12,7 @@ const SPOKEN_SELECTOR = '[data-e-animated-stat-spoken]';
 // The default count takes 2 s.
 const COUNT_MS = 4000;
 const NARROWEST_PHONE = { width: 320, height: 640 };
+const SUBPIXEL_TOLERANCE_PX = 1;
 
 test.describe( 'Native composite widget: Animated stat @atomic-widgets', () => {
 	let editor: EditorPage;
@@ -98,7 +99,11 @@ test.describe( 'Native composite widget: Animated stat @atomic-widgets', () => {
 
 		// Assert
 		await expect( getPart( root, 'number' ) ).toHaveText( '98,765.5' );
-		await expect( getPart( root, 'row' ) ).toHaveText( '98,765.5+' );
+		// Flex items with no gap: the suffix starts where the number ends.
+		const numberBox = await getPart( root, 'number' ).boundingBox();
+		const suffixBox = await getPart( root, 'suffix' ).boundingBox();
+
+		expect( Math.abs( suffixBox.x - ( numberBox.x + numberBox.width ) ) ).toBeLessThanOrEqual( SUBPIXEL_TOLERANCE_PX );
 	} );
 
 	test( 'The style presets are on the widget', async () => {

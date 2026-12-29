@@ -14,7 +14,6 @@ const OPPOSITE_ALIGN = { start: 'end', end: 'start', left: 'right', right: 'left
 
 // A part that renders again in the editor tells its widget with this event, which bubbles.
 const PART_RENDERED_EVENT = 'elementor/element/rendered';
-const EDITOR_PART_WRAPPER_CLASS = 'elementor-element';
 
 const clamp = ( value, min, max ) => Math.min( max, Math.max( min, value ) );
 
@@ -32,34 +31,6 @@ const alignWithWidget = ( row, element ) => {
 
 	if ( rowStyle.direction !== getComputedStyle( element ).direction ) {
 		row.style.textAlign = OPPOSITE_ALIGN[ rowStyle.textAlign ] ?? '';
-	}
-};
-
-const isBlank = ( node ) => Node.TEXT_NODE === node.nodeType && '' === node.textContent.trim();
-
-const removeBlankText = ( parent ) => {
-	for ( let i = parent.childNodes.length - 1; i >= 0; i-- ) {
-		if ( isBlank( parent.childNodes[ i ] ) ) {
-			parent.childNodes[ i ].remove();
-		}
-	}
-};
-
-/**
- * The row's parts are inline text, so the line breaks of their templates would show as spaces: `12,500 +`. The server
- * prints the row without them; the editor wraps each part in an element of its own, with the line break inside. A space
- * typed in a part's text is inside the part, so it stays.
- *
- * @param {HTMLElement} row
- */
-const removeSpaceBetweenParts = ( row ) => {
-	removeBlankText( row );
-
-	// Plain loops: chained array methods bring the transpiler's iterator polyfills into the bundle.
-	for ( let i = 0; i < row.children.length; i++ ) {
-		if ( row.children[ i ].classList.contains( EDITOR_PART_WRAPPER_CLASS ) ) {
-			removeBlankText( row.children[ i ] );
-		}
 	}
 };
 
@@ -89,9 +60,8 @@ const readStat = ( settings, getParts ) => {
 };
 
 /**
- * The editor shows the row as the server prints it on the page (no space between the parts, its reading direction, the
- * end number in the number part) and doesn't count. A part the user edits renders again, so the row is shown again
- * after each one.
+ * The editor shows the row as the server prints it on the page (its reading direction, the end number in the number
+ * part) and doesn't count. A part the user edits renders again, so the row is shown again after each one.
  *
  * @param {HTMLElement}                     element
  * @param {Object}                          settings
@@ -108,7 +78,6 @@ const showInEditor = ( element, settings, signal, getParts ) => {
 			return;
 		}
 
-		removeSpaceBetweenParts( stat.row );
 		stat.row.dir = stat.isRtl ? 'rtl' : 'ltr';
 		stat.number.textContent = stat.format( stat.end );
 		alignWithWidget( stat.row, element );

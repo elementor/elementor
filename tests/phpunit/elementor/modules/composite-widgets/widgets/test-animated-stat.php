@@ -50,7 +50,7 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 			array_column( array_merge( ...array_column( array_slice( $definition['style']['sections'], 0, 2 ), 'fields' ) ), 'id' )
 		);
 		$this->assertSame(
-			[ 'Number size', 'Number color', 'Caption size', 'Caption color' ],
+			[ 'Number size', 'Number color', 'Number gap', 'Caption size', 'Caption color' ],
 			array_column( $definition['style']['sections'][2]['fields'], 'label' )
 		);
 	}
@@ -114,6 +114,25 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 				$part
 			);
 		}
+	}
+
+	public function test_definition__the_row_lays_its_parts_side_by_side_on_one_baseline() {
+		// Act.
+		$defaults = $this->get_registered_definition()['style']['defaults'];
+
+		// Assert.
+		$row = $defaults['row']['variants'][0]['props'];
+
+		$this->assertSame( 'flex', $row['display']['value'] );
+		$this->assertSame( 'row', $row['flex-direction']['value'] );
+		$this->assertSame( 'wrap', $row['flex-wrap']['value'] );
+		$this->assertSame( 0, $row['gap']['value']['size'] );
+
+		foreach ( [ 'prefix', 'number', 'suffix' ] as $part ) {
+			$this->assertSame( 'baseline', $defaults[ $part ]['variants'][0]['props']['align-self']['value'], $part );
+		}
+
+		$this->assertSame( 'auto', $defaults['number']['variants'][0]['props']['min-width']['value']['unit'] );
 	}
 
 	public function test_definition__interactions_can_target_the_row_number_and_caption_and_listen_to_the_count() {
@@ -293,17 +312,6 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 
 		$this->assertSame( 1, preg_match_all( '/\sdir=/', $row_tag[0] ) );
 		$this->assertSame( 'ltr', $this->get_row_dir( $html ) );
-	}
-
-	public function test_render__the_row_prints_its_parts_with_no_space_between_them() {
-		// Act.
-		$html = $this->render( $this->create_instance() );
-		$typed_space_html = $this->render( $this->with_text( [ 'suffix' => ' kilometers' ] ) );
-
-		// Assert.
-		$this->assertMatchesRegularExpression( '/>12,500<\/div><span[^>]*>\+<\/span>/', $html );
-		$this->assertMatchesRegularExpression( '/>12,500<\/div><span[^>]*> kilometers<\/span>/', $typed_space_html );
-		$this->assertSame( 0, ob_get_level() - $this->initial_ob_level );
 	}
 
 	public function test_render__a_part_that_leaves_a_buffer_open_prints_as_it_is() {

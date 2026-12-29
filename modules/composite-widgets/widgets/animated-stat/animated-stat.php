@@ -43,8 +43,8 @@ class Animated_Stat implements Has_Frontend_Handlers {
 	// The parts whose text decides the row's direction; the number part shows only digits.
 	const TEXT_PARTS = [ 'prefix', 'suffix' ];
 
-	// The parts whose HTML is held while they render, see `hold_part()`.
-	const HELD_PARTS = [ 'row', 'number' ];
+	// The parts the stat changes as they render: the row gets its direction, and the number part its number.
+	const CHANGED_PARTS = [ 'row', 'number' ];
 
 	/**
 	 * Element id => what its render adds. A copy's root adds its row and number before they render, and each one takes
@@ -53,13 +53,6 @@ class Animated_Stat implements Has_Frontend_Handlers {
 	 * @var array<string, array{part: string, is_rtl: bool, text: string, buffer_level?: int}>
 	 */
 	private static array $pending = [];
-
-	/**
-	 * The whitespace between the row's parts. Each part's template ends in a line break, and between inline parts it
-	 * shows as a space: `12,500 +`. A space typed in a part's text is inside its tag, so it stays. Only the space before
-	 * a part goes, found by the `data-e-part` the handler reads too.
-	 */
-	const SPACE_BETWEEN_PARTS = '/(<\/[a-z0-9]+>)\s+(?=<[a-z0-9]+\s[^>]*\bdata-e-part=)/i';
 
 	// An empty element: its opening tag, the whitespace its template leaves inside, and its closing tag.
 	const EMPTY_ELEMENT = '/^(\s*<([a-z0-9]+)\b[^>]*>)\s*(<\/\2>\s*)$/i';
@@ -143,18 +136,13 @@ class Animated_Stat implements Has_Frontend_Handlers {
 	}
 
 	/**
-	 * The row's and the number's HTML is held until it ends. The number part is an empty container, and gets the number
-	 * inside; the row's parts are inline text, and the row prints without the whitespace between them. A copy's root
-	 * notes both before they render.
+	 * The number part is an empty container: its HTML is held until it ends, and gets the number inside. A copy's root
+	 * notes the number before the part renders.
 	 *
 	 * @param mixed $element
 	 */
 	public static function hold_part( $element ): void {
-		if ( ! $element instanceof Element_Base ) {
-			return;
-		}
-
-		if ( ! isset( self::$pending[ $element->get_id() ] ) ) {
+		if ( ! $element instanceof Element_Base || 'number' !== ( self::$pending[ $element->get_id() ]['part'] ?? null ) ) {
 			return;
 		}
 
@@ -166,32 +154,25 @@ class Animated_Stat implements Has_Frontend_Handlers {
 	 * @param mixed $element
 	 */
 	public static function print_part( $element ): void {
-		if ( ! $element instanceof Element_Base || ! isset( self::$pending[ $element->get_id() ]['buffer_level'] ) ) {
+		if ( ! $element instanceof Element_Base || ! isset( self::$pending[ $element->get_id() ] ) ) {
 			return;
 		}
 
-		$held = self::$pending[ $element->get_id() ];
+		$pending = self::$pending[ $element->get_id() ];
 
 		unset( self::$pending[ $element->get_id() ] );
 
-		// Something in the part's render opened or closed a buffer of its own: its output is left as it is.
-		if ( ob_get_level() !== $held['buffer_level'] ) {
+		// The row isn't held. And when something in the number's render opened or closed a buffer of its own, its output
+		// is left as it is.
+		if ( ! isset( $pending['buffer_level'] ) || ob_get_level() !== $pending['buffer_level'] ) {
 			return;
 		}
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The part's own render, already escaped, and the number escaped below.
-		echo self::print_held( $held, (string) ob_get_clean() );
-	}
-
-	private static function print_held( array $held, string $html ): string {
-		if ( 'row' === $held['part'] ) {
-			return preg_replace( self::SPACE_BETWEEN_PARTS, '$1', $html );
-		}
-
-		return preg_replace_callback(
+		echo preg_replace_callback(
 			self::EMPTY_ELEMENT,
-			fn ( array $matches ) => $matches[1] . esc_html( $held['text'] ) . $matches[3],
-			$html,
+			fn ( array $matches ) => $matches[1] . esc_html( $pending['text'] ) . $matches[3],
+			(string) ob_get_clean(),
 			1
 		);
 	}
@@ -222,7 +203,7 @@ class Animated_Stat implements Has_Frontend_Handlers {
 			Animated_Stat_Number::separator_for( $values['separator'] ?? null ),
 			$is_rtl
 		);
-		foreach ( self::HELD_PARTS as $part ) {
+		foreach ( self::CHANGED_PARTS as $part ) {
 			if ( ! isset( $ids[ $part ] ) ) {
 				continue;
 			}

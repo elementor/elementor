@@ -23,10 +23,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The stat's default styles, presets and quick edits, as props only.
  *
- * The root is a one-column grid, two columns side by side. The number row is plain text with its prefix, number and
- * suffix inline, so a space typed before the suffix stays between them and a long suffix wraps at it, with nothing
- * left at the start of the next line. The alignment places the row through the grid's `justify-items`, so it sits on
- * the widget's side even when the row reads the other way (the server sets its `dir`).
+ * The root is a one-column grid, two columns side by side. The number row is a wrapping flex row of its prefix, number
+ * and suffix on one baseline, so their order follows the row's `dir` (the server sets it) and each one can move or
+ * scale on its own. The "Number gap" quick edit spaces them. The alignment places the row through the grid's
+ * `justify-items`, and its wrapped lines through `justify-content`.
  */
 class Animated_Stat_Styles {
 	const DESKTOP = 'desktop';
@@ -59,6 +59,7 @@ class Animated_Stat_Styles {
 				Style_Section::make( __( 'Quick access', 'elementor' ) )
 					->quick_edit( self::quick_edit( 'font-size', __( 'Number size', 'elementor' ), [ 'row' ] ) )
 					->quick_edit( self::quick_edit( 'color', __( 'Number color', 'elementor' ), [ 'row' ] ) )
+					->quick_edit( self::quick_edit( 'gap', __( 'Number gap', 'elementor' ), [ 'row' ] ) )
 					->quick_edit( self::quick_edit( 'font-size', __( 'Caption size', 'elementor' ), [ 'caption' ] ) )
 					->quick_edit( self::quick_edit( 'color', __( 'Caption color', 'elementor' ), [ 'caption' ] ) )
 			);
@@ -69,12 +70,13 @@ class Animated_Stat_Styles {
 	 */
 	private static function get_defaults(): array {
 		// The site's own paragraph color would otherwise win over the color the row and the Card look set.
-		$inline = self::style( [
-			'display' => self::string( 'inline' ),
+		$row_item = [
+			'align-self' => self::string( 'baseline' ),
 			'margin' => self::px( 0 ),
 			'padding' => self::px( 0 ),
 			'color' => self::inherit_color(),
-		] );
+		];
+		$text = self::style( $row_item );
 
 		return [
 			'root' => self::style( [
@@ -90,7 +92,10 @@ class Animated_Stat_Styles {
 			] ),
 			'row' => self::responsive(
 				[
-					'display' => self::string( 'block' ),
+					'display' => self::string( 'flex' ),
+					'flex-direction' => self::string( 'row' ),
+					'flex-wrap' => self::string( 'wrap' ),
+					'gap' => self::px( 0 ),
 					'width' => self::auto(),
 					'min-width' => self::px( 0 ),
 					'max-width' => self::percent( 100 ),
@@ -103,9 +108,10 @@ class Animated_Stat_Styles {
 				[ 'font-size' => self::px( 44 ) ],
 				[ 'font-size' => self::px( 40 ) ]
 			),
-			'prefix' => $inline,
-			'number' => $inline,
-			'suffix' => $inline,
+			'prefix' => $text,
+			// The div block's own minimum width would pad a short number.
+			'number' => self::style( $row_item + [ 'min-width' => self::auto() ] ),
+			'suffix' => $text,
 			'caption' => self::style( [
 				'color' => self::inherit_color(),
 				'font-size' => self::px( 18 ),
@@ -150,18 +156,19 @@ class Animated_Stat_Styles {
 			->default( 'start' )
 			->options( [
 				Preset_Option::make( 'start' )->label( __( 'Start', 'elementor' ) ),
-				self::align_option( 'center', __( 'Center', 'elementor' ) ),
-				self::align_option( 'end', __( 'End', 'elementor' ) ),
+				self::align_option( 'center', __( 'Center', 'elementor' ), 'center' ),
+				self::align_option( 'end', __( 'End', 'elementor' ), 'flex-end' ),
 			] );
 	}
 
-	private static function align_option( string $align, string $label ): Preset_Option {
+	private static function align_option( string $align, string $label, string $justify_row ): Preset_Option {
 		return Preset_Option::make( $align )
 			->label( $label )
 			->style( 'root', self::style( [
 				'text-align' => self::string( $align ),
 				'justify-items' => self::string( $align ),
-			] ) );
+			] ) )
+			->style( 'row', self::style( [ 'justify-content' => self::string( $justify_row ) ] ) );
 	}
 
 	private static function look_preset(): Preset {
