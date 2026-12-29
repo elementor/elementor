@@ -22,6 +22,9 @@ class Nesting_Guard {
 	const MENU_TYPE = Menu_Element_Types::MENU;
 	const SUBMENU_TYPE = Menu_Element_Types::SUBMENU;
 	const ANCHOR_TAG = 'a';
+	const COMPONENT_ELEMENTS_FILTER = 'elementor/atomic-widgets/nesting-guard/component-elements';
+	const MAX_COMPONENT_DEPTH = 32;
+	const MAX_INSPECT_NODES = 10000;
 
 	/**
 	 * Removes whatever breaks link/Menu nesting rules and reports what it left out and why.
@@ -30,20 +33,78 @@ class Nesting_Guard {
 	 * - A Menu nested in a link or in another Menu is removed (a Menu is allowed inside a Submenu).
 	 * - When a touched element would wrap existing links or Menus, its own link is dropped instead,
 	 *   so an edit never damages elements it did not touch.
+	 * - When an outer link wraps a component whose resolved tree contains a Menu or link,
+	 *   the outer link is dropped so the component instance stays intact.
 	 *
-	 * @param array    $nodes     Element tree (or subtrees) to sanitize.
-	 * @param array    $ancestors Ancestor chain, outermost first, that the nodes are placed under and cannot be changed.
-	 * @param string[] $baseline  Violation keys that already exist and must be left alone (see collect_violation_keys()).
-	 * @param callable $labeler   Optional fn( array $node ): string naming an element in the report, defaults to its id.
-	 * @param string[] $touched   Ids of elements the operation changed; their own link is dropped before anything inside them.
+	 * @param array         $nodes              Element tree (or subtrees) to sanitize.
+	 * @param array         $ancestors          Ancestor chain, outermost first, that the nodes are placed under and cannot be changed.
+	 * @param string[]      $baseline           Violation keys that already exist and must be left alone (see collect_violation_keys()).
+	 * @param callable|null $labeler            Optional fn( array $node ): string naming an element in the report, defaults to its id.
+	 * @param string[]      $touched            Ids of elements the operation changed; their own link is dropped before anything inside them.
+	 * @param callable|null $component_resolver Optional fn( array $node ): ?array{id?: int|string, elements: array} resolving component instances.
 	 *
 	 * @return array{nodes: array, omitted: array<array{code: string, kind: string, element_id: string, element_type: string, action: string, reason: string, conflicts_with: string, path: int[]}>}
 	 */
-	public static function sanitize( array $nodes, array $ancestors = [], array $baseline = [], ?callable $labeler = null, array $touched = [] ): array {
+	public static function sanitize( array $nodes, array $ancestors = [], array $baseline = [], ?callable $labeler = null, array $touched = [], ?callable $component_resolver = null ): array {
+		return self::run_sanitize( $nodes, $ancestors, $baseline, $labeler, $touched, $component_resolver, false );
+	}
+
+	/**
+	 * @param array         $tree               Element tree to inspect.
+	 * @param callable|null $component_resolver Optional component resolver callback.
+	 *
+	 * @return string[] Keys identifying each violation currently present in the tree.
+	 */
+	public static function collect_violation_keys( array $tree, ?callable $component_resolver = null ): array {
+		$result = self::run_sanitize( $tree, [], [], null, [], $component_resolver, true );
+
+		return array_map(
+			fn( $entry ) => self::violation_key( $entry['kind'], $entry['element_id'], $entry['conflicts_with'] ),
+			$result['omitted']
+		);
+	}
+
+	/**
+	 * Inspects an element tree (resolving nested component instances with cycle protection
+	 * and instance overrides) and reports whether it contains a Menu or a link.
+	 *
+	 * @param array         $nodes              Element tree to inspect.
+	 * @param callable|null $component_resolver Optional component resolver callback.
+	 * @param array         $overrides          Resolved override map (`override_key => value`).
+	 * @param array         $visited_components Component IDs already on the current recursion stack.
+	 *
+	 * @return array{has_menu: bool, has_menu_outside_submenus: bool, has_link: bool}
+	 */
+	public static function inspect_elements( array $nodes, ?callable $component_resolver = null, array $overrides = [], array $visited_components = [], array &$memo = [] ): array {
+		$flags = [
+			'has_menu' => false,
+			'has_menu_outside_submenus' => false,
+			'has_link' => false,
+		];
+		$budget = self::MAX_INSPECT_NODES;
+
+		self::walk_inspect(
+			$nodes,
+			$component_resolver ?? self::default_component_resolver(),
+			$overrides,
+			$visited_components,
+			false,
+			$flags,
+			$memo,
+			0,
+			$budget
+		);
+
+		return $flags;
+	}
+
+	private static function run_sanitize( array $nodes, array $ancestors, array $baseline, ?callable $labeler, array $touched, ?callable $component_resolver, bool $collect_all_component_conflicts ): array {
 		$run = [
 			'label' => $labeler ?? fn( array $node ) => (string) ( $node['id'] ?? '' ),
 			'baseline' => array_flip( $baseline ),
 			'touched' => array_flip( $touched ),
+			'component_resolver' => $component_resolver ?? self::default_component_resolver(),
+			'collect_all_component_conflicts' => $collect_all_component_conflicts,
 		];
 		$context = self::context_from_ancestors( $ancestors );
 		$omitted = [];
@@ -54,18 +115,6 @@ class Nesting_Guard {
 			'nodes' => $clean,
 			'omitted' => $omitted,
 		];
-	}
-
-	/**
-	 * @return string[] Keys identifying each violation currently present in the tree.
-	 */
-	public static function collect_violation_keys( array $tree ): array {
-		$result = self::sanitize( $tree );
-
-		return array_map(
-			fn( $entry ) => self::violation_key( $entry['kind'], $entry['element_id'], $entry['conflicts_with'] ),
-			$result['omitted']
-		);
 	}
 
 	public static function find_ancestor_chain( array $nodes, string $target_id, array $chain = [] ): array {
@@ -129,12 +178,65 @@ class Nesting_Guard {
 				}
 			}
 
+			if ( $anchor || $menu ) {
+				$resolved_component = self::resolve_component( $node, $run['component_resolver'] );
+
+				if ( null !== $resolved_component ) {
+					$flags = self::inspect_component_node( $node, $resolved_component, $run['component_resolver'] );
+
+					if ( $anchor && ( $flags['has_menu'] || $flags['has_link'] ) ) {
+						$kind = $flags['has_menu'] ? self::KIND_MENU_IN_LINK : self::KIND_LINK_IN_LINK;
+
+						if ( ! self::is_known( $run, $kind, $node, $anchor['node'] ) && ! self::is_known( $run, $kind, $anchor['node'], $node ) ) {
+							$reason = $flags['has_menu']
+								? 'A component containing a Menu cannot be placed inside a link, because a Menu renders its own links.'
+								: 'A component containing a link cannot be placed inside another link.';
+							$omitted[] = self::menu_removed_entry( [
+								'kind' => $kind,
+								'container' => $anchor,
+								'reason' => $reason,
+							], $entry_node, $run );
+							continue;
+						}
+					}
+
+					if ( $menu && $flags['has_menu_outside_submenus'] ) {
+						if ( ! self::is_known( $run, self::KIND_MENU_IN_MENU, $node, $menu['node'] ) ) {
+							$omitted[] = self::menu_removed_entry( [
+								'kind' => self::KIND_MENU_IN_MENU,
+								'container' => $menu,
+								'reason' => 'A Menu cannot be placed inside another Menu (only inside a Submenu).',
+							], $entry_node, $run );
+							continue;
+						}
+					}
+				}
+			}
+
 			$is_anchor = self::is_anchor( $node );
 
 			if ( $is_anchor && $anchor && ! self::is_known( $run, self::KIND_LINK_IN_LINK, $node, $anchor['node'] ) ) {
 				$node['settings'] = self::strip_link( $node['settings'] );
 				$omitted[] = self::link_removed_entry( $anchor, $entry_node, $type, $run );
 				$is_anchor = false;
+			}
+
+			if ( $is_anchor && ! $anchor ) {
+				$component_conflicts = self::find_component_link_conflicts( $node['elements'] ?? [], $node, $node_path, $run );
+
+				if ( ! empty( $component_conflicts ) ) {
+					$node['settings'] = self::strip_link( $node['settings'] );
+
+					if ( $run['collect_all_component_conflicts'] ) {
+						foreach ( $component_conflicts as $conflict ) {
+							$omitted[] = self::wrapping_link_removed_entry( $entry_node, $type, $conflict['blocker'], $run, $conflict['kind'] );
+						}
+					} else {
+						$omitted[] = self::wrapping_link_removed_entry( $entry_node, $type, $component_conflicts[0]['blocker'], $run, $component_conflicts[0]['kind'] );
+					}
+
+					$is_anchor = false;
+				}
 			}
 
 			if ( $is_anchor && ! $anchor && isset( $run['touched'][ (string) ( $node['id'] ?? '' ) ] ) ) {
@@ -239,10 +341,10 @@ class Nesting_Guard {
 		];
 	}
 
-	private static function wrapping_link_removed_entry( array $entry_node, string $type, array $blocker, array $run ): array {
+	private static function wrapping_link_removed_entry( array $entry_node, string $type, array $blocker, array $run, string $kind = self::KIND_LINK_IN_LINK ): array {
 		return [
 			'code' => self::CODE_LINK_REMOVED,
-			'kind' => self::KIND_LINK_IN_LINK,
+			'kind' => $kind,
 			'element_id' => self::describe( $entry_node, $run ),
 			'element_type' => $type,
 			'action' => self::ACTION_LINK_REMOVED,
@@ -350,5 +452,276 @@ class Nesting_Guard {
 		$value = is_array( $tag ) ? ( $tag['value'] ?? null ) : $tag;
 
 		return is_string( $value ) && self::ANCHOR_TAG === strtolower( trim( $value ) );
+	}
+
+	private static function default_component_resolver(): callable {
+		return static function ( array $node ): ?array {
+			if ( ! function_exists( 'apply_filters' ) ) {
+				return null;
+			}
+
+			$resolved = apply_filters( self::COMPONENT_ELEMENTS_FILTER, null, $node );
+
+			return is_array( $resolved ) && isset( $resolved['elements'] ) && is_array( $resolved['elements'] )
+				? $resolved
+				: null;
+		};
+	}
+
+	private static function resolve_component( array $node, callable $component_resolver ): ?array {
+		$resolved = $component_resolver( $node );
+
+		if ( ! is_array( $resolved ) || ! isset( $resolved['elements'] ) || ! is_array( $resolved['elements'] ) ) {
+			return null;
+		}
+
+		return $resolved;
+	}
+
+	private static function inspect_component_node( array $node, array $resolved_component, callable $component_resolver ): array {
+		$visited = array_key_exists( 'id', $resolved_component ) && null !== $resolved_component['id']
+			? [ $resolved_component['id'] ]
+			: [];
+		$overrides = self::resolve_instance_overrides( $node, [] );
+
+		return self::inspect_elements( $resolved_component['elements'], $component_resolver, $overrides, $visited );
+	}
+
+	private static function find_component_link_conflicts( array $nodes, array $outer_node, array $path, array $run ): array {
+		$conflicts = [];
+
+		foreach ( $nodes as $index => $child ) {
+			if ( ! is_array( $child ) ) {
+				continue;
+			}
+
+			$child_path = array_merge( $path, [ $index ] );
+			$resolved = self::resolve_component( $child, $run['component_resolver'] );
+
+			if ( null !== $resolved ) {
+				$flags = self::inspect_component_node( $child, $resolved, $run['component_resolver'] );
+
+				if ( $flags['has_menu'] || $flags['has_link'] ) {
+					$kind = $flags['has_menu'] ? self::KIND_MENU_IN_LINK : self::KIND_LINK_IN_LINK;
+
+					if ( ! self::is_known( $run, $kind, $outer_node, $child ) ) {
+						$child_entry = [
+							'node' => $child,
+							'path' => $child_path,
+						];
+						$conflicts[] = [
+							'kind' => $kind,
+							'blocker' => [
+								'element_id' => self::describe( $child_entry, $run ),
+								'element_type' => self::get_type( $child ),
+							],
+						];
+
+						if ( ! $run['collect_all_component_conflicts'] ) {
+							return $conflicts;
+						}
+					}
+				}
+			}
+
+			if ( ! empty( $child['elements'] ) && is_array( $child['elements'] ) ) {
+				$nested = self::find_component_link_conflicts( $child['elements'], $outer_node, $child_path, $run );
+
+				if ( ! empty( $nested ) ) {
+					$conflicts = array_merge( $conflicts, $nested );
+
+					if ( ! $run['collect_all_component_conflicts'] ) {
+						return $conflicts;
+					}
+				}
+			}
+		}
+
+		return $conflicts;
+	}
+
+	private static function walk_inspect( array $nodes, callable $component_resolver, array $overrides, array $visited_components, bool $in_submenu, array &$flags, array &$memo, int $depth, int &$budget ): void {
+		foreach ( $nodes as $node ) {
+			if ( $budget <= 0 ) {
+				return;
+			}
+
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+
+			--$budget;
+
+			$type = self::get_type( $node );
+
+			if ( self::MENU_TYPE === $type ) {
+				$flags['has_menu'] = true;
+
+				if ( ! $in_submenu ) {
+					$flags['has_menu_outside_submenus'] = true;
+				}
+			}
+
+			if ( ! $flags['has_link'] && self::is_anchor_with_overrides( $node, $overrides ) ) {
+				$flags['has_link'] = true;
+			}
+
+			$resolved = self::resolve_component( $node, $component_resolver );
+
+			if ( null !== $resolved && $depth < self::MAX_COMPONENT_DEPTH ) {
+				$component_id = $resolved['id'] ?? null;
+				$already_visited = null !== $component_id && in_array( $component_id, $visited_components, true );
+
+				if ( ! $already_visited ) {
+					$next_visited = null !== $component_id
+						? array_merge( $visited_components, [ $component_id ] )
+						: $visited_components;
+					$next_overrides = self::resolve_instance_overrides( $node, $overrides );
+					$memo_key = null !== $component_id && empty( $next_overrides )
+						? (string) $component_id . '|' . ( $in_submenu ? '1' : '0' )
+						: null;
+
+					if ( null !== $memo_key && isset( $memo[ $memo_key ] ) ) {
+						$cached = $memo[ $memo_key ];
+						$flags['has_menu'] = $flags['has_menu'] || $cached['has_menu'];
+						$flags['has_menu_outside_submenus'] = $flags['has_menu_outside_submenus'] || $cached['has_menu_outside_submenus'];
+						$flags['has_link'] = $flags['has_link'] || $cached['has_link'];
+					} else {
+						$sub_flags = [
+							'has_menu' => false,
+							'has_menu_outside_submenus' => false,
+							'has_link' => false,
+						];
+
+						self::walk_inspect(
+							$resolved['elements'],
+							$component_resolver,
+							$next_overrides,
+							$next_visited,
+							$in_submenu,
+							$sub_flags,
+							$memo,
+							$depth + 1,
+							$budget
+						);
+
+						if ( null !== $memo_key ) {
+							$memo[ $memo_key ] = $sub_flags;
+						}
+
+						$flags['has_menu'] = $flags['has_menu'] || $sub_flags['has_menu'];
+						$flags['has_menu_outside_submenus'] = $flags['has_menu_outside_submenus'] || $sub_flags['has_menu_outside_submenus'];
+						$flags['has_link'] = $flags['has_link'] || $sub_flags['has_link'];
+					}
+				}
+			}
+
+			if ( $flags['has_menu'] && $flags['has_menu_outside_submenus'] && $flags['has_link'] ) {
+				return;
+			}
+
+			if ( ! empty( $node['elements'] ) && is_array( $node['elements'] ) ) {
+				$next_in_submenu = $in_submenu || self::SUBMENU_TYPE === $type;
+
+				self::walk_inspect(
+					$node['elements'],
+					$component_resolver,
+					$overrides,
+					$visited_components,
+					$next_in_submenu,
+					$flags,
+					$memo,
+					$depth,
+					$budget
+				);
+			}
+
+			if ( $flags['has_menu'] && $flags['has_menu_outside_submenus'] && $flags['has_link'] ) {
+				return;
+			}
+		}
+	}
+
+	private static function is_anchor_with_overrides( array $node, array $overrides ): bool {
+		$settings = $node['settings'] ?? [];
+
+		if ( ! is_array( $settings ) ) {
+			return false;
+		}
+
+		$link = self::unwrap_overridable( $settings['link'] ?? null, $overrides );
+		$tag = self::unwrap_overridable( $settings['tag'] ?? null, $overrides );
+
+		return self::has_link_destination( $link ) || self::has_anchor_tag( $tag );
+	}
+
+	private static function unwrap_overridable( $prop, array $overrides ) {
+		if ( ! is_array( $prop ) || 'overridable' !== ( $prop['$$type'] ?? null ) ) {
+			return $prop;
+		}
+
+		$value = $prop['value'] ?? null;
+
+		if ( ! is_array( $value ) ) {
+			return null;
+		}
+
+		$key = $value['override_key'] ?? null;
+
+		if ( is_string( $key ) && array_key_exists( $key, $overrides ) ) {
+			return $overrides[ $key ];
+		}
+
+		return $value['origin_value'] ?? null;
+	}
+
+	private static function resolve_instance_overrides( array $node, array $parent_overrides ): array {
+		$raw = $node['settings']['component_instance']['value']['overrides']['value'] ?? null;
+
+		if ( ! is_array( $raw ) ) {
+			return [];
+		}
+
+		$resolved = [];
+
+		foreach ( $raw as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
+			$item_type = $item['$$type'] ?? null;
+			$item_value = $item['value'] ?? null;
+
+			if ( ! is_array( $item_value ) ) {
+				continue;
+			}
+
+			if ( 'override' === $item_type ) {
+				$key = $item_value['override_key'] ?? null;
+
+				if ( is_string( $key ) && '' !== $key ) {
+					$resolved[ $key ] = $item_value['override_value'] ?? null;
+				}
+
+				continue;
+			}
+
+			if ( 'overridable' === $item_type ) {
+				$outer_key = $item_value['override_key'] ?? null;
+				$origin = $item_value['origin_value'] ?? null;
+
+				if ( is_array( $origin ) && 'override' === ( $origin['$$type'] ?? null ) && is_array( $origin['value'] ?? null ) ) {
+					$inner_key = $origin['value']['override_key'] ?? null;
+
+					if ( is_string( $inner_key ) && '' !== $inner_key ) {
+						$resolved[ $inner_key ] = ( is_string( $outer_key ) && array_key_exists( $outer_key, $parent_overrides ) )
+							? $parent_overrides[ $outer_key ]
+							: ( $origin['value']['override_value'] ?? null );
+					}
+				}
+			}
+		}
+
+		return $resolved;
 	}
 }
