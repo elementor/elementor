@@ -18,6 +18,7 @@ const TOOL_ICONS = {
 	[ READ_PAGE_CONTENT_TOOL ]: FileTextIcon,
 	[ BUSINESS_INFO_TOOL ]: BriefcaseIcon,
 	search_products: CartIcon,
+	get_product_options: CartIcon,
 };
 
 export const BrowserToolItem = ( { tool, businessDetails = '', maxBusinessDetailsLength, onSaveBusinessDetails, isMarkdownEnabled } ) => {

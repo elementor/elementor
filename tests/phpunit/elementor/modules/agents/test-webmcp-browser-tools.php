@@ -10,6 +10,7 @@ use Elementor\Modules\Agents\Components\Readability\Markdown_Endpoint;
 use Elementor\Modules\Agents\Components\Webmcp\Business_Info_Extractor;
 use Elementor\Modules\Agents\Components\Webmcp\Business_Schema_Parser;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Abstract_Webmcp_Tool;
+use Elementor\Modules\Agents\Components\Webmcp\Tools\Get_Product_Options;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Get_Site_Structure;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Query_Business_Info;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Read_Page_Content;
@@ -151,6 +152,29 @@ class Test_Webmcp_Browser_Tools extends Elementor_Test_Base {
 		// Assert
 		$this->assertCount( self::CORE_TOOL_COUNT, $tools );
 		$this->assertArrayHasKey( 'read_page_content', $tools );
+	}
+
+	public function test_get_tool_descriptors__lists_get_product_options_on_a_store() {
+		// Arrange
+		$store_signal        = new class() extends Commerce_Signal {
+			public function is_coming_soon(): bool {
+				return false;
+			}
+
+			public function is_store(): bool {
+				return true;
+			}
+		};
+		$this->browser_tools = new Webmcp_Browser_Tools( $this->settings, $this->extractor, [
+			new Get_Product_Options( $store_signal, new Prompt_Injection_Sanitizer() ),
+		] );
+		$this->register_all_abilities();
+
+		// Act
+		$names = array_column( $this->browser_tools->get_tool_descriptors(), 'name' );
+
+		// Assert
+		$this->assertSame( [ 'get_product_options' ], $names );
 	}
 
 	public function test_get_cached_tool_descriptors__is_refreshed_after_flush() {
