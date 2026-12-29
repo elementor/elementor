@@ -123,71 +123,86 @@ describe( 'TextPathHandler', () => {
 	} );
 } );
 
-describe( 'TextPathHandler element identifier', () => {
-	const OFFSET_PERCENT = 50;
-	const identifierWithQuote = 'abc" data-extra=1 foo="';
+describe( 'TextPathHandler element id', () => {
+	const SVG_MARKUP = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0 L10 10"></path></svg>';
 
-	const buildHandler = async ( widgetId ) => {
-		jest.resetModules();
+	let HandlerClass;
 
-		global.elementorModules = {
-			frontend: {
-				handlers: {
-					Base: class {
-						getSettings() {
-							return { selectors: { pathContainer: '.e-text-path', svg: '.e-text-path > svg', textPath: 'textPath' } };
-						}
+	const flushPromises = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-						getElementSettings() {
-							return { start_point: { size: OFFSET_PERCENT }, link: {}, text_path_direction: '' };
-						}
-					},
-				},
-			},
-		};
-
-		global.elementorFrontend = { config: { is_rtl: false } };
-
+	const createWrapper = ( id ) => {
 		const wrapper = document.createElement( 'div' );
-		wrapper.dataset.id = widgetId;
-		wrapper.innerHTML = '<div class="e-text-path" data-text="Hello" data-url="shape.svg"><svg><path d="M0 0"></path></svg></div>';
+		wrapper.dataset.id = id;
+		wrapper.innerHTML = '<div class="e-text-path" data-text="Hello" data-url="/path/wave.svg"></div>';
+		document.body.appendChild( wrapper );
 
-		global.fetch = jest.fn().mockResolvedValue( {
-			text: () => Promise.resolve( '<svg><path d="M0 0"></path></svg>' ),
-		} );
-
-		const HandlerClass = ( await import( 'elementor/modules/shapes/assets/js/frontend/handlers/text-path' ) ).default;
-		const handler = new HandlerClass();
-		handler.$element = [ wrapper ];
-
-		return { handler, wrapper };
+		return wrapper;
 	};
 
-	it( 'should keep the element identifier inside the id attribute', async () => {
-		// Arrange.
-		const { handler, wrapper } = await buildHandler( identifierWithQuote );
+	const createHandler = ( wrapper ) => {
+		const handler = new HandlerClass();
 
-		// Act.
-		handler.onInit();
-		await new Promise( ( resolve ) => setTimeout( resolve ) );
+		handler.$element = [ wrapper ];
+		handler.getSettings = () => ( {
+			selectors: {
+				pathContainer: '.e-text-path',
+				svg: '.e-text-path > svg',
+			},
+		} );
+		handler.getElementSettings = () => ( {
+			start_point: { size: 0 },
+			text_path_direction: '',
+			link: {},
+		} );
 
-		// Assert.
-		const textPath = wrapper.querySelector( 'textPath' );
+		return handler;
+	};
 
-		expect( textPath ).not.toBeNull();
-		expect( textPath.hasAttribute( 'data-extra' ) ).toBe( false );
-		expect( textPath.hasAttribute( 'foo' ) ).toBe( false );
+	beforeEach( async () => {
+		jest.resetModules();
+
+		global.elementorModules = { frontend: { handlers: { Base: class {} } } };
+		global.elementorFrontend = { config: { is_rtl: false } };
+		global.fetch = jest.fn( () => Promise.resolve( { text: () => Promise.resolve( SVG_MARKUP ) } ) );
+
+		HandlerClass = ( await import( 'elementor/modules/shapes/assets/js/frontend/handlers/text-path' ) ).default;
 	} );
 
-	it( 'should keep a regular element identifier unchanged', async () => {
-		// Arrange.
-		const { handler, wrapper } = await buildHandler( 'a1b2c3d' );
+	afterEach( () => {
+		document.body.innerHTML = '';
+		delete global.fetch;
+	} );
 
-		// Act.
+	it( 'should build the text path from a valid element id', async () => {
+		// Arrange
+		const wrapper = createWrapper( 'abc123' );
+		const handler = createHandler( wrapper );
+
+		// Act
 		handler.onInit();
-		await new Promise( ( resolve ) => setTimeout( resolve ) );
+		await flushPromises();
 
-		// Assert.
-		expect( wrapper.querySelector( 'textPath' ).id ).toBe( 'e-text-path-a1b2c3d' );
+		// Assert
+		const textPath = wrapper.querySelector( 'textPath' );
+
+		expect( textPath.getAttribute( 'id' ) ).toBe( 'e-text-path-abc123' );
+		expect( textPath.getAttribute( 'href' ) ).toBe( '#e-path-abc123' );
+		expect( wrapper.querySelector( 'path' ).id ).toBe( 'e-path-abc123' );
+		expect( textPath.textContent ).toBe( 'Hello' );
+	} );
+
+	it( 'should not build the text path when the element id has unsupported characters', async () => {
+		// Arrange
+		const wrapper = createWrapper( '1" onclick="go()' );
+		const handler = createHandler( wrapper );
+
+		// Act
+		handler.onInit();
+		await flushPromises();
+
+		// Assert
+		expect( global.fetch ).not.toHaveBeenCalled();
+		expect( wrapper.querySelector( 'textPath' ) ).toBeNull();
+		expect( wrapper.querySelector( '[onclick]' ) ).toBeNull();
 	} );
 } );
