@@ -46,7 +46,6 @@ describe( 'WidgetPage', () => {
 		// Assert.
 		expect( screen.getByRole( 'definition', { name: 'Published' } ) ).toHaveTextContent( 'January 10, 2027' );
 		expect( screen.getByRole( 'definition', { name: 'Elementor version' } ) ).toHaveTextContent( '4.6 or newer' );
-		expect( screen.queryByText( 'Requires Elementor 4.6' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'should leave out a published date that is not valid', () => {

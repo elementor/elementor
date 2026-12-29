@@ -5,7 +5,6 @@ import { __, sprintf } from '@wordpress/i18n';
 
 import { IMAGE_ASPECT_RATIO } from '../consts';
 import { type LibraryWidget } from '../types';
-import { RequiredVersionChip } from './required-version-chip';
 
 const DESCRIPTION_MAX_LINES = 2;
 
@@ -53,17 +52,15 @@ export function WidgetCard( { widget, shouldFocus, onClick }: WidgetCardProps ) 
 					<Typography id={ titleId } variant="subtitle2" component="span" color="text.primary">
 						{ title }
 					</Typography>
-					<Stack id={ descriptionId } gap={ 1 } alignItems="flex-start">
-						<Typography
-							variant="body2"
-							component="span"
-							color="text.secondary"
-							sx={ CLAMPED_DESCRIPTION_SX }
-						>
-							{ description }
-						</Typography>
-						<RequiredVersionChip widget={ widget } />
-					</Stack>
+					<Typography
+						id={ descriptionId }
+						variant="body2"
+						component="span"
+						color="text.secondary"
+						sx={ CLAMPED_DESCRIPTION_SX }
+					>
+						{ description }
+					</Typography>
 				</CardContent>
 			</CardActionArea>
 		</Card>

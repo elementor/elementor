@@ -3,7 +3,6 @@ import { Box, Breadcrumbs, Link, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { type LibraryWidget } from '../types';
-import { RequiredVersionChip } from './required-version-chip';
 import { ScrollArea } from './scroll-area';
 import { WidgetDetails } from './widget-details';
 import { WidgetGallery } from './widget-gallery';
@@ -37,12 +36,9 @@ export function WidgetPage( { widget, onBack }: WidgetPageProps ) {
 						{ title }
 					</Typography>
 				</Breadcrumbs>
-				<Stack direction="row" alignItems="center" flexWrap="wrap" gap={ 1 } sx={ { mt: 2 } }>
-					<Typography variant="h4" component="h2" color="text.primary">
-						{ title }
-					</Typography>
-					<RequiredVersionChip widget={ widget } />
-				</Stack>
+				<Typography variant="h4" component="h2" color="text.primary" sx={ { mt: 2 } }>
+					{ title }
+				</Typography>
 			</Box>
 			<ScrollArea>
 				<Stack gap={ 5 } sx={ COLUMN_SX }>

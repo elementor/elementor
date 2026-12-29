@@ -5,7 +5,6 @@ export type LibraryWidget = {
 	keywords: string[];
 	added_at: string;
 	images: string[];
-	is_supported: boolean;
 	required_version: string;
 };
 

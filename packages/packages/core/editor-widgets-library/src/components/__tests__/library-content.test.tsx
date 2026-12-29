@@ -16,12 +16,6 @@ const accordion = createLibraryWidget( {
 	keywords: [ 'faq' ],
 	added_at: '2026-12-01',
 } );
-const unsupported = createLibraryWidget( {
-	id: 'future',
-	title: 'Future widget',
-	is_supported: false,
-	required_version: '4.8.0',
-} );
 
 const getCardTitles = () =>
 	screen.getAllByRole( 'button', { description: /./ } ).map( ( { textContent } ) => textContent );
@@ -246,25 +240,5 @@ describe( 'LibraryContent', () => {
 		// Assert.
 		expect( screen.getByRole( 'button', { name: 'Pricing card' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'textbox', { name: 'Search widgets' } ) ).toHaveFocus();
-	} );
-
-	it( 'should label an unsupported widget in its card and page', async () => {
-		// Arrange.
-		mockLibraryRequest().resolveWith( [ unsupported, accordion ] );
-		renderWithQuery( <LibraryContent /> );
-
-		// Act.
-		const card = await screen.findByRole( 'button', { name: 'Future widget' } );
-
-		// Assert.
-		expect( screen.getByText( 'Requires Elementor 4.8' ) ).toBeInTheDocument();
-		expect( card ).toHaveAccessibleDescription( expect.stringContaining( 'Requires Elementor 4.8' ) );
-
-		// Act.
-		fireEvent.click( card );
-
-		// Assert.
-		expect( screen.getByRole( 'heading', { name: 'Future widget' } ) ).toBeInTheDocument();
-		expect( screen.getByText( 'Requires Elementor 4.8' ) ).toBeInTheDocument();
 	} );
 } );

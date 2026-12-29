@@ -7,7 +7,6 @@ export const createLibraryWidget = ( overrides: Partial< LibraryWidget > = {} ):
 	keywords: [ 'plan', 'cost' ],
 	added_at: '2027-01-10',
 	images: [ 'https://example.com/pricing/cover.webp' ],
-	is_supported: true,
 	required_version: '4.6.0',
 	...overrides,
 } );
