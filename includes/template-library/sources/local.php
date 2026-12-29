@@ -10,6 +10,7 @@ use Elementor\Includes\TemplateLibrary\Sources\AdminMenuItems\Add_New_Template_M
 use Elementor\Includes\TemplateLibrary\Sources\AdminMenuItems\Saved_Templates_Menu_Item;
 use Elementor\Includes\TemplateLibrary\Sources\AdminMenuItems\Templates_Categories_Menu_Item;
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Modules\Interactions\Code_Effect_Files;
 use Elementor\Modules\Library\Documents\Library_Document;
 use Elementor\Plugin;
@@ -1678,7 +1679,7 @@ class Source_Local extends Source_Base {
 		}
 
 		$save_item = fn() => $this->save_item( [
-			'content' => $data['content'],
+			'content' => $with_code_effects ? Code_Effect_Code_Refs::drop_inline_code_in_elements( $data['content'] ) : $data['content'],
 			'title' => $data['title'],
 			'type' => $data['type'],
 			'page_settings' => $data['page_settings'],

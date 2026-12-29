@@ -93,7 +93,11 @@ class Zip extends Base {
 			$extraction_directory = Plugin::$instance->uploads_manager->create_unique_dir();
 		}
 
-		$zip->open( $file_path );
+		if ( true !== $zip->open( $file_path ) ) {
+			Plugin::$instance->uploads_manager->remove_file_or_dir( $extraction_directory );
+
+			return new \WP_Error( 'zip_error', 'The ZIP file could not be opened' );
+		}
 
 		// if an array of allowed file types is provided, get the filtered file list to extract.
 		$allowed_files = $allowed_file_types ? $this->get_allowed_files( $zip, $allowed_file_types ) : null;
