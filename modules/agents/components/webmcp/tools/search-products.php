@@ -148,7 +148,7 @@ class Search_Products extends Abstract_Webmcp_Tool {
 		}
 
 		$query = sanitize_text_field( (string) ( $input['query'] ?? '' ) );
-		$page  = max( 1, (int) ( $input['page'] ?? 1 ) );
+		$page  = min( self::MAX_PAGE, max( 1, (int) ( $input['page'] ?? 1 ) ) );
 
 		if ( '' === $query ) {
 			return $this->to_output( [], $page, 0, 0 );
