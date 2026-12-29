@@ -52,6 +52,7 @@ class Template_Rules {
 		self::WIDGET_TYPE_KEY,
 		Widget_Markers::PART_KEY,
 		Widget_Markers::SLOT_KEY,
+		Widget_Markers::REMOVED_KEY,
 		'settings',
 		self::EDITOR_SETTINGS_KEY,
 		Template_Interactions::KEY,
@@ -62,7 +63,7 @@ class Template_Rules {
 	private Template_Interactions_Rules $interactions_rules;
 	private Parse_Errors $errors;
 
-	/** @var array<string, array{path: string, schema: array, is_slot: bool}> */
+	/** @var array<string, array{path: string, schema: array, is_slot: bool, is_removed: bool}> */
 	private array $parts = [];
 
 	/** @var array<string, string> Repeater container part => item part */
@@ -81,7 +82,7 @@ class Template_Rules {
 	}
 
 	/**
-	 * @return array<string, array{path: string, schema: array, is_slot: bool}> Part name => where it is, its element's props schema, and whether it's a slot.
+	 * @return array<string, array{path: string, schema: array, is_slot: bool, is_removed: bool}> Part name => where it is, its element's props schema, whether it's a slot, and whether new widgets start without it.
 	 */
 	public function validate( array $definition, Parse_Errors $errors ): array {
 		$this->errors = $errors;
@@ -140,9 +141,10 @@ class Template_Rules {
 		$part = $this->validate_part_name( $node, $path );
 		$is_slot = $this->validate_slot( $node, $path, $part );
 		$part = $this->drop_part_inside_slot( $path, $part );
+		$is_removed = $this->validate_removed( $node, $path, $part );
 
 		if ( null !== $part && $indexes_parts ) {
-			$this->index_part( $part, $path, $schema, $is_slot );
+			$this->index_part( $part, $path, $schema, $is_slot, $is_removed );
 		}
 
 		if ( null !== $schema ) {
@@ -192,6 +194,25 @@ class Template_Rules {
 		$is_container = self::WIDGET_EL_TYPE !== ( $node[ self::EL_TYPE_KEY ] ?? null );
 
 		return $is_enabled && $is_named_part && $is_below_root && $is_container;
+	}
+
+	/**
+	 * Whether a field can remove the part is checked with the fields (`Fields_Rules`).
+	 */
+	private function validate_removed( array $node, string $path, ?string $part ): bool {
+		if ( ! array_key_exists( Widget_Markers::REMOVED_KEY, $node ) ) {
+			return false;
+		}
+
+		$is_enabled = true === $node[ Widget_Markers::REMOVED_KEY ];
+		$is_below_root = self::TEMPLATE_PATH !== $path;
+
+		if ( ! $is_enabled || null === $part || ! $is_below_root ) {
+			$this->errors->add( "{$path}." . Widget_Markers::REMOVED_KEY, Definition_Error_Codes::REMOVED_PART_INVALID );
+			return false;
+		}
+
+		return true;
 	}
 
 	private function drop_part_inside_slot( string $path, ?string $part ): ?string {
@@ -375,7 +396,7 @@ class Template_Rules {
 	/**
 	 * The element's props schema is kept so field targets can be checked against it later.
 	 */
-	private function index_part( string $part, string $path, ?array $schema, bool $is_slot ): void {
+	private function index_part( string $part, string $path, ?array $schema, bool $is_slot, bool $is_removed ): void {
 		if ( isset( $this->parts[ $part ] ) ) {
 			$this->errors->add( "{$path}.part", Definition_Error_Codes::PART_DUPLICATE );
 			return;
@@ -385,6 +406,7 @@ class Template_Rules {
 			'path' => $path,
 			'schema' => $schema ?? [],
 			'is_slot' => $is_slot,
+			'is_removed' => $is_removed,
 		];
 	}
 

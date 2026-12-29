@@ -60,6 +60,7 @@ class Manage_Widget_Pro_Features_Discovery_Ability extends Abstract_Ability {
 					'enum' => self::ACTIONS,
 				],
 				'widget_id' => [ 'type' => 'string' ],
+				'from_widget_id' => [ 'type' => 'string' ],
 				'title' => [ 'type' => 'string' ],
 				'description' => [ 'type' => 'string' ],
 				'xml_structure' => [ 'type' => 'string' ],
