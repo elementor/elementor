@@ -47,6 +47,7 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->settings     = new Agent_Ready_Settings( new Content_Generator( new Prompt_Injection_Sanitizer() ) );
 		$this->settings->ensure_option_exists();
 		$this->settings->activate();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, Agent_Ready_Settings::POPPY_ENABLED_KEY, false );
 		$this->issuer_guard = new Poppy_Issuer_Guard( function ( string $url, array $args, bool $is_local ) {
 			return $this->http_map[ $url ] ?? new \WP_Error( 'http_request_failed', 'Unexpected URL: ' . $url );
 		} );

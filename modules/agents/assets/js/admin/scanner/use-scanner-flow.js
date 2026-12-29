@@ -276,6 +276,30 @@ export const useScannerFlow = ( {
 		runScan();
 	}, [ attribution, retryAt, runScan, scan ] );
 
+	const setModuleFlag = useCallback( ( moduleKey, isEnabled ) => {
+		const nextModuleEnabled = withModuleFlag( moduleEnabledRef.current, moduleKey, isEnabled );
+
+		moduleEnabledRef.current = nextModuleEnabled;
+		setModuleEnabled( nextModuleEnabled );
+		setDirtyModuleKeys( ( current ) => withDirtyModuleKey( current, moduleKey, isEnabled, initialModuleEnabledRef.current ) );
+	}, [] );
+
+	const setDiscoveryEnabled = useCallback(
+		( isEnabled ) => setModuleFlag( AGENT_DISCOVERY_SETTINGS_KEY, isEnabled ),
+		[ setModuleFlag ],
+	);
+
+	const { markPoppyTurnedOnWithDiscovery, ...poppyFix } = usePoppyFix( {
+		initialEnabled: Boolean( agentDiscoveryConfig?.poppy?.enabled ),
+		isActivated,
+		isDiscoveryEnabled: Boolean( moduleEnabled[ AGENT_DISCOVERY_SETTINGS_KEY ] ),
+		setDiscoveryEnabled,
+		hasPoppyRow: ( scan?.newStandards ?? [] ).some( ( check ) => POPPY_DISCOVERY_CHECK_ID === check.id ),
+		scanRanAt: scan?.ranAt,
+		canRescan: ! isRetryAhead( retryAt ),
+		rescan: runScan,
+	} );
+
 	const activate = useCallback( async () => {
 		const previousView = view;
 
@@ -308,6 +332,7 @@ export const useScannerFlow = ( {
 		} );
 		moduleEnabledRef.current = nextModuleEnabled;
 		setModuleEnabled( nextModuleEnabled );
+		markPoppyTurnedOnWithDiscovery();
 		isActivatedRef.current = true;
 		setIsActivated( true );
 		setOpenIds( {} );
@@ -320,7 +345,7 @@ export const useScannerFlow = ( {
 
 		setRingDurationMs( SCANNER_MOTION.ringLandMs );
 		setView( SCANNER_STATE_FIXES );
-	}, [ isModuleToggleDisabled, moduleConfigs, runScan, view ] );
+	}, [ isModuleToggleDisabled, markPoppyTurnedOnWithDiscovery, moduleConfigs, runScan, view ] );
 
 	const enableAllToggleableModules = useCallback( () => {
 		const nextModuleEnabled = { ...moduleEnabledRef.current };
@@ -356,6 +381,7 @@ export const useScannerFlow = ( {
 		setIsTurningAgentAccessOn( true );
 
 		const patch = buildEnableAllModulesPatch();
+		const isTurningDiscoveryOn = ! moduleEnabledRef.current[ AGENT_DISCOVERY_SETTINGS_KEY ];
 
 		try {
 			await saveAgentReadySettings( patch );
@@ -379,7 +405,11 @@ export const useScannerFlow = ( {
 		moduleEnabledRef.current = nextModuleEnabled;
 		setModuleEnabled( nextModuleEnabled );
 		setOpenIds( {} );
-	}, [ activate, buildEnableAllModulesPatch, enableAllToggleableModules, isActivated ] );
+
+		if ( isTurningDiscoveryOn ) {
+			markPoppyTurnedOnWithDiscovery();
+		}
+	}, [ activate, buildEnableAllModulesPatch, enableAllToggleableModules, isActivated, markPoppyTurnedOnWithDiscovery ] );
 
 	const toggleRow = useCallback( ( checkId ) => {
 		setOpenIds( ( current ) => ( current[ checkId ] ? withoutKey( current, checkId ) : { ...current, [ checkId ]: true } ) );
@@ -435,14 +465,6 @@ export const useScannerFlow = ( {
 		setHowToFixId( checkId );
 	}, [] );
 
-	const setModuleFlag = useCallback( ( moduleKey, isEnabled ) => {
-		const nextModuleEnabled = withModuleFlag( moduleEnabledRef.current, moduleKey, isEnabled );
-
-		moduleEnabledRef.current = nextModuleEnabled;
-		setModuleEnabled( nextModuleEnabled );
-		setDirtyModuleKeys( ( current ) => withDirtyModuleKey( current, moduleKey, isEnabled, initialModuleEnabledRef.current ) );
-	}, [] );
-
 	const setCheckEnabled = useCallback( ( check, isEnabled ) => {
 		const moduleKey = getToggleModuleKey( check.id );
 
@@ -465,6 +487,11 @@ export const useScannerFlow = ( {
 			: undoCheckFix( check.id );
 
 		savePromise
+			.then( () => {
+				if ( isMountedRef.current && isEnabled && AGENT_DISCOVERY_SETTINGS_KEY === moduleKey ) {
+					markPoppyTurnedOnWithDiscovery();
+				}
+			} )
 			.catch( ( error ) => {
 				if ( isMountedRef.current ) {
 					setModuleFlag( moduleKey, previousEnabled );
@@ -476,7 +503,7 @@ export const useScannerFlow = ( {
 					setSavingModuleKeys( ( current ) => withoutKey( current, moduleKey ) );
 				}
 			} );
-	}, [ setModuleFlag ] );
+	}, [ markPoppyTurnedOnWithDiscovery, setModuleFlag ] );
 
 	const undoFix = useCallback( ( check ) => {
 		const moduleKey = getToggleModuleKey( check.id );
@@ -542,16 +569,6 @@ export const useScannerFlow = ( {
 	);
 
 	const visibleChecks = getVisibleChecks( scan );
-
-	const poppyFix = usePoppyFix( {
-		initialEnabled: Boolean( agentDiscoveryConfig?.poppy?.enabled ),
-		isActivated,
-		isDiscoveryEnabled: Boolean( moduleEnabled[ AGENT_DISCOVERY_SETTINGS_KEY ] ),
-		hasPoppyRow: ( scan?.newStandards ?? [] ).some( ( check ) => POPPY_DISCOVERY_CHECK_ID === check.id ),
-		scanRanAt: scan?.ranAt,
-		canRescan: ! isRetryAhead( retryAt ),
-		rescan: runScan,
-	} );
 
 	return {
 		view,

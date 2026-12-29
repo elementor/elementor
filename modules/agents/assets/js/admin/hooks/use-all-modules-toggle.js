@@ -32,6 +32,7 @@ export const useAllModulesToggle = ( modules ) => {
 		return saveAgentReadySettings(
 			Object.fromEntries( toggleableModules.map( ( module ) => [ module.settingsKey, { enabled: nextIsEnabled } ] ) ),
 		)
+			.then( () => nextIsEnabled && toggleableModules.forEach( ( module ) => module.settings.onTurnedOn?.() ) )
 			.catch( ( reason ) => {
 				previousStates.forEach( ( [ module, isEnabled ] ) => module.settings.setIsEnabled( isEnabled ) );
 				setSaveError( getSaveErrorMessage( reason ) );

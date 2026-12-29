@@ -71,27 +71,26 @@ describe( 'NewStandardsSection', () => {
 		expect( screen.getByText( 'Not set up' ) ).toBeTruthy();
 	} );
 
-	it( 'offers Fix it, a manual link to the discovery setting and Explain with AI for a not set up poppy row', () => {
+	it( 'offers only Create for me on a not set up poppy row', () => {
 		// Arrange
 		const flow = getFlow();
 		renderSection( [ getCheck() ], flow );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: 'Fix it' } ) );
-		fireEvent.click( screen.getByRole( 'button', { name: /^Explain with AI/ } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Create for me' } ) );
 
 		// Assert
 		expect( flow.applyPoppyFix ).toHaveBeenCalledTimes( 1 );
-		expect( flow.fixWithAngie ).toHaveBeenCalledWith( expect.objectContaining( { id: 'pap-discovery' } ) );
-		expect( screen.getByRole( 'link', { name: 'Fix it manually: Personal agent file (Poppy)' } ).getAttribute( 'href' ) ).toContain( 'expand_module=agent-discovery' );
+		expect( screen.queryByRole( 'button', { name: /^Explain with AI/ } ) ).toBeNull();
+		expect( screen.queryByRole( 'link', { name: /^Fix it manually/ } ) ).toBeNull();
 	} );
 
-	it( 'does not offer Fix it when the poppy setting is already on', () => {
+	it( 'does not offer Create for me when the poppy setting is already on', () => {
 		// Act
 		renderSection( [ getCheck() ], getFlow( { isPoppyEnabled: true } ) );
 
 		// Assert
-		expect( screen.queryByRole( 'button', { name: 'Fix it' } ) ).toBeNull();
+		expect( screen.queryByRole( 'button', { name: 'Create for me' } ) ).toBeNull();
 		expect( screen.getByRole( 'button', { name: /^Explain with AI/ } ) ).toBeTruthy();
 	} );
 
@@ -172,7 +171,7 @@ describe( 'NewStandardsSection', () => {
 
 		// Assert
 		expect( screen.getByRole( 'button', { name: /^Explain with AI/ } ) ).toBeTruthy();
-		expect( screen.queryByRole( 'button', { name: 'Fix it' } ) ).toBeNull();
+		expect( screen.queryByRole( 'button', { name: 'Create for me' } ) ).toBeNull();
 	} );
 
 	it( 'keeps not applicable rows collapsed until opened and gives them no actions', () => {

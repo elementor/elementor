@@ -47,6 +47,12 @@ export const usePoppySettings = ( initialState, isDiscoveryEnabled ) => {
 		}
 	}, [ refreshStatus, shouldCheckOnLoad ] );
 
+	const turnOnWithDiscovery = () => {
+		setIsEnabled( true );
+
+		return refreshStatus();
+	};
+
 	const toggleEnabled = () => {
 		const previousIsEnabled = isEnabled;
 		const nextIsEnabled = ! isEnabled;
@@ -92,5 +98,6 @@ export const usePoppySettings = ( initialState, isDiscoveryEnabled ) => {
 		siteIdentityUrl: initialState.siteIdentityUrl,
 		status: isDiscoveryEnabled ? status : getDiscoveryOffStatus(),
 		toggleEnabled,
+		turnOnWithDiscovery,
 	};
 };

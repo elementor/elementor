@@ -127,41 +127,6 @@ PoppyEnabledActions.propTypes = {
 	agentAccessUrl: PropTypes.string.isRequired,
 };
 
-const PoppyFixActions = ( { check, flow, agentAccessUrl } ) => (
-	<Stack direction="row" alignItems="center" gap={ 1 }>
-		<ExplainButton check={ check } onExplain={ flow.fixWithAngie } />
-		<CreateForMeButton
-			check={ check }
-			label={ __( 'Fix it', 'elementor' ) }
-			isSaving={ flow.isPoppyFixSaving }
-			isDisabled={ Boolean( flow.poppyFixDisabledReason ) }
-			disabledReason={ flow.poppyFixDisabledReason }
-			onSetEnabled={ flow.applyPoppyFix }
-		/>
-		<Button
-			variant="text"
-			color="inherit"
-			size="small"
-			href={ getPoppySettingUrl( agentAccessUrl ) }
-			aria-label={ sprintf(
-				/* Translators: %s: Check title. */
-				__( 'Fix it manually: %s', 'elementor' ),
-				check.title,
-			) }
-			endIcon={ <ArrowUpRightIcon fontSize="tiny" /> }
-			sx={ rowActionSx }
-		>
-			{ __( 'Fix it manually', 'elementor' ) }
-		</Button>
-	</Stack>
-);
-
-PoppyFixActions.propTypes = {
-	check: PropTypes.object.isRequired,
-	flow: PropTypes.object.isRequired,
-	agentAccessUrl: PropTypes.string.isRequired,
-};
-
 export const NewStandardActions = ( { check, flow, agentAccessUrl } ) => {
 	if ( STATES_WITHOUT_ACTIONS.includes( check.state ) ) {
 		return null;
@@ -175,7 +140,15 @@ export const NewStandardActions = ( { check, flow, agentAccessUrl } ) => {
 		return <PoppyEnabledActions check={ check } flow={ flow } agentAccessUrl={ agentAccessUrl } />;
 	}
 
-	return <PoppyFixActions check={ check } flow={ flow } agentAccessUrl={ agentAccessUrl } />;
+	return (
+		<CreateForMeButton
+			check={ check }
+			isSaving={ flow.isPoppyFixSaving }
+			isDisabled={ Boolean( flow.poppyFixDisabledReason ) }
+			disabledReason={ flow.poppyFixDisabledReason }
+			onSetEnabled={ flow.applyPoppyFix }
+		/>
+	);
 };
 
 NewStandardActions.propTypes = {

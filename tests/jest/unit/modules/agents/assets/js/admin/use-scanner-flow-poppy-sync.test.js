@@ -1,0 +1,135 @@
+import { act, renderHook } from '@testing-library/react';
+
+import { activateAgentsReady, applyCheckFix, fetchPoppyStatus, runSiteScan, saveAgentReadySettings, undoCheckFix } from 'elementor/modules/agents/assets/js/admin/api';
+import { useScannerFlow } from 'elementor/modules/agents/assets/js/admin/scanner/use-scanner-flow';
+
+jest.mock( '@wordpress/i18n', () => ( {
+	__: ( text ) => text,
+	sprintf: ( format ) => format,
+} ) );
+
+jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
+	activateAgentsReady: jest.fn(),
+	applyCheckFix: jest.fn(),
+	fetchPoppyStatus: jest.fn(),
+	runSiteScan: jest.fn(),
+	saveAgentReadySettings: jest.fn(),
+	undoCheckFix: jest.fn(),
+} ) );
+
+jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => ( {
+	deliverPendingAngiePrompt: jest.fn(),
+	openAngieWithPrompt: jest.fn(),
+} ) );
+
+const LIVE_STATUS = { state: 'live', reason: null, message: '' };
+
+const DISCOVERY_OFF_STATUS = { state: 'not_applicable', reason: 'discovery_off', message: 'Turn on Agent discovery to publish this file.' };
+
+const SCAN_WITH_POPPY_ROW = {
+	score: 50,
+	ranAt: '2026-12-22T10:00:00Z',
+	retryAt: null,
+	stages: [],
+	checks: [],
+	passingChecks: [],
+	newStandards: [ { id: 'pap-discovery', state: 'not_set_up' } ],
+	outsideScan: { status: 'ok', reason: null },
+	activation: { scoreAfter: null },
+};
+
+const renderFlow = ( { isActivated = true } = {} ) => renderHook( () => useScannerFlow( {
+	isActivated,
+	agentDiscoveryConfig: { enabled: false, poppy: { enabled: false } },
+} ) );
+
+describe( 'useScannerFlow Poppy sync', () => {
+	beforeEach( () => {
+		activateAgentsReady.mockResolvedValue();
+		applyCheckFix.mockResolvedValue();
+		runSiteScan.mockReturnValue( new Promise( () => {} ) );
+		saveAgentReadySettings.mockResolvedValue();
+		fetchPoppyStatus.mockResolvedValue( { status: null } );
+	} );
+
+	afterEach( () => {
+		jest.clearAllMocks();
+		jest.useRealTimers();
+	} );
+
+	it.each( [
+		[ 'a discovery check is enabled', true, ( flow ) => flow.setCheckEnabled( { id: 'agent-discovery' }, true ) ],
+		[ 'Agent access is turned back on', true, ( flow ) => flow.turnAgentAccessBackOn() ],
+		[ 'Agent Ready is activated', false, ( flow ) => flow.activate() ],
+	] )( 'shows Poppy on when %s', async ( name, isActivated, turnDiscoveryOn ) => {
+		// Arrange
+		jest.useFakeTimers();
+		const { result } = renderFlow( { isActivated } );
+
+		// Act
+		await act( async () => {
+			turnDiscoveryOn( result.current );
+			await jest.runAllTimersAsync();
+		} );
+
+		// Assert
+		expect( result.current.isPoppyEnabled ).toBe( true );
+	} );
+
+	it( 'keeps Poppy off when enabling a discovery check fails', async () => {
+		// Arrange
+		applyCheckFix.mockRejectedValue( new Error( 'Save failed' ) );
+		const { result } = renderFlow();
+
+		// Act
+		await act( async () => result.current.setCheckEnabled( { id: 'agent-discovery' }, true ) );
+
+		// Assert
+		expect( result.current.isPoppyEnabled ).toBe( false );
+	} );
+
+	it( 'shows the discovery module on after Create for me on the Poppy row', async () => {
+		// Arrange
+		const { result } = renderFlow();
+
+		// Act
+		await act( () => result.current.applyPoppyFix() );
+
+		// Assert
+		expect( result.current.moduleEnabled.agent_discovery ).toBe( true );
+		expect( result.current.isPoppyEnabled ).toBe( true );
+	} );
+
+	it( 'checks the status again once Agent discovery is saved back on', async () => {
+		// Arrange
+		let isDiscoverySaved = true;
+		let finishSave;
+		undoCheckFix.mockImplementation( async () => {
+			isDiscoverySaved = false;
+		} );
+		applyCheckFix.mockReturnValue( new Promise( ( resolve ) => {
+			finishSave = () => {
+				isDiscoverySaved = true;
+				resolve();
+			};
+		} ) );
+		fetchPoppyStatus.mockImplementation( async () => ( {
+			status: isDiscoverySaved ? LIVE_STATUS : DISCOVERY_OFF_STATUS,
+		} ) );
+		const { result } = renderHook( () => useScannerFlow( {
+			isActivated: true,
+			initialScan: SCAN_WITH_POPPY_ROW,
+			agentDiscoveryConfig: { enabled: true, poppy: { enabled: true } },
+		} ) );
+		await act( async () => result.current.setCheckEnabled( { id: 'agent-discovery' }, false ) );
+		await act( async () => result.current.setCheckEnabled( { id: 'agent-discovery' }, true ) );
+		fetchPoppyStatus.mockClear();
+
+		// Act
+		await act( async () => finishSave() );
+
+		// Assert
+		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 1 );
+		expect( result.current.poppyFixMessage ).toBe( '' );
+	} );
+} );

@@ -104,7 +104,11 @@ class Agent_Ready_Settings {
 
 		foreach ( array_keys( $this->get_module_sanitizers() ) as $module ) {
 			$enabled = ! in_array( $module, $skip_modules, true );
-			$settings[ $module ] = array_merge( $this->get_module_settings( $module ), [ 'enabled' => $enabled ] );
+			$settings[ $module ] = array_merge(
+				$this->get_module_settings( $module ),
+				$this->get_implied_settings( $module, [], [ 'enabled' => $enabled ] ),
+				[ 'enabled' => $enabled ]
+			);
 		}
 
 		$settings[ self::ACTIVATED_KEY ] = true;
@@ -235,12 +239,26 @@ class Agent_Ready_Settings {
 			}
 
 			$stored_module = $stored[ $module ] ?? [];
-			$clean         = $sanitizer( array_merge( $stored_module, $incoming[ $module ] ) );
+			$clean         = $sanitizer(
+				array_merge(
+					$stored_module,
+					$this->get_implied_settings( $module, $stored_module, $incoming[ $module ] ),
+					$incoming[ $module ]
+				)
+			);
 
 			$stored[ $module ] = $this->restore_server_owned_keys( $module, $clean, $stored_module );
 		}
 
 		return $stored;
+	}
+
+	private function get_implied_settings( string $module, array $stored_module, array $incoming_module ): array {
+		$is_turning_discovery_on = self::MODULE_AGENT_DISCOVERY === $module
+			&& ! rest_sanitize_boolean( $stored_module['enabled'] ?? false )
+			&& rest_sanitize_boolean( $incoming_module['enabled'] ?? false );
+
+		return $is_turning_discovery_on ? [ self::POPPY_ENABLED_KEY => true ] : [];
 	}
 
 	/**

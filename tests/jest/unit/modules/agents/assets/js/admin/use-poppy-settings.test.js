@@ -83,6 +83,19 @@ describe( 'usePoppySettings', () => {
 		expect( result.current.previewDocument ).toEqual( DOCUMENT );
 	} );
 
+	it( 'turns on and checks the live status after Agent discovery turned it on', async () => {
+		// Arrange
+		const { result } = renderHook( () => usePoppySettings( initialState, true ) );
+
+		// Act
+		await act( () => result.current.turnOnWithDiscovery() );
+
+		// Assert
+		expect( result.current.isEnabled ).toBe( true );
+		expect( result.current.status ).toEqual( LIVE_STATUS );
+		expect( saveAgentReadySettings ).not.toHaveBeenCalled();
+	} );
+
 	it( 'reports not applicable while Agent discovery is off', () => {
 		// Arrange & Act
 		const { result } = renderHook( () => usePoppySettings( initialState, false ) );

@@ -20,6 +20,7 @@ const getProps = ( overrides = {} ) => ( {
 	initialEnabled: false,
 	isActivated: true,
 	isDiscoveryEnabled: true,
+	setDiscoveryEnabled: jest.fn(),
 	hasPoppyRow: false,
 	scanRanAt: '2026-12-22T10:00:00Z',
 	canRescan: true,
@@ -42,7 +43,7 @@ describe( 'usePoppyFix', () => {
 		jest.clearAllMocks();
 	} );
 
-	it( 'saves the poppy setting, tracks the click and rescans', async () => {
+	it( 'saves discovery with the poppy setting, tracks the click and rescans', async () => {
 		// Arrange
 		const props = getProps();
 		const { result } = renderHook( () => usePoppyFix( props ) );
@@ -51,7 +52,7 @@ describe( 'usePoppyFix', () => {
 		await act( () => result.current.applyPoppyFix() );
 
 		// Assert
-		expect( saveAgentReadySettings ).toHaveBeenCalledWith( { agent_discovery: { poppy_enabled: true } } );
+		expect( saveAgentReadySettings ).toHaveBeenCalledWith( { agent_discovery: { enabled: true, poppy_enabled: true } } );
 		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_poppy_fix_clicked', expect.any( Object ) );
 		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_feature_toggled', expect.objectContaining( {
 			feature_name: 'poppy',
@@ -124,14 +125,56 @@ describe( 'usePoppyFix', () => {
 		expect( result.current.isPoppyTurnedOnSinceScan ).toBe( false );
 	} );
 
-	it( 'explains why the fix is disabled', () => {
+	it( 'turns Agent discovery off again on undo when Create for me turned it on', async () => {
+		// Arrange
+		const setDiscoveryEnabled = jest.fn();
+		const initialProps = getProps( { isDiscoveryEnabled: false, setDiscoveryEnabled, canRescan: false } );
+		const { result, rerender } = renderHook( ( props ) => usePoppyFix( props ), { initialProps } );
+		await act( () => result.current.applyPoppyFix() );
+		rerender( { ...initialProps, isDiscoveryEnabled: true } );
+
+		// Act
+		await act( () => result.current.undoPoppyFix() );
+
+		// Assert
+		expect( saveAgentReadySettings ).toHaveBeenLastCalledWith( { agent_discovery: { enabled: false, poppy_enabled: false } } );
+		expect( setDiscoveryEnabled.mock.calls ).toEqual( [ [ true ], [ false ] ] );
+	} );
+
+	it( 'leaves Agent discovery alone when saving fails', async () => {
+		// Arrange
+		saveAgentReadySettings.mockRejectedValue( new Error( 'Save failed' ) );
+		const props = getProps( { isDiscoveryEnabled: false } );
+		const { result } = renderHook( () => usePoppyFix( props ) );
+
+		// Act
+		await act( () => result.current.applyPoppyFix() );
+
+		// Assert
+		expect( props.setDiscoveryEnabled ).not.toHaveBeenCalled();
+	} );
+
+	it( 'drops Undo once Agent discovery is turned on from elsewhere', async () => {
+		// Arrange
+		const { result } = renderHook( () => usePoppyFix( getProps( { canRescan: false } ) ) );
+		await act( () => result.current.applyPoppyFix() );
+
+		// Act
+		act( () => result.current.markPoppyTurnedOnWithDiscovery() );
+
+		// Assert
+		expect( result.current.isPoppyEnabled ).toBe( true );
+		expect( result.current.isPoppyTurnedOnSinceScan ).toBe( false );
+	} );
+
+	it( 'only disables the fix until Agent Ready is activated', () => {
 		// Act
 		const notActivated = renderHook( () => usePoppyFix( getProps( { isActivated: false } ) ) );
 		const discoveryOff = renderHook( () => usePoppyFix( getProps( { isDiscoveryEnabled: false } ) ) );
 
 		// Assert
 		expect( notActivated.result.current.poppyFixDisabledReason ).toBe( 'Activate Agent Ready to turn this on.' );
-		expect( discoveryOff.result.current.poppyFixDisabledReason ).toBe( 'Turn on Agent discovery to publish this file.' );
+		expect( discoveryOff.result.current.poppyFixDisabledReason ).toBeNull();
 	} );
 
 	it( 'saves, checks the status and then rescans in that order', async () => {

@@ -25,7 +25,7 @@ export const useAgentDiscoverySettings = ( initialState ) => {
 		return saveAgentReadySettings( {
 			[ AGENT_DISCOVERY_SETTINGS_KEY ]: { enabled: nextIsEnabled },
 		} )
-			.then( () => nextIsEnabled && poppy.refreshStatus() )
+			.then( () => nextIsEnabled && poppy.turnOnWithDiscovery() )
 			.catch( ( reason ) => {
 				setIsEnabled( previousIsEnabled );
 				setSaveError( getSaveErrorMessage( reason ) );
@@ -37,6 +37,7 @@ export const useAgentDiscoverySettings = ( initialState ) => {
 		files: initialState.files,
 		isEnabled,
 		isSaving,
+		onTurnedOn: poppy.turnOnWithDiscovery,
 		poppy,
 		saveError,
 		setIsEnabled,
