@@ -9,6 +9,7 @@ import {
 describe( 'zip code effects import', () => {
 	let buttons;
 	let dialog;
+	let settings;
 
 	beforeEach( () => {
 		buttons = {};
@@ -22,7 +23,13 @@ describe( 'zip code effects import', () => {
 
 		global.__ = ( text ) => text;
 		global.elementorCommon = {
-			dialogsManager: { createWidget: jest.fn( () => dialog ) },
+			dialogsManager: {
+				createWidget: jest.fn( ( type, widgetSettings ) => {
+					settings = widgetSettings;
+
+					return dialog;
+				} ),
+			},
 			ajax: { addRequest: jest.fn() },
 		};
 	} );
@@ -57,12 +64,20 @@ describe( 'zip code effects import', () => {
 	} );
 
 	describe( 'showCodeEffectsImportDialog', () => {
+		it( 'should use the confirm widget so the admin styles apply', () => {
+			// Act.
+			showCodeEffectsImportDialog( { canAuthor: true } );
+
+			// Assert.
+			expect( elementorCommon.dialogsManager.createWidget ).toHaveBeenCalledWith( 'confirm', expect.any( Object ) );
+		} );
+
 		it( 'should resolve with import when the user chooses to import with code', async () => {
 			// Arrange.
 			const promise = showCodeEffectsImportDialog( { canAuthor: true } );
 
 			// Act.
-			buttons.import();
+			settings.onConfirm();
 
 			// Assert.
 			await expect( promise ).resolves.toBe( CODE_EFFECTS_IMPORT );
@@ -84,19 +99,22 @@ describe( 'zip code effects import', () => {
 			const promise = showCodeEffectsImportDialog( { canAuthor: true } );
 
 			// Act.
-			buttons.cancel();
+			settings.onCancel();
 
 			// Assert.
 			await expect( promise ).rejects.toBeUndefined();
 		} );
 
-		it( 'should not offer importing with code to users who cannot author it', () => {
+		it( 'should only offer importing without code to users who cannot author it', async () => {
+			// Arrange.
+			const promise = showCodeEffectsImportDialog( { canAuthor: false } );
+
 			// Act.
-			showCodeEffectsImportDialog( { canAuthor: false } );
+			settings.onConfirm();
 
 			// Assert.
-			expect( buttons.import ).toBeUndefined();
-			expect( buttons.skip ).toBeDefined();
+			expect( buttons.skip ).toBeUndefined();
+			await expect( promise ).resolves.toBe( CODE_EFFECTS_SKIP );
 		} );
 	} );
 } );
