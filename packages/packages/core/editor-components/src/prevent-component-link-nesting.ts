@@ -11,14 +11,23 @@ import { __getState as getState } from '@elementor/store';
 import { type ButtonProps } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import {
+	COMPONENT_TYPE,
+	type ElementLike,
+	extractComponentInstanceFromData,
+	inspectElementTree,
+	isElementDataAnchored,
+	MENU_ELEMENT_TYPE,
+	type OverrideMap,
+	resolveComponentFlagsFromLists,
+	resolveInstanceOverrides,
+	SUBMENU_ELEMENT_TYPE,
+} from './inspect-component-nesting';
 import { type ComponentInstanceProp } from './prop-types/component-instance-prop-type';
 import { componentsActions } from './store/dispatchers';
 import { type ComponentsSlice, selectData, selectUnpublishedComponents } from './store/store';
 import { type ComponentNestingFlags, type ExtendedWindow } from './types';
 
-const COMPONENT_TYPE = 'e-component';
-const MENU_ELEMENT_TYPE = 'e-menu';
-const SUBMENU_ELEMENT_TYPE = 'e-menu-submenu';
 const COMPONENT_DOCUMENT_TYPE = 'elementor_component';
 
 const LEARN_MORE_ACTION_PROPS: Partial< ButtonProps > = {
@@ -71,15 +80,6 @@ const LINK_IN_LINK_NOTIFICATIONS = {
 		additionalActionProps: [ LEARN_MORE_ACTION_PROPS ],
 	},
 } as const satisfies Record< 'create' | 'move' | 'paste', NotificationData >;
-
-type OverrideMap = Record< string, unknown >;
-
-type ElementLike = {
-	elType?: string;
-	widgetType?: string;
-	settings?: Record< string, unknown >;
-	elements?: ElementLike[];
-};
 
 type CreateArgs = {
 	container?: V1Element;
@@ -167,15 +167,7 @@ export function inspectElementTreeForNesting(
 	overrides: OverrideMap = {},
 	visitedComponents: Set< string > = new Set()
 ): ComponentNestingFlags {
-	const flags: ComponentNestingFlags = {
-		hasMenu: false,
-		hasMenuOutsideSubmenus: false,
-		hasLink: false,
-	};
-
-	walkElementTree( elements, overrides, visitedComponents, false, flags );
-
-	return flags;
+	return inspectElementTree( elements, resolveComponentNestingFlags, overrides, visitedComponents );
 }
 
 export function resolveComponentNestingFlags(
@@ -183,111 +175,20 @@ export function resolveComponentNestingFlags(
 	instanceOverrides: OverrideMap = {},
 	visitedComponents: Set< string > = new Set()
 ): ComponentNestingFlags {
-	const key = String( componentId );
-
-	if ( visitedComponents.has( key ) ) {
-		return { hasMenu: false, hasMenuOutsideSubmenus: false, hasLink: false };
-	}
-
-	const nextVisited = new Set( visitedComponents );
-	nextVisited.add( key );
-
 	const state = getState() as ComponentsSlice | undefined;
 	const unpublished = state?.components ? selectUnpublishedComponents( state ) : [];
-	const unpublishedMatch = unpublished.find( ( item ) => item.uid === key );
-
-	if ( unpublishedMatch ) {
-		return inspectElementTreeForNesting( unpublishedMatch.elements, instanceOverrides, nextVisited );
-	}
-
-	const numericId = typeof componentId === 'number' ? componentId : Number( componentId );
-	const cachedElements = Number.isFinite( numericId ) ? loadedComponentElements.get( numericId ) : undefined;
-
-	if ( cachedElements ) {
-		return inspectElementTreeForNesting( cachedElements, instanceOverrides, nextVisited );
-	}
-
 	const published = state?.components ? selectData( state ) : [];
-	const publishedMatch = published.find( ( item ) => item.id === numericId || item.uid === key );
 
-	if ( ! publishedMatch ) {
-		return {
-			hasMenu: false,
-			hasMenuOutsideSubmenus: false,
-			hasLink: overridesContainLink( instanceOverrides ),
-		};
-	}
-
-	return {
-		hasMenu: !! publishedMatch.hasMenu,
-		hasMenuOutsideSubmenus: !! publishedMatch.hasMenuOutsideSubmenus,
-		hasLink: !! publishedMatch.hasLink || overridesContainLink( instanceOverrides ),
-	};
-}
-
-function walkElementTree(
-	elements: ( ElementLike | undefined )[],
-	overrides: OverrideMap,
-	visitedComponents: Set< string >,
-	inSubmenu: boolean,
-	flags: ComponentNestingFlags
-): void {
-	for ( const element of elements ) {
-		if ( ! element ) {
-			continue;
-		}
-
-		const type = element.widgetType || element.elType || '';
-
-		if ( type === MENU_ELEMENT_TYPE ) {
-			flags.hasMenu = true;
-
-			if ( ! inSubmenu ) {
-				flags.hasMenuOutsideSubmenus = true;
-			}
-		}
-
-		if ( ! flags.hasLink && isElementDataAnchored( element, overrides ) ) {
-			flags.hasLink = true;
-		}
-
-		const instance = extractComponentInstanceFromData( element );
-
-		if ( instance ) {
-			const nestedOverrides = resolveInstanceOverrides( instance.componentInstance, overrides );
-			const nestedFlags = resolveComponentNestingFlags(
-				instance.componentId,
-				nestedOverrides,
-				visitedComponents
-			);
-
-			if ( nestedFlags.hasMenu ) {
-				flags.hasMenu = true;
-			}
-
-			if ( ! inSubmenu && nestedFlags.hasMenuOutsideSubmenus ) {
-				flags.hasMenuOutsideSubmenus = true;
-			}
-
-			if ( nestedFlags.hasLink ) {
-				flags.hasLink = true;
-			}
-		}
-
-		if ( flags.hasMenu && flags.hasMenuOutsideSubmenus && flags.hasLink ) {
-			return;
-		}
-
-		if ( element.elements?.length ) {
-			const nextInSubmenu = inSubmenu || type === SUBMENU_ELEMENT_TYPE;
-
-			walkElementTree( element.elements, overrides, visitedComponents, nextInSubmenu, flags );
-		}
-
-		if ( flags.hasMenu && flags.hasMenuOutsideSubmenus && flags.hasLink ) {
-			return;
-		}
-	}
+	return resolveComponentFlagsFromLists(
+		componentId,
+		{
+			published,
+			unpublished,
+			loadedElements: loadedComponentElements,
+		},
+		instanceOverrides,
+		visitedComponents
+	);
 }
 
 function blockComponentLinkCreate( args: CreateArgs ): boolean {
@@ -480,23 +381,6 @@ function getContainerType( container: V1Element ): string {
 	return ( container.model?.get?.( 'widgetType' ) || container.model?.get?.( 'elType' ) || '' ) as string;
 }
 
-function extractComponentInstanceFromData(
-	element: ElementLike
-): { componentId: number | string; componentInstance: ComponentInstanceProp } | null {
-	if ( element.widgetType !== COMPONENT_TYPE ) {
-		return null;
-	}
-
-	const componentInstance = element.settings?.component_instance as ComponentInstanceProp | undefined;
-	const componentId = componentInstance?.value?.component_id?.value;
-
-	if ( ! componentInstance || componentId === undefined || componentId === null ) {
-		return null;
-	}
-
-	return { componentId, componentInstance };
-}
-
 function extractComponentInstanceFromContainer(
 	container: V1Element
 ): { componentId: number | string; componentInstance: ComponentInstanceProp } | null {
@@ -515,124 +399,4 @@ function extractComponentInstanceFromContainer(
 	}
 
 	return { componentId, componentInstance };
-}
-
-function resolveInstanceOverrides(
-	componentInstance: ComponentInstanceProp | undefined,
-	parentOverrides: OverrideMap
-): OverrideMap {
-	const raw = (
-		componentInstance?.value as {
-			overrides?: { value?: Array< { $$type?: string; value?: Record< string, unknown > } > };
-		}
-	 )?.overrides?.value;
-
-	if ( ! Array.isArray( raw ) ) {
-		return {};
-	}
-
-	const resolved: OverrideMap = {};
-
-	for ( const item of raw ) {
-		if ( ! item || typeof item !== 'object' || ! item.value || typeof item.value !== 'object' ) {
-			continue;
-		}
-
-		if ( item.$$type === 'override' ) {
-			const key = item.value.override_key;
-
-			if ( typeof key === 'string' && key !== '' ) {
-				resolved[ key ] = item.value.override_value ?? null;
-			}
-
-			continue;
-		}
-
-		if ( item.$$type === 'overridable' ) {
-			const outerKey = item.value.override_key;
-			const origin = item.value.origin_value as
-				| { $$type?: string; value?: { override_key?: string; override_value?: unknown } }
-				| undefined;
-
-			if ( origin?.$$type === 'override' && origin.value && typeof origin.value.override_key === 'string' ) {
-				const innerKey = origin.value.override_key;
-
-				resolved[ innerKey ] =
-					typeof outerKey === 'string' && outerKey in parentOverrides
-						? parentOverrides[ outerKey ]
-						: origin.value.override_value ?? null;
-			}
-		}
-	}
-
-	return resolved;
-}
-
-function unwrapOverridable( prop: unknown, overrides: OverrideMap ): unknown {
-	if ( ! prop || typeof prop !== 'object' ) {
-		return prop;
-	}
-
-	const candidate = prop as { $$type?: string; value?: { override_key?: string; origin_value?: unknown } };
-
-	if ( candidate.$$type !== 'overridable' || ! candidate.value ) {
-		return prop;
-	}
-
-	const key = candidate.value.override_key;
-
-	if ( typeof key === 'string' && key in overrides ) {
-		return overrides[ key ];
-	}
-
-	return candidate.value.origin_value ?? null;
-}
-
-function isElementDataAnchored( element: ElementLike, overrides: OverrideMap ): boolean {
-	const settings = element.settings;
-
-	if ( ! settings || typeof settings !== 'object' ) {
-		return false;
-	}
-
-	const link = unwrapOverridable( settings.link, overrides );
-	const tag = unwrapOverridable( settings.tag, overrides );
-
-	return hasLinkDestination( link ) || hasAnchorTag( tag );
-}
-
-function overridesContainLink( overrides: OverrideMap ): boolean {
-	return Object.values( overrides ).some( ( value ) => hasLinkDestination( value ) || hasAnchorTag( value ) );
-}
-
-function hasLinkDestination( link: unknown ): boolean {
-	if ( ! link || typeof link !== 'object' ) {
-		return false;
-	}
-
-	const destination = ( link as { value?: { destination?: unknown } } ).value?.destination;
-
-	if ( destination === null || destination === undefined ) {
-		return false;
-	}
-
-	const inner =
-		typeof destination === 'object' && 'value' in ( destination as Record< string, unknown > )
-			? ( destination as { value?: unknown } ).value
-			: destination;
-
-	if ( typeof inner === 'string' ) {
-		return inner.trim() !== '';
-	}
-
-	return Boolean( inner ) || inner === 0;
-}
-
-function hasAnchorTag( tag: unknown ): boolean {
-	const value =
-		tag && typeof tag === 'object' && 'value' in ( tag as Record< string, unknown > )
-			? ( tag as { value?: unknown } ).value
-			: tag;
-
-	return typeof value === 'string' && value.trim().toLowerCase() === 'a';
 }

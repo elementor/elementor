@@ -7,6 +7,7 @@ import {
 	type PayloadAction,
 } from '@elementor/store';
 
+import { inspectElementTree, type OverrideMap, resolveComponentFlagsFromLists } from '../inspect-component-nesting';
 import type {
 	ComponentId,
 	ComponentNestingFlags,
@@ -51,7 +52,7 @@ const baseSlice = createSlice( {
 	reducers: {
 		add: ( state, { payload }: PayloadAction< PublishedComponent | PublishedComponent[] > ) => {
 			const items = ( Array.isArray( payload ) ? payload : [ payload ] ).map( ( item ) =>
-				deriveMissingNestingFlagsFromUnpublished( item, state.unpublishedData )
+				deriveMissingNestingFlagsFromUnpublished( item, state )
 			);
 
 			if ( Array.isArray( payload ) ) {
@@ -204,19 +205,31 @@ export const slice: typeof baseSlice = {
 
 function deriveMissingNestingFlagsFromUnpublished(
 	item: PublishedComponent,
-	unpublishedData: UnpublishedComponent[]
+	state: Pick< ComponentsState, 'data' | 'unpublishedData' >
 ): PublishedComponent {
 	if ( item.hasMenu !== undefined || item.hasMenuOutsideSubmenus !== undefined || item.hasLink !== undefined ) {
 		return item;
 	}
 
-	const unpublished = unpublishedData.find( ( candidate ) => candidate.uid === item.uid );
+	const unpublished = state.unpublishedData.find( ( candidate ) => candidate.uid === item.uid );
 
 	if ( ! unpublished?.elements?.length ) {
 		return item;
 	}
 
-	const flags = inspectUnpublishedElements( unpublished.elements, false );
+	const resolveNested = (
+		componentId: number | string,
+		instanceOverrides: OverrideMap,
+		visitedComponents: Set< string >
+	) =>
+		resolveComponentFlagsFromLists(
+			componentId,
+			{ published: state.data, unpublished: state.unpublishedData },
+			instanceOverrides,
+			visitedComponents
+		);
+
+	const flags = inspectElementTree( unpublished.elements, resolveNested, {}, new Set( [ item.uid ] ) );
 
 	if ( ! flags.hasMenu && ! flags.hasMenuOutsideSubmenus && ! flags.hasLink ) {
 		return item;
@@ -228,54 +241,4 @@ function deriveMissingNestingFlagsFromUnpublished(
 		...( flags.hasMenuOutsideSubmenus ? { hasMenuOutsideSubmenus: true } : {} ),
 		...( flags.hasLink ? { hasLink: true } : {} ),
 	};
-}
-
-function inspectUnpublishedElements(
-	elements: UnpublishedComponent[ 'elements' ],
-	inSubmenu: boolean
-): ComponentNestingFlags {
-	const flags: ComponentNestingFlags = {
-		hasMenu: false,
-		hasMenuOutsideSubmenus: false,
-		hasLink: false,
-	};
-
-	for ( const element of elements ) {
-		const type = element.widgetType || element.elType || '';
-
-		if ( type === 'e-menu' ) {
-			flags.hasMenu = true;
-
-			if ( ! inSubmenu ) {
-				flags.hasMenuOutsideSubmenus = true;
-			}
-		}
-
-		const settings = element.settings as Record< string, unknown > | undefined;
-		const link = settings?.link as { value?: { destination?: { value?: unknown } | unknown } } | undefined;
-		const dest = link?.value?.destination;
-		const destVal =
-			dest && typeof dest === 'object' && 'value' in ( dest as Record< string, unknown > )
-				? ( dest as { value?: unknown } ).value
-				: dest;
-		const tag = settings?.tag as { value?: unknown } | string | undefined;
-		const tagVal = typeof tag === 'object' && tag ? tag.value : tag;
-
-		if (
-			( typeof destVal === 'string' && destVal.trim() !== '' ) ||
-			( typeof destVal !== 'string' && Boolean( destVal ) ) ||
-			( typeof tagVal === 'string' && tagVal.trim().toLowerCase() === 'a' )
-		) {
-			flags.hasLink = true;
-		}
-
-		if ( element.elements?.length ) {
-			const nested = inspectUnpublishedElements( element.elements, inSubmenu || type === 'e-menu-submenu' );
-			flags.hasMenu = flags.hasMenu || nested.hasMenu;
-			flags.hasMenuOutsideSubmenus = flags.hasMenuOutsideSubmenus || nested.hasMenuOutsideSubmenus;
-			flags.hasLink = flags.hasLink || nested.hasLink;
-		}
-	}
-
-	return flags;
 }

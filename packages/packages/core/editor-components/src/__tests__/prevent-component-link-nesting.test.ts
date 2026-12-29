@@ -14,7 +14,9 @@ import {
 	resolveComponentNestingFlags,
 	syncComponentNestingFlags,
 } from '../prevent-component-link-nesting';
+import { slice } from '../store/extensible-slice';
 import { SLICE_NAME } from '../store/store';
+import { initialState } from '../store/store-types';
 import { type PublishedComponent, type UnpublishedComponent } from '../types';
 
 jest.mock( '@elementor/editor-notifications', () => ( {
@@ -379,6 +381,93 @@ describe( 'prevent component link/menu nesting', () => {
 			// Assert
 			expect( flagsWithOrigin.hasLink ).toBe( true );
 			expect( flagsCleared.hasLink ).toBe( false );
+		} );
+	} );
+
+	describe( 'deriving nesting flags when publishing unpublished components', () => {
+		it( 'derives hasMenu and hasLink from a nested e-component when publishing an unpublished component', () => {
+			// Arrange
+			const stateWithUnpublished = {
+				...initialState,
+				data: [
+					{
+						id: 700,
+						uid: 'u-700',
+						name: 'Inner Menu Component',
+						hasMenu: true,
+						hasMenuOutsideSubmenus: true,
+						hasLink: true,
+					},
+				],
+				unpublishedData: [
+					{
+						uid: 'u-outer',
+						name: 'Outer Component',
+						elements: [ componentModel( 700 ) as unknown as V1ElementData ],
+					},
+				],
+			};
+
+			// Act
+			const nextState = slice.reducer(
+				stateWithUnpublished,
+				slice.actions.add( {
+					id: 701,
+					uid: 'u-outer',
+					name: 'Outer Component',
+				} )
+			);
+
+			// Assert
+			const published = nextState.data.find( ( item ) => item.uid === 'u-outer' );
+			expect( published?.hasMenu ).toBe( true );
+			expect( published?.hasMenuOutsideSubmenus ).toBe( true );
+			expect( published?.hasLink ).toBe( true );
+		} );
+
+		it( 'derives hasLink from an overridable link prop origin_value when publishing an unpublished component', () => {
+			// Arrange
+			const stateWithUnpublished = {
+				...initialState,
+				unpublishedData: [
+					{
+						uid: 'u-overridable-link',
+						name: 'Overridable Link Component',
+						elements: [
+							{
+								id: 'btn-1',
+								elType: 'widget',
+								widgetType: 'e-button',
+								settings: {
+									link: {
+										$$type: 'overridable',
+										value: {
+											override_key: 'btn-link',
+											origin_value: linkedSetting( 'https://example.com/origin' ),
+										},
+									},
+								},
+								elements: [],
+							} as V1ElementData,
+						],
+					},
+				],
+			};
+
+			// Act
+			const nextState = slice.reducer(
+				stateWithUnpublished,
+				slice.actions.add( {
+					id: 702,
+					uid: 'u-overridable-link',
+					name: 'Overridable Link Component',
+				} )
+			);
+
+			// Assert
+			const published = nextState.data.find( ( item ) => item.uid === 'u-overridable-link' );
+			expect( published?.hasLink ).toBe( true );
+			expect( published?.hasMenu ).toBeUndefined();
 		} );
 	} );
 } );
