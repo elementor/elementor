@@ -2,19 +2,18 @@ import * as checkCopy from './scanner-check-copy';
 import { classifyCheckFix } from './scanner-check-fixes';
 import { getCommerceWhatItMeans } from './scanner-commerce-fixes';
 import {
+	CHECK_STATUS_FAIL,
+	CHECK_STATUS_NEUTRAL,
 	CHECK_STATUS_NOT_APPLICABLE,
 	CHECK_STATUS_PASS,
 	FAILING_CHECK_STATUSES,
+	FIX_WITH_INFO,
 	getPriorityFromTier,
 	isNeutralCheck,
 	normalizeCheckId,
 	OUTSIDE_SCAN_STATUS_FAILED,
 	OUTSIDE_SCAN_STATUS_OK,
-	RESULTLESS_CHECK_STATUSES,
-	STAGE_ACT,
 	STAGE_COMMERCE,
-	STAGE_IDENTIFY,
-	STAGE_REACH,
 } from './scanner-constants';
 import {
 	getNewStandardCopyOverride,
@@ -28,81 +27,33 @@ import {
 	NEW_STANDARD_STATE_PASS,
 	STATES_WITHOUT_ACTIONS,
 } from './scanner-new-standards';
-import { normalizeReadinessScore, READINESS_SCORE_MAX } from './scanner-score';
-
-const LAYER_STAGES = {
-	discovery: STAGE_REACH,
-	accessibility: STAGE_IDENTIFY,
-	usability: STAGE_ACT,
-	payments: STAGE_COMMERCE,
-};
+import { normalizeReadinessScore } from './scanner-score';
+import { toStageScoring } from './scanner-stages';
 
 const toNumber = ( value ) => ( 'number' === typeof value ? value : 0 );
 
-const TASK_STAGES = {
-	find: STAGE_REACH,
-	read: STAGE_IDENTIFY,
-	act: STAGE_ACT,
-	commerce: STAGE_COMMERCE,
-};
-
 const toLowerKey = ( value ) => ( 'string' === typeof value ? value.toLowerCase() : '' );
-
-const getCheckStage = ( check ) => TASK_STAGES[ toLowerKey( check.task ) ] ?? LAYER_STAGES[ toLowerKey( check.layer ) ];
 
 const getCheckStatus = ( check ) => toLowerKey( check.status );
 
-const getCountedChecks = ( checks, stageId ) => {
-	const stageChecks = checks.filter( ( check ) => getCheckStage( check ) === stageId );
+const isListedAsFix = ( check, { getStage, isUnmeasured } ) => FAILING_CHECK_STATUSES.includes( getCheckStatus( check ) ) ||
+	( STAGE_COMMERCE === getStage( check ) && isNeutralCheck( check ) ) ||
+	isUnmeasured( check );
 
-	return STAGE_COMMERCE === stageId
-		? stageChecks.filter( ( check ) => ! RESULTLESS_CHECK_STATUSES.includes( getCheckStatus( check ) ) )
-		: stageChecks.filter( ( check ) => CHECK_STATUS_NOT_APPLICABLE !== check.status && check.scorable );
-};
+const getMissingPoints = ( check ) => Math.max( 0, toNumber( check.possible ) - toNumber( check.earned ) );
 
-const toStages = ( checks ) => Object.values( LAYER_STAGES ).map( ( stageId ) => {
-	const countedChecks = getCountedChecks( checks, stageId );
-
-	return {
-		id: stageId,
-		earned: countedChecks.filter( ( check ) => CHECK_STATUS_PASS === getCheckStatus( check ) ).length,
-		total: countedChecks.length,
-	};
-} );
-
-const getActiveWeight = ( layers ) => Object.values( layers )
-	.filter( ( layer ) => toNumber( layer?.possible ) > 0 )
-	.reduce( ( total, layer ) => total + toNumber( layer.weight ), 0 );
-
-// The score is a weighted average of layer percentages, so a check's points are its share of its layer scaled by that layer's weight.
-const getScoreShare = ( checkPoints, layer, activeWeight ) => {
-	const layerPossible = toNumber( layer?.possible );
-
-	if ( ! checkPoints || ! layerPossible || ! activeWeight ) {
-		return 0;
-	}
-
-	return Math.round( ( checkPoints / layerPossible ) * ( toNumber( layer.weight ) / activeWeight ) * READINESS_SCORE_MAX );
-};
-
-const isNeutralCommerceCheck = ( check ) => STAGE_COMMERCE === getCheckStage( check ) && isNeutralCheck( check );
-
-const isListedAsFix = ( check ) => FAILING_CHECK_STATUSES.includes( getCheckStatus( check ) ) || isNeutralCommerceCheck( check );
-
-const getMissingPoints = ( check ) => ( check.scorable ? Math.max( 0, toNumber( check.possible ) - toNumber( check.earned ) ) : 0 );
-
-const toFailingCheck = ( check, layers, activeWeight ) => {
+const toFailingCheck = ( check, { getStage, getScoreShare } ) => {
 	const classified = classifyCheckFix( check );
 
 	return {
 		id: check.id,
 		title: checkCopy.getCheckTitle( check.id, check.label, false ),
 		technicalName: check.label,
-		points: getScoreShare( getMissingPoints( check ), layers[ check.layer ], activeWeight ),
+		points: getScoreShare( check, getMissingPoints( check ) ),
 		tier: check.tier,
 		priority: getPriorityFromTier( check.tier ),
 		status: check.status,
-		stage: getCheckStage( check ),
+		stage: getStage( check ),
 		evidence: check.message ?? '',
 		explanation: {
 			whatItMeans: check.description || getCommerceWhatItMeans( check.id ),
@@ -114,14 +65,39 @@ const toFailingCheck = ( check, layers, activeWeight ) => {
 	};
 };
 
-const toPassingCheck = ( check, layers, activeWeight ) => ( {
+const toUnmeasuredCheck = ( check, scoring ) => {
+	const row = toFailingCheck( { ...check, status: CHECK_STATUS_FAIL }, scoring );
+
+	return { ...row, fixPrompt: row.fixPrompt || row.explanation.howToFix };
+};
+
+const toIssue = ( check, scoring ) => ( scoring.isUnmeasured( check ) ? toUnmeasuredCheck( check, scoring ) : toFailingCheck( check, scoring ) );
+
+const toPassingCheck = ( check, { getStage, getScoreShare } ) => ( {
 	id: check.id,
 	title: checkCopy.getCheckTitle( check.id, check.label, true ),
 	technicalName: check.label,
 	description: check.description ?? '',
 	evidence: check.message ?? '',
-	stage: getCheckStage( check ),
-	points: getScoreShare( toNumber( check.earned ), layers[ check.layer ], activeWeight ),
+	stage: getStage( check ),
+	points: getScoreShare( check, toNumber( check.earned ) ),
+} );
+
+const isNotApplicableCommerceCheck = ( check, { getStage, isUnmeasured } ) => STAGE_COMMERCE === getStage( check ) &&
+	CHECK_STATUS_NOT_APPLICABLE === getCheckStatus( check ) &&
+	! isUnmeasured( check );
+
+const toNotApplicableCommerceCheck = ( check ) => ( {
+	id: check.id,
+	title: check.label || check.id,
+	technicalName: check.label,
+	stage: STAGE_COMMERCE,
+	points: 0,
+	priority: null,
+	status: CHECK_STATUS_NEUTRAL,
+	evidence: check.message || getNotApplicableReason(),
+	explanation: { whatItMeans: check.description || getCommerceWhatItMeans( check.id ), howToFix: '' },
+	fixWith: FIX_WITH_INFO,
 } );
 
 const toNewStandardCheck = ( check ) => {
@@ -151,7 +127,6 @@ const toNewStandardCheck = ( check ) => {
 
 const byPointsDescending = ( first, second ) => second.points - first.points;
 
-// Poppy rows are unscored: they join the lists but never the stages.
 const toNewStandardLists = ( checks ) => {
 	const rows = checks.map( toNewStandardCheck );
 	const isIssue = ( row ) => NEW_STANDARD_STATE_PARTIAL === row.state;
@@ -198,20 +173,19 @@ const toHistory = ( scoringHistory ) => ( Array.isArray( scoringHistory ) ? scor
 	.sort( ( a, b ) => Date.parse( a.scannedAt ) - Date.parse( b.scannedAt ) );
 
 export const toScanResult = ( report, retryAt = null ) => {
-	const layers = report?.layers ?? {};
 	const reportChecks = report?.checks ?? [];
-	const checks = reportChecks.filter( ( check ) => ! isNewStandardCheck( check ) );
-	const activeWeight = getActiveWeight( layers );
+	const scoring = toStageScoring( report );
+	const checks = scoring.activeChecks.filter( ( check ) => ! isNewStandardCheck( check ) );
 	const newStandards = toNewStandardLists( reportChecks.filter( isNewStandardCheck ) );
 	const issues = checks
-		.filter( isListedAsFix )
-		.map( ( check ) => toFailingCheck( check, layers, activeWeight ) );
+		.filter( ( check ) => isListedAsFix( check, scoring ) )
+		.map( ( check ) => toIssue( check, scoring ) );
 
 	return {
 		score: normalizeReadinessScore( report?.score ),
 		ranAt: report?.scannedAt ?? null,
 		retryAt: retryAt ?? report?.retryAt ?? null,
-		stages: toStages( checks ),
+		stages: scoring.stages,
 		checks: [
 			...[ ...issues, ...newStandards.issues ].sort( byPointsDescending ),
 			...newStandards.uncounted,
@@ -219,10 +193,13 @@ export const toScanResult = ( report, retryAt = null ) => {
 		passingChecks: [
 			...checks
 				.filter( ( check ) => CHECK_STATUS_PASS === check.status )
-				.map( ( check ) => toPassingCheck( check, layers, activeWeight ) ),
+				.map( ( check ) => toPassingCheck( check, scoring ) ),
 			...newStandards.passing,
 		],
-		notApplicableChecks: newStandards.notApplicable,
+		notApplicableChecks: [
+			...checks.filter( ( check ) => isNotApplicableCommerceCheck( check, scoring ) ).map( toNotApplicableCommerceCheck ),
+			...newStandards.notApplicable,
+		],
 		history: toHistory( report?.scoringHistory ),
 		outsideScan: { status: OUTSIDE_SCAN_STATUS_OK, reason: null },
 		activation: { scoreAfter: null },

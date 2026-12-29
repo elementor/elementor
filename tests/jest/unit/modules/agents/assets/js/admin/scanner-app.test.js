@@ -473,9 +473,9 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.getByRole( 'button', { name: 'Commerce' } ) ).toBeTruthy();
 	} );
 
-	it( 'shows the Commerce stage only on a store', async () => {
+	it( 'shows the Commerce stage when the scan has one', async () => {
 		// Act
-		await runFirstScan( { isStore: true } );
+		await runFirstScan();
 
 		// Assert
 		expect( screen.getByText( 'Commerce' ) ).toBeTruthy();
@@ -491,25 +491,38 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
 	} );
 
-	it( 'shows no check count for a Commerce stage without counted checks on a store', async () => {
+	it( 'shows no points for a Commerce stage without possible points', async () => {
 		// Arrange
 		const scan = getMockScanResult();
 		runSiteScan.mockResolvedValue( {
 			...scan,
-			stages: scan.stages.map( ( stage ) => ( STAGE_COMMERCE === stage.id ? { ...stage, earned: 0, total: 0 } : stage ) ),
+			stages: scan.stages.map( ( stage ) => ( STAGE_COMMERCE === stage.id ? { ...stage, earned: 0, possible: 0 } : stage ) ),
 		} );
 
 		// Act
-		await runFirstScan( { isStore: true } );
+		await runFirstScan();
 
 		// Assert
 		const commerceStage = screen.getByText( 'Commerce' ).parentElement;
 		expect( within( commerceStage ).queryByText( '0 / 0' ) ).toBeNull();
 	} );
 
-	it( 'hides the Commerce stage when the site is not a store', async () => {
+	it( 'hides the Commerce stage for a report of a site that is not a store', () => {
+		// Arrange
+		const report = getLastReport();
+		const lastReport = {
+			...report,
+			testType: 'commerce',
+			testTypes: [ { id: 'commerce', checkIds: [ 'sitemap', 'json-ld', 'ucp-support' ] } ],
+			checks: [
+				...report.checks,
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', task: 'Commerce', status: 'na', maxScore: 3 },
+				{ id: 'mpp-support', label: 'MPP', layer: 'payments', task: 'Commerce', status: 'pass', maxScore: 3 },
+			],
+		};
+
 		// Act
-		await runFirstScan();
+		renderScanner( { lastReport, isStore: true, ...activatedProps } );
 
 		// Assert
 		expect( screen.queryByText( 'Commerce' ) ).toBeNull();
@@ -1364,6 +1377,61 @@ describe( 'Poppy rows', () => {
 	} );
 } );
 
+describe( 'Not applicable commerce rows', () => {
+	const ACP_TITLE = 'ACP';
+
+	const getCommerceReport = () => {
+		const report = getLastReport();
+
+		return {
+			...report,
+			checks: [ ...report.checks, { id: 'acp-support', label: 'ACP', layer: 'payments', task: 'Commerce', status: 'na' } ],
+		};
+	};
+
+	it( 'lists them behind the toggle with no actions', () => {
+		// Arrange
+		renderScanner( { lastReport: getCommerceReport(), isStore: true, ...activatedProps } );
+		expect( screen.queryByText( ACP_TITLE ) ).toBeNull();
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: '1 not applicable' } ) );
+		fireEvent.click( getRowByTitle( ACP_TITLE ) );
+
+		// Assert
+		expect( within( getRowByTitle( ACP_TITLE ) ).queryAllByRole( 'button' ) ).toEqual( [] );
+		expect( within( getRowByTitle( ACP_TITLE ) ).queryByText( 'New standard' ) ).toBeNull();
+		expect( screen.getByText( 'This check does not apply to your site.' ) ).toBeTruthy();
+		expect( screen.queryByText( 'How to fix it manually' ) ).toBeNull();
+	} );
+} );
+
+describe( 'Unmeasured store commerce rows', () => {
+	const ACP_TITLE = 'Agentic Commerce Protocol (ACP) is not enabled';
+
+	it( 'renders a not applicable payments check as a failed row with a manual fix', () => {
+		// Arrange
+		const report = getLastReport();
+		const lastReport = {
+			...report,
+			isCommerce: true,
+			commerce: { detected: true },
+			checks: [ { id: 'acp-support', label: 'ACP', layer: 'payments', task: 'Commerce', status: 'na', maxScore: 3 } ],
+		};
+		renderScanner( { lastReport, isStore: true, ...activatedProps } );
+
+		// Act
+		fireEvent.click( getRowByTitle( ACP_TITLE ) );
+
+		// Assert
+		const row = getRowByTitle( ACP_TITLE );
+		expect( within( row ).getByText( 'Fail' ) ).toBeTruthy();
+		expect( within( row ).getByRole( 'button', { name: 'Manual fix' } ) ).toBeTruthy();
+		expect( screen.getByText( 'How to fix it manually' ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: /not applicable/ } ) ).toBeNull();
+	} );
+} );
+
 describe( 'getScoreTier', () => {
 	it( 'uses the Figma boundaries for low, mid and high scores', () => {
 		// Assert
@@ -1375,26 +1443,35 @@ describe( 'getScoreTier', () => {
 } );
 
 describe( 'stage health', () => {
-	it( 'derives the pass percent from earned and total checks', () => {
+	it( 'derives the pass percent from earned and possible points', () => {
 		// Assert
-		expect( getStagePassPercent( { earned: 0, total: 6 } ) ).toBe( 0 );
-		expect( getStagePassPercent( { earned: 2, total: 6 } ) ).toBe( 33 );
-		expect( getStagePassPercent( { earned: 5, total: 6 } ) ).toBe( 83 );
+		expect( getStagePassPercent( { earned: 0, possible: 6 } ) ).toBe( 0 );
+		expect( getStagePassPercent( { earned: 2, possible: 6 } ) ).toBe( 33 );
+		expect( getStagePassPercent( { earned: 5, possible: 6 } ) ).toBe( 83 );
 	} );
 
-	it( 'has no pass percent or tier for empty stages', () => {
+	it( 'has no pass percent or tier for stages without possible points', () => {
 		// Arrange
-		const emptyStage = { earned: 0, total: 0 };
+		const emptyStage = { earned: 0, possible: 0 };
 
 		// Assert
 		expect( getStagePassPercent( emptyStage ) ).toBeNull();
 		expect( getStageHealthTier( emptyStage ) ).toBeNull();
 	} );
 
-	it( 'maps the pass percent to low, mid and high tiers', () => {
+	it.each( [
+		[ 30, SCORE_TIER_LOW ],
+		[ 31, SCORE_TIER_MID ],
+		[ 79, SCORE_TIER_MID ],
+		[ 80, SCORE_TIER_HIGH ],
+	] )( 'maps %i percent to the stage tier', ( earned, tier ) => {
+		// Arrange
+		const stage = { earned, possible: 100 };
+
+		// Act
+		const result = getStageHealthTier( stage );
+
 		// Assert
-		expect( getStageHealthTier( { earned: 0, total: 6 } ) ).toBe( SCORE_TIER_LOW );
-		expect( getStageHealthTier( { earned: 3, total: 6 } ) ).toBe( SCORE_TIER_MID );
-		expect( getStageHealthTier( { earned: 5, total: 6 } ) ).toBe( SCORE_TIER_HIGH );
+		expect( result ).toBe( tier );
 	} );
 } );

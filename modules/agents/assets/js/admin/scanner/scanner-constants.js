@@ -270,10 +270,17 @@ export const getStageHealthLabels = () => ( {
 	[ SCORE_TIER_HIGH ]: __( 'Strong', 'elementor' ),
 } );
 
+export const STAGE_STRONG_MIN_PERCENT = 80;
+export const STAGE_GETTING_THERE_MIN_PERCENT = 31;
+
+const STAGE_STRONG_COLOR = '#10b981';
+const STAGE_GETTING_THERE_COLOR = '#d97706';
+const STAGE_NEEDS_WORK_COLOR = '#ef4444';
+
 export const STAGE_HEALTH_COLORS = {
-	[ SCORE_TIER_LOW ]: { fill: 'error.light', text: 'error.main' },
-	[ SCORE_TIER_MID ]: { fill: 'warning.light', text: 'warning.main' },
-	[ SCORE_TIER_HIGH ]: { fill: 'success.light', text: 'success.main' },
+	[ SCORE_TIER_LOW ]: STAGE_NEEDS_WORK_COLOR,
+	[ SCORE_TIER_MID ]: STAGE_GETTING_THERE_COLOR,
+	[ SCORE_TIER_HIGH ]: STAGE_STRONG_COLOR,
 };
 
 export const STAGE_NO_DATA_FILL = 'action.disabled';

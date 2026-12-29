@@ -31,6 +31,8 @@ const getReport = () => ( {
 		usability: { weight: 40, earned: 30, possible: 40 },
 		payments: { weight: 10, earned: 0, possible: 0 },
 	},
+	testType: 'wordpress',
+	testTypes: [ { id: 'wordpress', readiness: { find: { weight: 0.3 }, read: { weight: 0.4 }, act: { weight: 0.3 } } } ],
 	checks: [
 		{ id: 'sitemap', label: 'Sitemap exists', layer: 'accessibility', tier: 'required', status: 'pass', earned: 2, possible: 2, scorable: true, description: 'Sitemaps help agents.', message: 'Found sitemap.xml' },
 		{
@@ -127,16 +129,15 @@ const getReport = () => ( {
 } );
 
 describe( 'toScanResult', () => {
-	it( 'maps layers to stages in order and leaves an empty commerce stage with no counted checks', () => {
+	it( 'sums points per stage in order and leaves out commerce for a non-store without results', () => {
 		// Act
 		const result = toScanResult( getReport() );
 
 		// Assert
 		expect( result.stages ).toEqual( [
-			{ id: STAGE_REACH, earned: 0, total: 0 },
-			{ id: STAGE_IDENTIFY, earned: 1, total: 6 },
-			{ id: STAGE_ACT, earned: 0, total: 1 },
-			{ id: STAGE_COMMERCE, earned: 0, total: 0 },
+			{ id: STAGE_REACH, earned: 0, possible: 0 },
+			{ id: STAGE_IDENTIFY, earned: 3, possible: 9 },
+			{ id: STAGE_ACT, earned: 0, possible: 7 },
 		] );
 	} );
 
@@ -145,9 +146,9 @@ describe( 'toScanResult', () => {
 		const report = {
 			...getReport(),
 			checks: [
-				{ id: 'pricing-info', label: 'Pricing info', layer: 'accessibility', task: 'Commerce', status: 'fail', scorable: true },
-				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'pass', scorable: true },
-				{ id: 'ucp-support', label: 'UCP', layer: 'payments', task: 'Commerce', status: 'fail', scorable: false },
+				{ id: 'pricing-info', label: 'Pricing info', layer: 'accessibility', task: 'Commerce', status: 'fail', scorable: true, maxScore: 3 },
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'pass', scorable: true, maxScore: 1 },
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', task: 'Commerce', status: 'fail', scorable: false, maxScore: 3 },
 			],
 		};
 
@@ -155,7 +156,7 @@ describe( 'toScanResult', () => {
 		const result = toScanResult( report );
 
 		// Assert
-		expect( result.stages ).toContainEqual( { id: STAGE_COMMERCE, earned: 1, total: 3 } );
+		expect( result.stages ).toContainEqual( { id: STAGE_COMMERCE, earned: 1, possible: 7 } );
 		expect( result.checks.map( ( check ) => check.stage ) ).toEqual( [ STAGE_COMMERCE, STAGE_COMMERCE ] );
 	} );
 
@@ -164,9 +165,10 @@ describe( 'toScanResult', () => {
 		const report = {
 			...getReport(),
 			checks: [
-				{ id: 'mpp-support', label: 'MPP', layer: 'payments', status: 'fail', scorable: false },
-				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'pass', scorable: false },
-				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'neutral', scorable: false },
+				{ id: 'mpp-support', label: 'MPP', layer: 'payments', status: 'fail', scorable: false, maxScore: 2 },
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'partial', scorable: false, maxScore: 4 },
+				{ id: 'x402-support', label: 'x402', layer: 'payments', status: 'error', scorable: false, maxScore: 3 },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'neutral', scorable: false, maxScore: 3 },
 			],
 		};
 
@@ -174,10 +176,10 @@ describe( 'toScanResult', () => {
 		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
 
 		// Assert
-		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 1, total: 2 } );
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 2, possible: 6 } );
 	} );
 
-	it( 'counts no commerce checks when they are neutral or pending', () => {
+	it( 'leaves out the commerce stage when every check is neutral or pending', () => {
 		// Arrange
 		const report = {
 			...getReport(),
@@ -191,10 +193,10 @@ describe( 'toScanResult', () => {
 		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
 
 		// Assert
-		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 0, total: 0 } );
+		expect( commerce ).toBeUndefined();
 	} );
 
-	it( 'counts no commerce checks when they are not applicable', () => {
+	it( 'leaves out the commerce stage when no check is applicable', () => {
 		// Arrange
 		const report = {
 			...getReport(),
@@ -208,7 +210,7 @@ describe( 'toScanResult', () => {
 		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
 
 		// Assert
-		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 0, total: 0 } );
+		expect( commerce ).toBeUndefined();
 	} );
 
 	it( 'ignores the casing of check statuses in the commerce stage', () => {
@@ -216,9 +218,9 @@ describe( 'toScanResult', () => {
 		const report = {
 			...getReport(),
 			checks: [
-				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'Neutral', scorable: false },
-				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'NA', scorable: false },
-				{ id: 'mpp-support', label: 'MPP', layer: 'payments', status: 'PASS', scorable: false },
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'Neutral', scorable: false, maxScore: 1 },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'NA', scorable: false, maxScore: 1 },
+				{ id: 'mpp-support', label: 'MPP', layer: 'payments', status: 'PASS', scorable: false, maxScore: 1 },
 			],
 		};
 
@@ -226,19 +228,19 @@ describe( 'toScanResult', () => {
 		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
 
 		// Assert
-		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 1, total: 1 } );
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 1, possible: 1 } );
 	} );
 
-	it( 'counts passed over scorable checks per task, regardless of layer', () => {
+	it( 'sums the points of scorable checks per task, regardless of layer', () => {
 		// Arrange
 		const report = {
 			...getReport(),
 			checks: [
-				{ id: 'robots-txt', label: 'robots.txt', layer: 'discovery', task: 'Find', status: 'pass', scorable: true },
-				{ id: 'sitemap', label: 'Sitemap', layer: 'accessibility', task: 'Find', status: 'fail', scorable: true },
-				{ id: 'bot-detection', label: 'Bots', layer: 'accessibility', task: 'Find', status: 'pass', scorable: false },
+				{ id: 'robots-txt', label: 'robots.txt', layer: 'discovery', task: 'Find', status: 'pass', scorable: true, earned: 2, possible: 2 },
+				{ id: 'sitemap', label: 'Sitemap', layer: 'accessibility', task: 'Find', status: 'fail', scorable: true, earned: 0, possible: 1 },
+				{ id: 'bot-detection', label: 'Bots', layer: 'accessibility', task: 'Find', status: 'pass', scorable: false, earned: 1, possible: 1 },
 				{ id: 'ai-catalog', label: 'AI Catalog', layer: 'discovery', task: 'Find', status: 'na', scorable: false },
-				{ id: 'json-ld', label: 'JSON-LD', layer: 'accessibility', task: 'Read', status: 'partial', scorable: true },
+				{ id: 'json-ld', label: 'JSON-LD', layer: 'accessibility', task: 'Read', status: 'partial', scorable: true, earned: 1.5, possible: 4 },
 			],
 		};
 
@@ -246,8 +248,8 @@ describe( 'toScanResult', () => {
 		const [ reach, identify ] = toScanResult( report ).stages;
 
 		// Assert
-		expect( reach ).toEqual( { id: STAGE_REACH, earned: 1, total: 2 } );
-		expect( identify ).toEqual( { id: STAGE_IDENTIFY, earned: 0, total: 1 } );
+		expect( reach ).toEqual( { id: STAGE_REACH, earned: 2, possible: 3 } );
+		expect( identify ).toEqual( { id: STAGE_IDENTIFY, earned: 2, possible: 4 } );
 	} );
 
 	it( 'uses the task for each row stage and falls back to the layer without one', () => {
@@ -272,9 +274,9 @@ describe( 'toScanResult', () => {
 		const report = {
 			...getReport(),
 			checks: [
-				{ id: 'a', label: 'A', layer: 'usability', task: 'find', status: 'pass', scorable: true },
-				{ id: 'b', label: 'B', layer: 'usability', task: 'READ', status: 'fail', scorable: true },
-				{ id: 'c', label: 'C', layer: 'discovery', task: 'Act', status: 'pass', scorable: true },
+				{ id: 'a', label: 'A', layer: 'usability', task: 'find', status: 'pass', scorable: true, earned: 1, possible: 1 },
+				{ id: 'b', label: 'B', layer: 'usability', task: 'READ', status: 'fail', scorable: true, earned: 0, possible: 1 },
+				{ id: 'c', label: 'C', layer: 'discovery', task: 'Act', status: 'pass', scorable: true, earned: 1, possible: 1 },
 			],
 		};
 
@@ -283,10 +285,9 @@ describe( 'toScanResult', () => {
 
 		// Assert
 		expect( result.stages ).toEqual( [
-			{ id: STAGE_REACH, earned: 1, total: 1 },
-			{ id: STAGE_IDENTIFY, earned: 0, total: 1 },
-			{ id: STAGE_ACT, earned: 1, total: 1 },
-			{ id: STAGE_COMMERCE, earned: 0, total: 0 },
+			{ id: STAGE_REACH, earned: 1, possible: 1 },
+			{ id: STAGE_IDENTIFY, earned: 0, possible: 1 },
+			{ id: STAGE_ACT, earned: 1, possible: 1 },
 		] );
 		expect( result.checks[ 0 ].stage ).toBe( STAGE_IDENTIFY );
 	} );
@@ -312,11 +313,11 @@ describe( 'toScanResult', () => {
 			description: 'Sitemaps help agents.',
 			evidence: 'Found sitemap.xml',
 			stage: STAGE_IDENTIFY,
-			points: 2,
+			points: 9,
 		} ] );
 	} );
 
-	it( 'weights check points by their layer share of the score', () => {
+	it( 'weights check points by the readiness weight of their stage', () => {
 		// Act
 		const [ publicApi ] = toScanResult( getReport() ).checks;
 
@@ -324,7 +325,7 @@ describe( 'toScanResult', () => {
 		expect( publicApi ).toMatchObject( {
 			title: 'Public API',
 			technicalName: 'Public API',
-			points: 8,
+			points: 30,
 			priority: PRIORITY_REQUIRED,
 			status: 'fail',
 			stage: STAGE_ACT,
@@ -445,7 +446,7 @@ describe( 'toScanResult', () => {
 		const report = {
 			...getReport(),
 			checks: [
-				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'pass', scorable: true },
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'pass', scorable: true, maxScore: 1 },
 				{ id: 'ap2-support', label: 'AP2', layer: 'payments', task: 'Commerce', status: 'neutral', scorable: false, fix: 'Do something.', fixBy: 'Manual' },
 			],
 		};
@@ -454,7 +455,7 @@ describe( 'toScanResult', () => {
 		const result = toScanResult( report );
 
 		// Assert
-		expect( result.stages ).toContainEqual( { id: STAGE_COMMERCE, earned: 1, total: 1 } );
+		expect( result.stages ).toContainEqual( { id: STAGE_COMMERCE, earned: 1, possible: 1 } );
 		expect( result.checks ).toHaveLength( 1 );
 		expect( result.checks[ 0 ] ).toMatchObject( {
 			id: 'ap2-support',
@@ -588,6 +589,74 @@ describe( 'toScanResult', () => {
 	} );
 } );
 
+describe( 'toScanResult not applicable commerce checks', () => {
+	const getCommerceReport = ( commerceCheck ) => ( {
+		...getReport(),
+		checks: [ ...getReport().checks, { id: 'acp-support', label: 'ACP', layer: 'payments', task: 'Commerce', scorable: false, ...commerceCheck } ],
+	} );
+
+	it( 'lists them as informational rows without changing the other lists or stages', () => {
+		// Arrange
+		const baseline = toScanResult( getReport() );
+
+		// Act
+		const result = toScanResult( getCommerceReport( { status: 'NA', fix: 'Do something.', fixBy: 'Angie' } ) );
+
+		// Assert
+		expect( result.notApplicableChecks ).toHaveLength( 1 );
+		expect( result.notApplicableChecks[ 0 ] ).toMatchObject( {
+			id: 'acp-support',
+			title: 'ACP',
+			stage: STAGE_COMMERCE,
+			points: 0,
+			priority: null,
+			status: 'neutral',
+			evidence: 'This check does not apply to your site.',
+			fixWith: FIX_WITH_INFO,
+			explanation: { howToFix: '' },
+		} );
+		expect( result.notApplicableChecks[ 0 ].explanation.whatItMeans ).toContain( 'Agentic Commerce Protocol' );
+		expect( result.checks ).toEqual( baseline.checks );
+		expect( result.passingChecks ).toEqual( baseline.passingChecks );
+		expect( result.stages ).toEqual( baseline.stages );
+		expect( result.score ).toBe( baseline.score );
+	} );
+
+	it( 'keeps the message of the check as its evidence', () => {
+		// Arrange
+		const WORKER_MESSAGE = 'Replaced by UCP.';
+		const report = getCommerceReport( { status: 'na', message: WORKER_MESSAGE } );
+
+		// Act
+		const [ row ] = toScanResult( report ).notApplicableChecks;
+
+		// Assert
+		expect( row.evidence ).toBe( WORKER_MESSAGE );
+	} );
+
+	it( 'uses the id as the title of a check without a label', () => {
+		// Arrange
+		const report = getCommerceReport( { status: 'na', label: '' } );
+
+		// Act
+		const [ row ] = toScanResult( report ).notApplicableChecks;
+
+		// Assert
+		expect( row.title ).toBe( 'acp-support' );
+	} );
+
+	it( 'leaves out not applicable checks of other stages', () => {
+		// Arrange
+		const report = { ...getReport(), checks: [ { id: 'ai-catalog', label: 'AI Catalog', layer: 'discovery', task: 'Find', status: 'na' } ] };
+
+		// Act
+		const result = toScanResult( report );
+
+		// Assert
+		expect( result.notApplicableChecks ).toEqual( [] );
+	} );
+} );
+
 describe( 'toScanResult new standards', () => {
 	const getNewStandardReport = () => {
 		const report = getReport();
@@ -596,14 +665,14 @@ describe( 'toScanResult new standards', () => {
 			...report,
 			checks: [
 				...report.checks,
-				{ id: 'pap-discovery', label: 'Personal agent file (Poppy)', layer: 'discovery', task: 'Find', status: 'partial', scorable: true, earned: 0, possible: 2, message: 'Partial' },
-				{ id: 'pap-auth-config', label: 'PAP auth', layer: 'accessibility', task: 'Read', status: 'pass', scorable: true, earned: 2, possible: 2 },
-				{ id: 'pap-interfaces', label: 'PAP interfaces', layer: 'usability', task: 'Act', status: 'fail', scorable: true, earned: 0, possible: 2 },
+				{ id: 'pap-discovery', label: 'Personal agent file (Poppy)', layer: 'discovery', task: 'Find', status: 'partial', scorable: false, earned: 0, possible: 2, message: 'Partial' },
+				{ id: 'pap-auth-config', label: 'PAP auth', layer: 'accessibility', task: 'Read', status: 'pass', scorable: false, earned: 2, possible: 2 },
+				{ id: 'pap-interfaces', label: 'PAP interfaces', layer: 'usability', task: 'Act', status: 'fail', scorable: false, earned: 0, possible: 2 },
 			],
 		};
 	};
 
-	it( 'keeps the score and stages identical with and without new standard rows', () => {
+	it( 'keeps the score and stages identical with and without unscored new standard rows', () => {
 		// Arrange
 		const baseline = toScanResult( getReport() );
 
