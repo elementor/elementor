@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\Agents\Components\Webmcp\Tools;
 
+use Elementor\Core\Utils\Woocommerce_Coming_Soon;
 use Elementor\Modules\Agents\Classes\Post_Noindex;
 use Elementor\Modules\Agents\Classes\Post_Title;
 use Elementor\Modules\Agents\Content_Generator;
@@ -240,6 +241,7 @@ class Get_Site_Structure extends Abstract_Webmcp_Tool {
 			&& 'publish' === $post->post_status
 			&& '' === $post->post_password
 			&& is_post_publicly_viewable( $post )
-			&& ! Post_Noindex::is_noindex( $post->ID );
+			&& ! Post_Noindex::is_noindex( $post->ID )
+			&& ! Woocommerce_Coming_Soon::is_hidden_from_current_user( $post );
 	}
 }
