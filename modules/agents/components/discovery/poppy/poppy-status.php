@@ -22,8 +22,6 @@ class Poppy_Status {
 
 	const STATE_UNKNOWN = 'unknown';
 
-	const REASON_DISCOVERY_OFF = 'discovery_off';
-
 	const NOT_APPLICABLE_REASONS = [
 		Poppy_Json::REASON_OWN_FILE,
 		Poppy_Json::REASON_SUBDIRECTORY_INSTALL,
@@ -51,10 +49,6 @@ class Poppy_Status {
 	 * @return array{state: string, reason: ?string, message: string}
 	 */
 	public function resolve( bool $verify_live = false, ?array $document = null ): array {
-		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
-			return $this->build( self::STATE_NOT_APPLICABLE, self::REASON_DISCOVERY_OFF );
-		}
-
 		$blocking_reason = $this->poppy_json->get_blocking_reason();
 
 		if ( in_array( $blocking_reason, self::NOT_APPLICABLE_REASONS, true ) ) {
@@ -112,7 +106,6 @@ class Poppy_Status {
 
 	private function get_message( string $reason ): string {
 		$messages = [
-			self::REASON_DISCOVERY_OFF                  => __( 'Turn on Agent discovery to publish this file.', 'elementor' ),
 			Poppy_Json::REASON_OWN_FILE                 => __( 'Your site already has its own poppy.json, so we left it as is.', 'elementor' ),
 			Poppy_Json::REASON_SUBDIRECTORY_INSTALL     => __( 'Poppy needs your site at the root of its domain (like example.com, not example.com/shop).', 'elementor' ),
 			Poppy_Json::REASON_NOT_HTTPS                => __( 'Poppy requires HTTPS. Switch your site address to https to publish this file.', 'elementor' ),

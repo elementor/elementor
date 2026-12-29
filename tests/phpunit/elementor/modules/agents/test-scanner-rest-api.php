@@ -90,6 +90,18 @@ class Test_Scanner_Rest_Api extends Elementor_Test_Base {
 		];
 	}
 
+	private function get_report_with_new_standard_state(): array {
+		$report = $this->get_report();
+		$report['checks'][] = [
+			'id' => 'pap-discovery',
+			'label' => 'Personal agent file (Poppy)',
+			'status' => 'neutral',
+			'state' => 'not-set-up',
+		];
+
+		return $report;
+	}
+
 	private function dispatch(): \WP_REST_Response {
 		return rest_get_server()->dispatch( new \WP_REST_Request( 'POST', self::ROUTE ) );
 	}
@@ -119,6 +131,22 @@ class Test_Scanner_Rest_Api extends Elementor_Test_Base {
 		$this->assertSame( 'Built In', $stored['checks'][0]['fixBy'] );
 		$this->assertSame( 'Check WordPress sitemap settings.', $stored['checks'][0]['fixDetails'] );
 		$this->assertGreaterThan( time(), (int) get_transient( Scanner_Report_Store::TRANSIENT_RETRY_AT ) );
+	}
+
+	public function test_scan__keeps_the_state_of_a_new_standard_check() {
+		// Arrange
+		$this->act_as_admin();
+		$this->mock_remote_response( 200, $this->get_report_with_new_standard_state() );
+
+		// Act
+		$this->dispatch();
+
+		// Assert
+		$stored = get_option( Scanner_Report_Store::OPTION_LAST_REPORT );
+
+		$check = current( wp_list_filter( $stored['checks'], [ 'id' => 'pap-discovery' ] ) );
+
+		$this->assertSame( 'not-set-up', $check['state'] );
 	}
 
 	public function test_scan__stamps_scanned_at_when_the_service_returns_a_stale_timestamp() {
