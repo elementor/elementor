@@ -148,6 +148,18 @@ class Test_Webmcp_Search_Products extends Elementor_Test_Base {
 		$this->assertSame( Search_Products::MAX_LIMIT, $this->store_api_params['per_page'] );
 	}
 
+	public function test_execute__caps_the_page() {
+		// Arrange
+		$tool = $this->create_tool();
+
+		// Act
+		$output = $tool->execute( [ 'query' => 'mug', 'page' => Search_Products::MAX_PAGE + 1 ] );
+
+		// Assert
+		$this->assertSame( Search_Products::MAX_PAGE, $this->store_api_params['page'] );
+		$this->assertSame( Search_Products::MAX_PAGE, $output['page'] );
+	}
+
 	public function test_execute__converts_input_prices_with_the_store_decimals() {
 		// Arrange
 		$tool = $this->create_tool( true, self::ZERO_DECIMALS );
