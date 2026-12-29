@@ -2,7 +2,11 @@
 
 namespace Elementor\Modules\WpRest\Classes;
 
+<<<<<<< HEAD
 use Elementor\Core\Base\Document;
+=======
+use Elementor\Core\Utils\Link_Attributes_Filter;
+>>>>>>> fb3c93a77f (Internal: Consolidated fixes for release/stable [ED-27249] (#39049))
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
@@ -41,8 +45,12 @@ class Elementor_Post_Meta {
 			$this->register_elementor_data_meta( $post_type );
 			$this->register_page_settings_meta( $post_type );
 
+<<<<<<< HEAD
 			add_filter( "rest_pre_insert_{$post_type}", [ $this, 'reject_excess_interactions' ], 10, 2 );
 			add_filter( "rest_prepare_{$post_type}", [ $this, 'attach_stripped_code_effects_header' ], 10, 3 );
+=======
+			add_filter( "rest_pre_insert_{$post_type}", [ $this, 'set_stored_link_attributes_source' ], 10, 2 );
+>>>>>>> fb3c93a77f (Internal: Consolidated fixes for release/stable [ED-27249] (#39049))
 
 			if ( Utils::has_pro() ) {
 				$this->register_conditions_meta( $post_type );
@@ -125,13 +133,18 @@ class Elementor_Post_Meta {
 		}
 
 		if ( ! is_string( $value ) ) {
-			return $this->sanitize_stored_links( Utils::kses_post_deep( $value ) );
+			$value = $this->sanitize_stored_links( Utils::kses_post_deep( $value ) );
+
+			return is_array( $value ) ? Link_Attributes_Filter::filter_elements( $value ) : $value;
 		}
 
-		$elementor_data = json_decode( $value, true );
+		$elementor_data = $this->decode_elementor_data( $value );
 
-		if ( JSON_ERROR_NONE !== json_last_error() || empty( $elementor_data ) ) {
-			// Not valid Elementor JSON (or empty): treat the whole string as HTML to be safe.
+		if ( ! is_array( $elementor_data ) ) {
+			return '';
+		}
+
+		if ( empty( $elementor_data ) ) {
 			return wp_kses_post( $value );
 		}
 
@@ -143,8 +156,27 @@ class Elementor_Post_Meta {
 		$elementor_data = Utils::kses_post_deep( $elementor_data );
 		$elementor_data = $this->sanitize_stored_links( $elementor_data );
 		$elementor_data = $this->sanitize_custom_attributes( $elementor_data );
+		$elementor_data = Link_Attributes_Filter::filter_elements( $elementor_data );
 
 		return wp_json_encode( $elementor_data );
+	}
+
+	private function decode_elementor_data( string $value ) {
+		$decoded = json_decode( $value, true );
+
+		if ( JSON_ERROR_NONE === json_last_error() ) {
+			return $decoded;
+		}
+
+		return json_decode( wp_kses_post( $value ), true );
+	}
+
+	public function set_stored_link_attributes_source( $prepared_post, $request ) {
+		$post_id = isset( $request['id'] ) ? (int) $request['id'] : 0;
+
+		Link_Attributes_Filter::set_stored_post_ids( [ $post_id ] );
+
+		return $prepared_post;
 	}
 
 	private function sanitize_stored_links( $data ) {
