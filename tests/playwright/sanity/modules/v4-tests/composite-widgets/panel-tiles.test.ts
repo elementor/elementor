@@ -5,13 +5,15 @@ import EditorPage from '../../../../pages/editor-page';
 import { wpCli } from '../../../../assets/wp-cli';
 import { buildCompositeWidgetId } from './composite-widget-id';
 
+const CONTENT_GROUP_ID = 'basic';
+const INTERACTIVE_GROUP_ID = 'interactive';
+
 const BUILT_IN_WIDGETS = [
-	{ id: buildCompositeWidgetId( 'icon-button' ), title: 'Icon button' },
-	{ id: buildCompositeWidgetId( 'card' ), title: 'Card' },
-	{ id: buildCompositeWidgetId( 'rotating-headline' ), title: 'Rotating headline' },
+	{ id: buildCompositeWidgetId( 'icon-button' ), title: 'Icon button', groupId: CONTENT_GROUP_ID },
+	{ id: buildCompositeWidgetId( 'card' ), title: 'Card', groupId: CONTENT_GROUP_ID },
+	{ id: buildCompositeWidgetId( 'rotating-headline' ), title: 'Rotating headline', groupId: INTERACTIVE_GROUP_ID },
 ];
 
-const CONTENT_GROUP_ID = 'basic';
 const WRAPPER_TYPE = 'e-flexbox';
 const LEGACY_ATOMIC_ELEMENTS_CATEGORY = '#elementor-panel-category-v4-elements';
 
@@ -38,20 +40,20 @@ test.describe( 'Built-in composite widget tiles @atomic-widgets', () => {
 		await context.close();
 	} );
 
-	test( 'Atomic panel lists the built-in widgets in the Content group and inserts them on click', async () => {
+	test( 'Atomic panel lists the built-in widgets in their groups and inserts them on click', async () => {
 		// Arrange
 		const editor = await openEditor( true );
-		const tile = ( widgetId: string ) =>
-			page.locator( `[data-nav-item="tile"][data-group-id="${ CONTENT_GROUP_ID }"][data-widget-type="${ widgetId }"]` );
+		const tile = ( widgetId: string, groupId: string ) =>
+			page.locator( `[data-nav-item="tile"][data-group-id="${ groupId }"][data-widget-type="${ widgetId }"]` );
 
 		// Assert
-		for ( const { id, title } of BUILT_IN_WIDGETS ) {
-			await expect( tile( id ) ).toBeVisible();
-			await expect( tile( id ) ).toContainText( title );
+		for ( const { id, title, groupId } of BUILT_IN_WIDGETS ) {
+			await expect( tile( id, groupId ) ).toBeVisible();
+			await expect( tile( id, groupId ) ).toContainText( title );
 		}
 
 		// Act
-		await tile( BUILT_IN_WIDGETS[ 0 ].id ).click();
+		await tile( BUILT_IN_WIDGETS[ 0 ].id, BUILT_IN_WIDGETS[ 0 ].groupId ).click();
 
 		// Assert
 		await expect( editor.getPreviewFrame().locator( 'button', { hasText: 'Get started' } ) ).toBeVisible();
