@@ -196,6 +196,8 @@ class Module extends BaseModule {
 	const EXPERIMENT_NAME = 'e_atomic_elements';
 	const EXPERIMENT_ICON_BUTTON = 'e_icon_button';
 	const EXPERIMENT_ACCORDION = 'e_accordion';
+	/** @deprecated 4.5.0 Retained for backwards compatibility with older Pro versions. */
+	const EXPERIMENT_NAV_MENU = 'e_nav_menu';
 
 	const PACKAGES = [
 		'editor-canvas',
