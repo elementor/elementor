@@ -147,8 +147,8 @@ describe( 'LibraryContent', () => {
 		] );
 
 		// Act.
-		fireEvent.mouseDown( screen.getByRole( 'combobox', { name: 'Sort by' } ) );
-		fireEvent.click( screen.getByRole( 'option', { name: 'Name' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Sort by: Newest' } ) );
+		fireEvent.click( screen.getByRole( 'menuitem', { name: 'Name' } ) );
 
 		// Assert.
 		await waitFor( () => expect( screen.queryByRole( 'listbox' ) ).not.toBeInTheDocument() );

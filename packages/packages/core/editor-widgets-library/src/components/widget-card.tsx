@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useId } from 'react';
-import { Box, Card, CardActionArea, Stack, Typography } from '@elementor/ui';
+import { Card, CardActionArea, CardContent, CardMedia, Stack, Typography } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { IMAGE_ASPECT_RATIO } from '../consts';
@@ -38,22 +38,18 @@ export function WidgetCard( { widget, shouldFocus, onClick }: WidgetCardProps ) 
 				onClick={ onClick }
 				sx={ { height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' } }
 			>
-				<Box sx={ { aspectRatio: IMAGE_ASPECT_RATIO, bgcolor: 'action.hover', overflow: 'hidden' } }>
-					{ cover && (
-						<Box
-							component="img"
-							src={ cover }
-							alt={ sprintf(
-								/* translators: %s: widget title. */
-								__( 'Preview of %s', 'elementor' ),
-								title
-							) }
-							loading="lazy"
-							sx={ { display: 'block', width: '100%', height: '100%', objectFit: 'cover' } }
-						/>
+				<CardMedia
+					component="img"
+					image={ cover }
+					alt={ sprintf(
+						/* translators: %s: widget title. */
+						__( 'Preview of %s', 'elementor' ),
+						title
 					) }
-				</Box>
-				<Stack gap={ 1 } alignItems="flex-start" sx={ { p: 2, flexGrow: 1 } }>
+					loading="lazy"
+					sx={ { aspectRatio: IMAGE_ASPECT_RATIO, bgcolor: 'action.hover' } }
+				/>
+				<CardContent component={ Stack } gap={ 1 } alignItems="flex-start">
 					<Typography id={ titleId } variant="subtitle2" component="span" color="text.primary">
 						{ title }
 					</Typography>
@@ -68,7 +64,7 @@ export function WidgetCard( { widget, shouldFocus, onClick }: WidgetCardProps ) 
 						</Typography>
 						<RequiredVersionChip widget={ widget } />
 					</Stack>
-				</Stack>
+				</CardContent>
 			</CardActionArea>
 		</Card>
 	);

@@ -20,7 +20,7 @@ export function WidgetPage( { widget, onBack }: WidgetPageProps ) {
 
 	return (
 		<>
-			<Box sx={ { ...COLUMN_SX, pb: 2 } }>
+			<Box sx={ COLUMN_SX }>
 				<Breadcrumbs aria-label={ __( 'Breadcrumb', 'elementor' ) }>
 					<Link
 						// eslint-disable-next-line jsx-a11y/no-autofocus -- the card that had the focus is gone once the page opens.

@@ -11,8 +11,6 @@ const PAPER_SX = {
 	m: DIALOG_MARGIN,
 	width: `calc(100% - 2 * ${ DIALOG_MARGIN })`,
 	height: `calc(100% - 2 * ${ DIALOG_MARGIN })`,
-	borderRadius: '16px',
-	overflow: 'hidden',
 };
 
 export function LibraryDialog() {

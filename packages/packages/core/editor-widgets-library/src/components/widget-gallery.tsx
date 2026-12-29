@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useState } from 'react';
-import { Box, ButtonBase, Stack } from '@elementor/ui';
+import { Image, Stack, ToggleButton } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { IMAGE_ASPECT_RATIO } from '../consts';
@@ -8,7 +8,6 @@ import { IMAGE_ASPECT_RATIO } from '../consts';
 const THUMBNAIL_WIDTH = 152;
 
 const IMAGE_SX = {
-	display: 'block',
 	width: '100%',
 	aspectRatio: IMAGE_ASPECT_RATIO,
 	objectFit: 'contain',
@@ -25,8 +24,8 @@ export function WidgetGallery( { title, images }: WidgetGalleryProps ) {
 
 	return (
 		<Stack gap={ 3 }>
-			<Box
-				component="img"
+			<Image
+				variant="rounded"
 				src={ images[ selectedIndex ] }
 				alt={ sprintf(
 					/* translators: 1: widget title, 2: image number, 3: number of images. */
@@ -35,15 +34,16 @@ export function WidgetGallery( { title, images }: WidgetGalleryProps ) {
 					selectedIndex + 1,
 					images.length
 				) }
-				sx={ { ...IMAGE_SX, borderRadius: 2 } }
+				sx={ IMAGE_SX }
 			/>
 			{ images.length > 1 && (
 				<Stack direction="row" flexWrap="wrap" gap={ 2 }>
 					{ images.map( ( image, index ) => (
-						<ButtonBase
+						<ToggleButton
 							key={ image }
-							focusRipple
-							aria-pressed={ index === selectedIndex }
+							value={ index }
+							size="tiny"
+							selected={ index === selectedIndex }
 							aria-label={ sprintf(
 								/* translators: 1: image number, 2: number of images. */
 								__( 'Show image %1$d of %2$d', 'elementor' ),
@@ -51,18 +51,10 @@ export function WidgetGallery( { title, images }: WidgetGalleryProps ) {
 								images.length
 							) }
 							onClick={ () => setSelectedIndex( index ) }
-							sx={ {
-								width: THUMBNAIL_WIDTH,
-								border: 1,
-								borderColor: index === selectedIndex ? 'text.primary' : 'divider',
-								borderRadius: 2,
-								overflow: 'hidden',
-								opacity: index === selectedIndex ? 1 : 0.6,
-								'&:hover, &.Mui-focusVisible': { opacity: 1 },
-							} }
+							sx={ { width: THUMBNAIL_WIDTH } }
 						>
-							<Box component="img" src={ image } alt="" sx={ IMAGE_SX } />
-						</ButtonBase>
+							<Image variant="rounded" src={ image } alt="" sx={ IMAGE_SX } />
+						</ToggleButton>
 					) ) }
 				</Stack>
 			) }
