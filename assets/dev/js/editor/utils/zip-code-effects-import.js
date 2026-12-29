@@ -40,19 +40,24 @@ export function showCodeEffectsImportDialog( { canAuthor } ) {
 				cancel: __( 'Cancel', 'elementor' ),
 			},
 			defaultOption: 'cancel',
-			onConfirm: () => settle( resolve, canAuthor ? CODE_EFFECTS_IMPORT : CODE_EFFECTS_SKIP ),
-			onCancel: () => settle( reject ),
+			hide: {
+				onButtonClick: false,
+			},
+			onConfirm: () => choose( resolve, canAuthor ? CODE_EFFECTS_IMPORT : CODE_EFFECTS_SKIP ),
+			onCancel: () => choose( reject ),
 			onHide: () => settle( reject ),
 		} );
+
+		function choose( callback, value ) {
+			settle( callback, value );
+			dialog.hide();
+		}
 
 		if ( canAuthor ) {
 			dialog.addButton( {
 				name: 'skip',
 				text: __( 'Import without code', 'elementor' ),
-				callback: () => {
-					settle( resolve, CODE_EFFECTS_SKIP );
-					dialog.hide();
-				},
+				callback: () => choose( resolve, CODE_EFFECTS_SKIP ),
 			} );
 		}
 

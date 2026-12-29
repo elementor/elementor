@@ -64,6 +64,26 @@ describe( 'zip code effects import', () => {
 	} );
 
 	describe( 'showCodeEffectsImportDialog', () => {
+		it( 'should keep a confirmed choice even when the dialog hides itself afterwards', async () => {
+			// Arrange.
+			dialog.hide.mockImplementation( () => settings.onHide() );
+			const promise = showCodeEffectsImportDialog( { canAuthor: false } );
+
+			// Act.
+			settings.onConfirm();
+
+			// Assert.
+			await expect( promise ).resolves.toBe( CODE_EFFECTS_SKIP );
+		} );
+
+		it( 'should not hide the dialog before the choice is recorded', () => {
+			// Act.
+			showCodeEffectsImportDialog( { canAuthor: true } );
+
+			// Assert.
+			expect( settings.hide.onButtonClick ).toBe( false );
+		} );
+
 		it( 'should use the confirm widget so the admin styles apply', () => {
 			// Act.
 			showCodeEffectsImportDialog( { canAuthor: true } );
