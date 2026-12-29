@@ -117,7 +117,6 @@ const PoppyEnabledActions = ( { check, flow, agentAccessUrl } ) => (
 		{ flow.isPoppyTurnedOnSinceScan && ! flow.isPoppyBlocked
 			? <RescanToConfirmButton flow={ flow } />
 			: <ReviewSettingLink check={ check } agentAccessUrl={ agentAccessUrl } /> }
-		<ExplainButton check={ check } onExplain={ flow.fixWithAngie } />
 	</Stack>
 );
 

@@ -91,7 +91,8 @@ describe( 'NewStandardsSection', () => {
 
 		// Assert
 		expect( screen.queryByRole( 'button', { name: 'Create for me' } ) ).toBeNull();
-		expect( screen.getByRole( 'button', { name: /^Explain with AI/ } ) ).toBeTruthy();
+		expect( screen.getByRole( 'link', { name: /^Review setting/ } ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: /^Explain with AI/ } ) ).toBeNull();
 	} );
 
 	it( 'offers Undo and a rescan after Fix it while waiting for confirmation', () => {
