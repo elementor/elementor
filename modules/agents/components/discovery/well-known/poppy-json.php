@@ -237,7 +237,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	private function build_apis(): array {
 		$openapi = $this->module->get_component( 'openapi_spec' );
 
-		if ( ! $openapi instanceof Openapi_Spec || ! $openapi->is_publishable() ) {
+		if ( ! $this->is_agent_discovery_active() || ! $openapi instanceof Openapi_Spec || ! $openapi->is_publishable() ) {
 			return [];
 		}
 
@@ -300,7 +300,13 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	private function has_published_protected_resource(): bool {
 		$protected_resource = $this->module->get_component( 'oauth_protected_resource' );
 
-		return $protected_resource instanceof Abstract_Well_Known_Endpoint && $protected_resource->is_applicable();
+		return $this->is_agent_discovery_active()
+			&& $protected_resource instanceof Abstract_Well_Known_Endpoint
+			&& $protected_resource->is_applicable();
+	}
+
+	private function is_agent_discovery_active(): bool {
+		return $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY );
 	}
 
 	private function enforce_size_limit( array $document ): array {
