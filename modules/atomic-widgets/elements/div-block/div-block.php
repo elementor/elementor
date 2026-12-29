@@ -3,6 +3,7 @@ namespace Elementor\Modules\AtomicWidgets\Elements\Div_Block;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Has_Element_Template;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Container_Html_Tag;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Html_Tag_Computer;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
@@ -11,9 +12,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\AtomicWidgets\Controls\Section;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Link_Control;
-use Elementor\Modules\AtomicWidgets\Controls\Types\Html_Tag_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Text_Control;
-use Elementor\Modules\AtomicWidgets\PropDependencies\Manager as Dependency_Manager;
 use Elementor\Modules\AtomicWidgets\PropTypes\Classes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\Components\PropTypes\Overridable_Prop_Type;
@@ -36,7 +35,7 @@ class Div_Block extends Atomic_Element_Base {
 		return 'e-div-block';
 	}
 
-	public static $widget_description = 'A block container (div) for grouping and wrapping content, with default styles (see llm_guidance.default_styles).';
+	public static $widget_description = 'A block container (div by default, see the tag prop for a heading made of parts) for grouping and wrapping content, with default styles (see llm_guidance.default_styles).';
 
 	public static function get_element_type(): string {
 		return 'e-div-block';
@@ -59,33 +58,10 @@ class Div_Block extends Atomic_Element_Base {
 	}
 
 	protected static function define_props_schema(): array {
-		$tag_dependencies = Dependency_Manager::make( Dependency_Manager::RELATION_AND )
-			->where( [
-				'operator' => 'ne',
-				'path' => [ 'link', 'destination' ],
-				'nestedPath' => [ 'group' ],
-				'value' => 'action',
-				'newValue' => [
-					'$$type' => 'string',
-					'value' => 'button',
-				],
-			] )->where( [
-				'operator' => 'not_exist',
-				'path' => [ 'link', 'destination' ],
-				'newValue' => [
-					'$$type' => 'string',
-					'value' => 'a',
-				],
-			] )->get();
-
 		return [
 			'classes' => Classes_Prop_Type::make()
 				->default( [] ),
-			'tag' => String_Prop_Type::make()
-				->enum( [ 'div', 'header', 'section', 'article', 'aside', 'footer', 'a', 'button', 'main', 'nav' ] )
-				->default( 'div' )
-				->description( 'The HTML tag for the div block container. One of: div, header, section, article, aside, footer, main, nav, a (link), or button. Do not use heading or paragraph tags.' )
-				->set_dependencies( $tag_dependencies ),
+			'tag' => Container_Html_Tag::make_prop( 'div block' ),
 			'link' => Link_Prop_Type::make(),
 			'attributes' => Attributes_Prop_Type::make()->meta( Overridable_Prop_Type::ignore() ),
 		];
@@ -97,45 +73,7 @@ class Div_Block extends Atomic_Element_Base {
 				->set_label( __( 'Settings', 'elementor' ) )
 				->set_id( 'settings' )
 				->set_items( [
-					Html_Tag_Control::bind_to( 'tag' )
-						->set_options( [
-							[
-								'value' => 'div',
-								'label' => 'Div',
-							],
-							[
-								'value' => 'header',
-								'label' => 'Header',
-							],
-							[
-								'value' => 'section',
-								'label' => 'Section',
-							],
-							[
-								'value' => 'article',
-								'label' => 'Article',
-							],
-							[
-								'value' => 'aside',
-								'label' => 'Aside',
-							],
-							[
-								'value' => 'footer',
-								'label' => 'Footer',
-							],
-							[
-								'value' => 'main',
-								'label' => 'Main',
-							],
-							[
-								'value' => 'nav',
-								'label' => 'Nav',
-							],
-						])
-						->set_fallback_labels( [
-							'a' => 'a (link)',
-						] )
-						->set_label( esc_html__( 'HTML Tag', 'elementor' ) ),
+					Container_Html_Tag::make_control(),
 					Link_Control::bind_to( 'link' )
 						->set_placeholder( __( 'Type or paste your URL', 'elementor' ) )
 						->set_label( __( 'Link', 'elementor' ) )
