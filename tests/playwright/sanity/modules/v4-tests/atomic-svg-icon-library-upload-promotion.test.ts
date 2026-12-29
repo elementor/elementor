@@ -1,7 +1,29 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, request, type Page } from '@playwright/test';
+import ApiRequests from '../../../assets/api-requests';
 import { wpCli } from '../../../assets/wp-cli';
-import { parallelTest as test } from '../../../parallelTest';
+import { parallelTest as baseParallelTest } from '../../../parallelTest';
 import WpAdminPage from '../../../pages/wp-admin-page';
+import { fetchNonce } from '../../../wp-authentication';
+
+const ONBOARDING_PENDING_OPTION = 'elementor_onboarding_pending';
+
+const test = baseParallelTest.extend< NonNullable<unknown>, { onboardingClearedForWorker: void }>( {
+	onboardingClearedForWorker: [ async ( {}, use ) => {
+		await wpCli( `wp eval delete_option("${ ONBOARDING_PENDING_OPTION }");` );
+		await use();
+	}, { scope: 'worker' } ],
+} ).extend< NonNullable<unknown>, { apiRequests: ApiRequests }>( {
+	apiRequests: [ async ( { workerStorageState, workerBaseURL, onboardingClearedForWorker }, use ) => {
+		const context = await request.newContext( { storageState: workerStorageState } );
+		try {
+			const nonce = await fetchNonce( context, workerBaseURL );
+			const apiRequests = new ApiRequests( workerBaseURL, nonce );
+			await use( apiRequests );
+		} catch ( e ) {
+			throw new Error( `Failed to fetch Nonce. Base URL: ${ workerBaseURL }, Storage State: ${ workerStorageState } `, { cause: e } );
+		}
+	}, { scope: 'worker' } ],
+} );
 
 const SVG_CONTROL_TEST_ID = 'svg-media-control-container';
 const UPLOAD_BUTTON_NAME = 'Upload library';
