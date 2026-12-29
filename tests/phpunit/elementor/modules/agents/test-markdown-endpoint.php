@@ -555,6 +555,25 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
 	}
 
+	public function test_build_response_headers__md_path_logged_in_ignores_cache_max_age_filter() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Logged In Ignores Max Age Page',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( $this->factory()->get_administrator_user()->ID );
+		add_filter( 'elementor/agents/markdown/cache_max_age', static fn() => 600 );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		remove_all_filters( 'elementor/agents/markdown/cache_max_age' );
+		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
+		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
+	}
+
 	public function test_build_response_headers__md_path_uses_no_store_for_password_protected_with_cookie() {
 		// Arrange
 		$post_id = $this->factory()->post->create( [
@@ -568,8 +587,11 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 		require_once ABSPATH . WPINC . '/class-phpass.php';
 		$hasher = new \PasswordHash( 8, true );
 		$cookie = 'wp-postpass_' . COOKIEHASH;
+		// Matches wp-login.php?action=postpass: HashPassword( plain password ).
 		// phpcs:ignore WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE -- test doubles the password cookie.
-		$_COOKIE[ $cookie ] = $hasher->HashPassword( wp_salt( 'post_password' ) . 'secret' );
+		$_COOKIE[ $cookie ] = $hasher->HashPassword( 'secret' );
+
+		$this->assertFalse( post_password_required( $post_id ) );
 
 		// Act
 		$headers = $this->endpoint->build_response_headers( $post_id );
@@ -669,6 +691,23 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 		} finally {
 			unregister_post_type( 'book' );
 		}
+	}
+
+	public function test_get_markdown_url__returns_null_when_permalink_ends_with_bare_question_or_hash() {
+		// Arrange
+		$post = $this->create_published_page();
+		add_filter( 'page_link', static fn( string $link ) => untrailingslashit( $link ) . '?', 10, 1 );
+
+		// Act
+		$url_with_question = $this->endpoint->get_markdown_url( $post );
+		remove_all_filters( 'page_link' );
+		add_filter( 'page_link', static fn( string $link ) => untrailingslashit( $link ) . '#', 10, 1 );
+		$url_with_hash = $this->endpoint->get_markdown_url( $post );
+		remove_all_filters( 'page_link' );
+
+		// Assert
+		$this->assertNull( $url_with_question );
+		$this->assertNull( $url_with_hash );
 	}
 
 	public function test_print_head_markdown_link__outputs_for_allowed_post() {

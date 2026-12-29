@@ -1211,6 +1211,109 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertContains( untrailingslashit( get_permalink( $post_id ) ) . '.md', $purged_urls );
 	}
 
+	public function test_wp_update_post__publish_to_draft_purges_previous_md_url() {
+		// Arrange
+		$this->isolate_module_post_hooks();
+		$post_id = $this->create_published_page_with_slug( 'draft-purge-page' );
+		$old_md  = untrailingslashit( get_permalink( $post_id ) ) . '.md';
+		$tracker = $this->track_markdown_purges();
+
+		// Act
+		wp_update_post( [
+			'ID'          => $post_id,
+			'post_status' => 'draft',
+		] );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		$this->assertContains( $old_md, $tracker->urls );
+	}
+
+	public function test_wp_trash_post__purges_previous_md_url_exactly_once() {
+		// Arrange
+		$this->isolate_module_post_hooks();
+		$post_id = $this->create_published_page_with_slug( 'trash-purge-page' );
+		$old_md  = untrailingslashit( get_permalink( $post_id ) ) . '.md';
+		$tracker = $this->track_markdown_purges();
+
+		// Act
+		wp_trash_post( $post_id );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		$this->assertSame( 1, $tracker->calls );
+		$this->assertContains( $old_md, $tracker->urls );
+		$this->assertSame( 1, substr_count( implode( "\n", $tracker->urls ), $old_md ) );
+	}
+
+	public function test_wp_update_post__slug_change_purges_old_and_new_md_urls() {
+		// Arrange
+		$this->isolate_module_post_hooks();
+		$post_id = $this->create_published_page_with_slug( 'old-slug-purge-page' );
+		$old_md  = untrailingslashit( get_permalink( $post_id ) ) . '.md';
+		$tracker = $this->track_markdown_purges();
+
+		// Act
+		wp_update_post( [
+			'ID'        => $post_id,
+			'post_name' => 'new-slug-purge-page',
+		] );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		$new_md = untrailingslashit( get_permalink( $post_id ) ) . '.md';
+		$this->assertContains( $old_md, $tracker->urls );
+		$this->assertContains( $new_md, $tracker->urls );
+		$this->assertNotSame( $old_md, $new_md );
+	}
+
+	/**
+	 * @return object{calls: int, urls: string[]}
+	 */
+	private function track_markdown_purges(): object {
+		$tracker = (object) [
+			'calls' => 0,
+			'urls'  => [],
+		];
+
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		add_action( 'elementor/agents/purge_urls', static function ( $urls ) use ( $tracker ) {
+			$tracker->calls++;
+			$tracker->urls = array_merge( $tracker->urls, (array) $urls );
+		}, 10, 2 );
+
+		return $tracker;
+	}
+
+	private function isolate_module_post_hooks(): void {
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		remove_all_actions( 'wp_after_insert_post' );
+		remove_all_actions( 'trashed_post' );
+		remove_all_actions( 'untrashed_post' );
+		remove_all_actions( 'before_delete_post' );
+		remove_all_actions( 'save_post' );
+
+		add_action( 'wp_after_insert_post', [ $this->module, 'on_post_after_insert' ], 10, 4 );
+		add_action( 'trashed_post', [ $this->module, 'on_post_state_change' ] );
+		add_action( 'untrashed_post', [ $this->module, 'on_post_state_change' ] );
+		add_action( 'before_delete_post', [ $this->module, 'on_post_state_change' ] );
+		add_action( 'save_post', [ $this->module, 'on_post_change' ], 10, 2 );
+	}
+
+	private function create_published_page_with_slug( string $slug ): int {
+		return (int) $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => $slug,
+			'post_name'   => $slug,
+		] );
+	}
+
 	private function create_settings(): \Elementor\Modules\Agents\Agent_Ready_Settings {
 		return new \Elementor\Modules\Agents\Agent_Ready_Settings(
 			new \Elementor\Modules\Agents\Content_Generator( new \Elementor\Modules\Agents\Prompt_Injection_Sanitizer() )

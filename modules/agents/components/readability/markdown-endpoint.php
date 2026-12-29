@@ -122,9 +122,13 @@ class Markdown_Endpoint extends Feature_Component {
 			return untrailingslashit( home_url() ) . '/index.md';
 		}
 
-		$permalink = get_permalink( $post->ID );
+		$permalink = get_permalink( $post );
 
 		if ( ! is_string( $permalink ) || '' === $permalink ) {
+			return null;
+		}
+
+		if ( str_ends_with( $permalink, '?' ) || str_ends_with( $permalink, '#' ) ) {
 			return null;
 		}
 

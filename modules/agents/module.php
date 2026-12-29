@@ -902,7 +902,9 @@ class Module extends BaseModule {
 	}
 
 	/**
-	 * Purge a post's dedicated `.md` URL when status, visibility, or password changes.
+	 * Purge a post's dedicated `.md` URL when status, visibility, password, or
+	 * other permalink inputs change. This is the single markdown purge path for
+	 * trash/status transitions so `trashed_post` does not double-purge.
 	 *
 	 * @param int           $post_id
 	 * @param \WP_Post      $post
@@ -928,15 +930,21 @@ class Module extends BaseModule {
 			return;
 		}
 
-		if ( ! $this->did_post_markdown_visibility_change( $post, $update, $post_before ) ) {
+		if ( ! $this->did_post_markdown_url_inputs_change( $post, $update, $post_before ) ) {
 			return;
 		}
 
-		$this->purge_post_markdown_urls( [ $post, $post_before instanceof \WP_Post ? $post_before : null ] );
+		$this->purge_post_markdown_urls( [
+			$post,
+			$post_before instanceof \WP_Post ? $post_before : null,
+		] );
 	}
 
 	/**
 	 * Invalidate cache when a post is trashed, untrashed, or permanently deleted.
+	 *
+	 * Markdown edge purge for trash/status changes is handled solely by
+	 * `on_post_after_insert` to avoid double-purging.
 	 *
 	 * @param int $post_id
 	 */
@@ -950,17 +958,11 @@ class Module extends BaseModule {
 			return;
 		}
 
-		$post = get_post( $post_id );
-
 		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_LLMS_TXT ) ) {
 			$this->generator->clear_post_cache( $post_id );
 		}
 
 		$this->invalidate_cache( $post_id );
-
-		if ( $post instanceof \WP_Post ) {
-			$this->purge_post_markdown_urls( [ $post ] );
-		}
 	}
 
 	/**
@@ -1477,7 +1479,7 @@ class Module extends BaseModule {
 	 * @param bool          $update
 	 * @param \WP_Post|null $post_before
 	 */
-	private function did_post_markdown_visibility_change( \WP_Post $post, $update, $post_before ): bool {
+	private function did_post_markdown_url_inputs_change( \WP_Post $post, $update, $post_before ): bool {
 		if ( ! $update ) {
 			return 'publish' === $post->post_status;
 		}
@@ -1487,40 +1489,71 @@ class Module extends BaseModule {
 		}
 
 		return $post->post_status !== $post_before->post_status
-			|| (string) $post->post_password !== (string) $post_before->post_password;
+			|| (string) $post->post_password !== (string) $post_before->post_password
+			|| (string) $post->post_name !== (string) $post_before->post_name
+			|| (int) $post->post_parent !== (int) $post_before->post_parent
+			|| (string) $post->post_type !== (string) $post_before->post_type
+			|| (string) $post->post_date !== (string) $post_before->post_date;
 	}
 
 	/**
 	 * @param array<int, \WP_Post|null> $posts
 	 */
 	private function purge_post_markdown_urls( array $posts ): void {
-		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
-			return;
-		}
-
-		if ( ! $this->should_notify_edge() ) {
-			return;
-		}
-
-		$urls = [];
-
-		foreach ( $posts as $post ) {
-			if ( ! ( $post instanceof \WP_Post ) ) {
-				continue;
+		try {
+			if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+				return;
 			}
 
-			$md_url = $this->markdown_endpoint->get_markdown_url( $post );
-
-			if ( $md_url ) {
-				$urls[] = $md_url;
+			if ( ! $this->should_notify_edge() ) {
+				return;
 			}
+
+			$urls = [];
+
+			foreach ( $posts as $post ) {
+				$md_url = $this->get_markdown_url_for_purge( $post );
+
+				if ( $md_url ) {
+					$urls[] = $md_url;
+				}
+			}
+
+			$urls = array_values( array_unique( $urls ) );
+
+			if ( empty( $urls ) ) {
+				return;
+			}
+
+			$this->purge_edge_urls( $urls, false );
+		} catch ( \Throwable $e ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break post saves.
+			error_log( 'Elementor Agents markdown edge purge error: ' . $e->getMessage() );
+		}
+	}
+
+	/**
+	 * Resolve a `.md` purge URL from a post snapshot. Uses `filter = sample` and
+	 * seeds the posts cache so core's `get_post( …, 'raw' )` reload (e.g. in
+	 * `_get_page_link`) keeps this snapshot's slug/status instead of the live DB row.
+	 */
+	private function get_markdown_url_for_purge( ?\WP_Post $post ): ?string {
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return null;
 		}
 
-		if ( empty( $urls ) ) {
-			return;
-		}
+		$snapshot         = clone $post;
+		$snapshot->filter = 'sample';
 
-		$this->purge_edge_urls( $urls, false );
+		$cache_seed         = clone $snapshot;
+		$cache_seed->filter = 'raw';
+		wp_cache_set( (int) $snapshot->ID, $cache_seed, 'posts' );
+
+		try {
+			return $this->markdown_endpoint->get_markdown_url( $snapshot );
+		} finally {
+			clean_post_cache( (int) $snapshot->ID );
+		}
 	}
 
 	/**
@@ -1529,30 +1562,33 @@ class Module extends BaseModule {
 	 * @return string[]
 	 */
 	private function get_markdown_urls_for_exclusion_delta( $old_settings, $new_settings ): array {
-		$old_ids = $this->get_markdown_excluded_ids_from_settings( $old_settings );
-		$new_ids = $this->get_markdown_excluded_ids_from_settings( $new_settings );
-		$changed = array_unique( array_merge(
-			array_diff( $old_ids, $new_ids ),
-			array_diff( $new_ids, $old_ids )
-		) );
+		try {
+			$old_ids = $this->get_markdown_excluded_ids_from_settings( $old_settings );
+			$new_ids = $this->get_markdown_excluded_ids_from_settings( $new_settings );
+			$changed = array_unique( array_merge(
+				array_diff( $old_ids, $new_ids ),
+				array_diff( $new_ids, $old_ids )
+			) );
 
-		$urls = [];
+			$urls = [];
 
-		foreach ( $changed as $post_id ) {
-			$post = get_post( (int) $post_id );
+			foreach ( $changed as $post_id ) {
+				$post = get_post( (int) $post_id );
 
-			if ( ! ( $post instanceof \WP_Post ) ) {
-				continue;
+				$md_url = $this->get_markdown_url_for_purge( $post instanceof \WP_Post ? $post : null );
+
+				if ( $md_url ) {
+					$urls[] = $md_url;
+				}
 			}
 
-			$md_url = $this->markdown_endpoint->get_markdown_url( $post );
+			return array_values( array_unique( $urls ) );
+		} catch ( \Throwable $e ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break settings saves.
+			error_log( 'Elementor Agents markdown exclusion purge error: ' . $e->getMessage() );
 
-			if ( $md_url ) {
-				$urls[] = $md_url;
-			}
+			return [];
 		}
-
-		return $urls;
 	}
 
 	/**
