@@ -23,6 +23,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 		parent::setUp();
 
 		delete_option( Catalog::CACHE_KEY );
+		delete_transient( Catalog::RETRY_LIMIT_KEY );
 		remove_all_actions( 'rest_api_init' );
 		add_filter( 'pre_http_request', [ $this, 'mock_http_request' ], 10, 3 );
 
@@ -34,6 +35,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 	public function tearDown(): void {
 		remove_filter( 'pre_http_request', [ $this, 'mock_http_request' ], 10 );
 		delete_option( Catalog::CACHE_KEY );
+		delete_transient( Catalog::RETRY_LIMIT_KEY );
 
 		global $wp_rest_server;
 		$wp_rest_server = null;
@@ -85,6 +87,47 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 		// Assert.
 		$this->assertCount( 1, $response->get_data()['data'] );
 		$this->assertCount( 1, $this->requested_urls );
+	}
+
+	public function test_get__retry_skips_the_cached_failure() {
+		// Arrange.
+		$this->act_as_editor();
+		$this->catalog_status = \WP_Http::SERVICE_UNAVAILABLE;
+		$this->send_request();
+		$this->catalog_status = \WP_Http::OK;
+
+		// Act.
+		$response_without_retry = $this->send_request();
+		$response_with_retry = $this->send_request( [ 'retry' => 'true' ] );
+		$next_response = $this->send_request();
+
+		// Assert.
+		$this->assertSame( \WP_Http::SERVICE_UNAVAILABLE, $response_without_retry->get_status() );
+		$this->assertSame( \WP_Http::OK, $response_with_retry->get_status() );
+		$this->assertSame( \WP_Http::OK, $next_response->get_status() );
+		$this->assertCount( 2, $this->requested_urls );
+	}
+
+	public function test_get__repeated_retries_request_the_catalog_once_until_the_limit_expires() {
+		// Arrange.
+		$this->act_as_editor();
+		$this->catalog_status = \WP_Http::SERVICE_UNAVAILABLE;
+		$this->send_request();
+
+		// Act.
+		$this->send_request( [ 'retry' => 'true' ] );
+		$response = $this->send_request( [ 'retry' => 'true' ] );
+
+		// Assert.
+		$this->assertSame( \WP_Http::SERVICE_UNAVAILABLE, $response->get_status() );
+		$this->assertCount( 2, $this->requested_urls );
+
+		// Act.
+		delete_transient( Catalog::RETRY_LIMIT_KEY );
+		$this->send_request( [ 'retry' => 'true' ] );
+
+		// Assert.
+		$this->assertCount( 3, $this->requested_urls );
 	}
 
 	public function test_get__marks_an_unsupported_widget_with_the_required_version() {
@@ -208,8 +251,11 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 		do_action( 'rest_api_init' );
 	}
 
-	private function send_request(): \WP_REST_Response {
-		return rest_do_request( new \WP_REST_Request( 'GET', self::ROUTE ) );
+	private function send_request( array $params = [] ): \WP_REST_Response {
+		$request = new \WP_REST_Request( 'GET', self::ROUTE );
+		$request->set_query_params( $params );
+
+		return rest_do_request( $request );
 	}
 
 	private function widget(): array {

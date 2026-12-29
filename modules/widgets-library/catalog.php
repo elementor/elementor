@@ -14,6 +14,8 @@ class Catalog {
 	const CATALOG_URL = self::BASE_URL . 'catalog.json';
 	const CACHE_KEY = '_elementor_widgets_library';
 	const WIDGETS_KEY = 'widgets';
+	const RETRY_LIMIT_KEY = 'elementor_widgets_library_retry_limit';
+	const RETRY_LIMIT_SECONDS = 10;
 
 	const REQUIRED_WIDGET_TEXTS = [ 'id', 'title' ];
 	const WIDGET_TEXTS = [ 'description', 'added_at' ];
@@ -23,8 +25,8 @@ class Catalog {
 	/**
 	 * @return array|null The valid widgets with their valid versions, or null when the catalog can't be loaded.
 	 */
-	public function get_widgets(): ?array {
-		$widgets = $this->create_assets_api()->get_assets_data();
+	public function get_widgets( bool $is_retry = false ): ?array {
+		$widgets = $this->create_assets_api()->get_assets_data( $is_retry && $this->start_retry() );
 
 		if ( empty( $widgets ) ) {
 			return null;
@@ -34,6 +36,14 @@ class Catalog {
 		$widgets = array_map( fn ( array $widget ) => $this->keep_valid_versions( $widget ), $widgets );
 
 		return array_values( array_filter( $widgets, fn ( array $widget ) => ! empty( $widget['versions'] ) ) );
+	}
+
+	private function start_retry(): bool {
+		if ( get_transient( self::RETRY_LIMIT_KEY ) ) {
+			return false;
+		}
+
+		return set_transient( self::RETRY_LIMIT_KEY, true, self::RETRY_LIMIT_SECONDS );
 	}
 
 	private function create_assets_api(): EditorAssetsAPI {

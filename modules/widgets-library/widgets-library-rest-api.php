@@ -30,14 +30,20 @@ class Widgets_Library_REST_API {
 		register_rest_route( self::API_NAMESPACE, '/' . self::API_BASE, [
 			[
 				'methods' => \WP_REST_Server::READABLE,
-				'callback' => fn () => $this->get_widgets(),
+				'callback' => fn ( \WP_REST_Request $request ) => $this->get_widgets( $request->get_param( 'retry' ) ),
 				'permission_callback' => fn () => current_user_can( 'edit_posts' ),
+				'args' => [
+					'retry' => [
+						'type' => 'boolean',
+						'default' => false,
+					],
+				],
 			],
 		] );
 	}
 
-	private function get_widgets() {
-		$widgets = $this->catalog->get_widgets();
+	private function get_widgets( bool $is_retry ) {
+		$widgets = $this->catalog->get_widgets( $is_retry );
 
 		if ( null === $widgets ) {
 			return Error_Builder::make( self::ERROR_CATALOG_UNAVAILABLE, \WP_Http::SERVICE_UNAVAILABLE )
