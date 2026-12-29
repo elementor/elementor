@@ -107,13 +107,13 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertFalse( $settings['compositeWidgets'][ self::ICON_BUTTON_ID ][ Module::HAS_FRONTEND_HANDLERS_KEY ] );
 	}
 
-	public function test_render_hooks__are_registered_once_wordpress_has_loaded() {
+	public function test_render_hooks__are_registered_once_elementor_has_loaded() {
 		// Arrange.
 		add_filter( Native_Widgets::NATIVE_WIDGETS_FILTER, fn ( array $classes ) => array_merge( $classes, [ Render_Hooks_Widget_Fixture::class ] ) );
 		new Module();
 
 		// Act.
-		do_action( 'wp_loaded' );
+		do_action( 'elementor/init' );
 
 		// Assert.
 		$this->assertTrue( apply_filters( Render_Hooks_Widget_Fixture::RENDER_FILTER, false ) );
