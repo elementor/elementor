@@ -1,5 +1,5 @@
 {% import 'elementor/macros' as m %}
-<{{ tag | e('html_tag') }} class="{{ m.render_base_classes(id, base_styles, settings, [], m.container_default_style_tag(tag)) }} {{ editor_classes | default('') }}"
+<{{ tag | e('html_tag') }} class="{{ m.render_base_classes(id, base_styles, settings, [], tag) }} {{ editor_classes | default('') }}"
     {{- ' ' }}{{ m.render_data_attributes(id, type, interaction_id) }}
     {{- m.render_link_attributes(settings.link | default(null)) }}
     {{- m.render_container_button_type(tag, settings.link | default(null)) }}

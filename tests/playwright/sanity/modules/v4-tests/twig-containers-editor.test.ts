@@ -173,17 +173,14 @@ test.describe( 'Twig Containers Editor Rendering @twig-containers', () => {
 		} ).toBe( 'my-custom-id' );
 	} );
 
-	test.describe( 'Heading, paragraph, inline and button tags', () => {
-		test( 'Choosing H2 makes the children inline and one undo reverts all of it', async ( { page, apiRequests }, testInfo ) => {
+	test.describe( 'Heading and inline tags', () => {
+		test( 'H2 is picked under "Show more" and leaves the children as they are', async ( { page, apiRequests }, testInfo ) => {
 			// Arrange
 			const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 			const editor = await wpAdmin.openNewPage();
 			const helper = new AtomicHelper( page, editor, wpAdmin );
 			const headlineId = await editor.addElement( { elType: flexboxType }, 'document' );
-			const headingId = await editor.addWidget( { widgetType: 'e-heading', container: headlineId } );
-			const paragraphId = await editor.addWidget( { widgetType: 'e-paragraph', container: headlineId } );
 			const partId = await editor.addElement( { elType: divBlockType }, headlineId );
-			const childIds = [ headingId, paragraphId, partId ];
 
 			// Act
 			await openHtmlTagControl( editor, helper, headlineId );
@@ -191,32 +188,20 @@ test.describe( 'Twig Containers Editor Rendering @twig-containers', () => {
 
 			// Assert
 			await expect.poll( () => getCanvasTag( editor, headlineId ) ).toBe( 'h2' );
-			await expect.poll( () => getTagSettings( editor, childIds ) ).toEqual( [ 'span', 'span', 'span' ] );
-			await expect.poll( () => getCanvasTag( editor, partId ) ).toBe( 'span' );
-
-			await test.step( 'One undo restores the container and its children', async () => {
-				await page.evaluate( () => $e.run( 'document/history/undo' ) );
-
-				await expect.poll( () => getCanvasTag( editor, headlineId ) ).toBe( 'div' );
-				await expect.poll( () => getCanvasTag( editor, partId ) ).toBe( 'div' );
-				await expect.poll( async () => ( await getTagSettings( editor, childIds ) ).includes( 'span' ) ).toBe( false );
-			} );
+			await expect.poll( () => getCanvasTag( editor, partId ) ).toBe( 'div' );
 		} );
 
-		test( 'Heading and button containers render valid markup on the front end', async ( { page, apiRequests }, testInfo ) => {
+		test( 'Heading and button containers render their tags on the front end', async ( { page, apiRequests }, testInfo ) => {
 			// Arrange
 			const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 			const editor = await wpAdmin.openNewPage();
 			const headlineId = await editor.addElement( { elType: flexboxType }, 'document' );
-			await editor.addWidget( { widgetType: 'e-paragraph', container: headlineId } );
 			const partId = await editor.addElement( { elType: divBlockType }, headlineId );
-			await editor.addWidget( { widgetType: 'e-heading', container: partId } );
 			const buttonId = await editor.addElement( { elType: flexboxType }, 'document' );
-			await editor.addElement( { elType: divBlockType }, buttonId );
 
 			await setTag( editor, headlineId, 'h2' );
+			await setTag( editor, partId, 'span' );
 			await setTag( editor, buttonId, 'button' );
-			await expect.poll( () => getCanvasTag( editor, partId ) ).toBe( 'span' );
 
 			// Act
 			await editor.publishAndViewPage();
@@ -224,13 +209,8 @@ test.describe( 'Twig Containers Editor Rendering @twig-containers', () => {
 			// Assert
 			const headline = page.locator( `h2[data-id="${ headlineId }"]` );
 			await expect( headline ).toHaveCount( 1 );
-			await expect( headline.locator( 'div, p, section, h1, h2, h3, h4, h5, h6' ) ).toHaveCount( 0 );
 			await expect( headline.locator( `span[data-id="${ partId }"]` ) ).toHaveCount( 1 );
-
-			const button = page.locator( `button[data-id="${ buttonId }"]` );
-			await expect( button ).toHaveAttribute( 'type', 'button' );
-			await expect( button.locator( 'div, button' ) ).toHaveCount( 0 );
-			await expect( button.locator( 'span' ) ).toHaveCount( 1 );
+			await expect( page.locator( `button[data-id="${ buttonId }"]` ) ).toHaveAttribute( 'type', 'button' );
 		} );
 	} );
 } );
@@ -244,18 +224,11 @@ async function openHtmlTagControl( editor: EditorPage, helper: AtomicHelper, ele
 	}
 }
 
-async function setTag( editor: EditorPage, elementId: string, tag: TextTag ) {
-	await editor.applyElementSettings( elementId, { tag: { $$type: 'html-tag', value: tag } } );
+async function setTag( editor: EditorPage, elementId: string, tag: TextTag | 'button' ) {
+	await editor.applyElementSettings( elementId, { tag: { $$type: 'string', value: tag } } );
 	await expect.poll( () => getCanvasTag( editor, elementId ) ).toBe( tag );
 }
 
 async function getCanvasTag( editor: EditorPage, elementId: string ) {
 	return editor.getPreviewFrame().locator( `[data-id="${ elementId }"]` ).evaluate( ( el ) => el.tagName.toLowerCase() );
-}
-
-async function getTagSettings( editor: EditorPage, elementIds: string[] ) {
-	return editor.page.evaluate(
-		( ids ) => ids.map( ( id ) => elementor.getContainer( id ).settings.get( 'tag' )?.value ?? null ),
-		elementIds,
-	);
 }

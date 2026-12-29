@@ -54,7 +54,7 @@ abstract class Props_Resolver {
 			}
 		}
 
-		if ( $value['$$type'] !== $prop_type::get_key() && ! $this->accepts_legacy_type( $prop_type, $value['$$type'] ) ) {
+		if ( $value['$$type'] !== $prop_type::get_key() ) {
 			return null;
 		}
 
@@ -115,12 +115,4 @@ abstract class Props_Resolver {
 	abstract public function resolve( array $schema, array $props ): array;
 
 	abstract protected function resolve_item( $value, $key, Prop_Type $prop_type );
-
-	/**
-	 * A prop type that took over values of another type (see Html_Tag_Prop_Type) still resolves them,
-	 * for data that hasn't been migrated yet, such as pasted content.
-	 */
-	private function accepts_legacy_type( Prop_Type $prop_type, $type ): bool {
-		return method_exists( $prop_type, 'accepts_legacy_type' ) && $prop_type->accepts_legacy_type( $type );
-	}
 }

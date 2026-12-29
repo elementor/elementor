@@ -9,7 +9,6 @@ use Elementor\Modules\AtomicWidgets\Controls\Types\Text_Control;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Widget_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Has_Template;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Html_Tag_Computer;
-use Elementor\Modules\AtomicWidgets\Elements\Base\Phrasing_Content;
 use Elementor\Modules\AtomicWidgets\Elements\Promotions\Has_Ally_Promotion_Notice;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Classes_Prop_Type;
@@ -54,12 +53,9 @@ class Atomic_Heading extends Atomic_Widget_Base {
 	}
 
 	public static function get_computed_html_tag( array $settings ): string {
-		$tag = Html_Tag_Computer::compute( $settings, 'h2', [
+		return Html_Tag_Computer::compute( $settings, 'h2', [
 			Html_Tag_Computer::FOLLOW_LINK_OPTION => static::html_tag_follows_link(),
 		] );
-
-		// Inside a heading, paragraph, inline or button container the text has to be inline.
-		return Phrasing_Content::resolve_child_tag( $tag );
 	}
 
 	protected static function define_props_schema(): array {
@@ -70,7 +66,7 @@ class Atomic_Heading extends Atomic_Widget_Base {
 			'tag' => String_Prop_Type::make()
 				->enum( [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span' ] )
 				->default( 'h2' )
-				->description( 'The HTML tag for the heading element. One of: h1, h2, h3, h4, h5, h6, or span. Do not use p or div. Use span when the heading sits inside a container whose tag is h1-h6, p, span or button (one heading or paragraph made of parts).' ),
+				->description( 'The HTML tag for the heading element. One of: h1, h2, h3, h4, h5, h6, or span. Do not use p or div.' ),
 
 			'title' => Escaped_Html_Prop_Type::make()
 				->default( __( 'This is a title', 'elementor' ) )

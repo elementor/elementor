@@ -4,7 +4,7 @@ import WpAdminPage from '../../../pages/wp-admin-page';
 
 export type ElementType = 'e-button' | 'e-divider' | 'e-heading' | 'e-image' | 'e-paragraph' | 'e-svg' | 'e-tabs' | 'e-youtube' |'e-div-block' | 'e-flexbox';
 export type Tag = 'div' | 'header' | 'section' | 'article' | 'aside' | 'footer' | 'main' | 'nav' | 'a' | TextTag;
-export type TextTag = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'span' | 'button';
+export type TextTag = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'span';
 
 const TOGGLE_LINK_SELECTOR = ' *[aria-label="Toggle link"]';
 
@@ -56,7 +56,7 @@ export class AtomicHelper {
 		const optionLocator = this.page.locator( optionSelector );
 		const showMore = this.page.getByRole( 'option', { name: 'Show more' } );
 
-		// Container lists keep the text tags (headings, paragraph, inline, button) under "Show more".
+		// Container lists keep the heading and inline tags under "Show more".
 		if ( ! await optionLocator.isVisible() && await showMore.isVisible() ) {
 			await showMore.click();
 		}

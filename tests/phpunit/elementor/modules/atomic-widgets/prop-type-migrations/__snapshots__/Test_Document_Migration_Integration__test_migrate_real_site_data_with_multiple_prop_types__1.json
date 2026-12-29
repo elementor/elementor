@@ -193,7 +193,7 @@
         "value": []
       },
       "tag": {
-        "$$type": "html-tag",
+        "$$type": "string",
         "value": "section"
       }
     },

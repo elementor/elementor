@@ -9,7 +9,6 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Dimensions_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Font_Family_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Html_Tag_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Icon_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
@@ -70,7 +69,7 @@ class Icon_Button {
 	private static function template(): array {
 		return Element_Builder::make( 'e-flexbox' )
 			->part( 'root' )
-			->settings( [ 'tag' => Html_Tag_Prop_Type::generate( 'button' ) ] )
+			->settings( [ 'tag' => String_Prop_Type::generate( 'button' ) ] )
 			->children( [
 				Widget_Builder::make( 'e-paragraph' )
 					->part( 'label' )
@@ -81,7 +80,6 @@ class Icon_Button {
 					->build(),
 				Element_Builder::make( 'e-flexbox' )
 					->part( 'icon_box' )
-					->settings( [ 'tag' => Html_Tag_Prop_Type::generate( 'span' ) ] )
 					->children( [
 						Widget_Builder::make( 'e-svg' )
 							->part( 'icon' )

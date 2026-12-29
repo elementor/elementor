@@ -311,22 +311,3 @@
 		}
 	}
 }
-
-// An atomic container can be a heading, a paragraph, an inline part or a button (ED-27130). The tag is about meaning
-// only: reset what browsers, themes and the kit give these tags, so switching the tag doesn't change the look.
-// Two classes beat theme and kit tag rules (`h2`, `.elementor-kit-1 h2`) and tie with atomic styles (`.elementor .e-…`),
-// which load later and win.
-.e-con.e-atomic-element:where(h1, h2, h3, h4, h5, h6, p, span, button) {
-	font: inherit;
-	color: inherit;
-	letter-spacing: inherit;
-	text-transform: inherit;
-	text-align: inherit;
-}
-
-.e-con.e-atomic-element:where(button) {
-	background: none;
-	border: 0;
-	border-radius: 0;
-	cursor: pointer;
-}

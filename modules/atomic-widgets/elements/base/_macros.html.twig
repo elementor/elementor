@@ -2,12 +2,6 @@
 {%- if tag %}e-default-{{ tag | e('html_attr') }}{% endif -%}
 {%- endmacro -%}
 
-{#- A container that is a heading, paragraph or inline part keeps the default style of a div, so switching its tag doesn't change its look. -#}
-{%- macro container_default_style_tag(tag) -%}
-{{- tag in ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span'] ? 'div' : tag -}}
-{%- endmacro -%}
-
-{#- A container that is a button doesn't submit the form it sits in. -#}
 {#- A button chosen as the HTML tag gets type="button", so it never submits a form. An action link's button stays as it was. -#}
 {%- macro render_container_button_type(tag, link) -%}
 {%- set has_link = link is not empty and ((link.href | default('')) is not empty or (link.attributes | default('')) is not empty) -%}

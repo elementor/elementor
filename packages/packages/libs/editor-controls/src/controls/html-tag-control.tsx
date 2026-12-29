@@ -1,13 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { getElementLabel } from '@elementor/editor-elements';
-import {
-	getTagPropType,
-	htmlTagPropTypeUtil,
-	isPhrasingHtmlTag,
-	stringPropTypeUtil,
-	type StringPropValue,
-} from '@elementor/editor-props';
+import { stringPropTypeUtil, type StringPropValue } from '@elementor/editor-props';
 import { CollapseIcon, MenuListItem } from '@elementor/editor-ui';
 import { Select, type SelectChangeEvent, Stack, styled, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -40,15 +34,11 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 		context: { elementId },
 	} = props;
 
-	// Containers store the tag as `html-tag`, other elements (background video) as `string`.
-	const { propType: boundPropType } = useBoundProp();
-	const propTypeUtil =
-		getTagPropType( boundPropType )?.key === htmlTagPropTypeUtil.key ? htmlTagPropTypeUtil : stringPropTypeUtil;
-	const { value, setValue, disabled, placeholder } = useBoundProp( propTypeUtil );
+	const { value, setValue, disabled, placeholder } = useBoundProp( stringPropTypeUtil );
 	const [ isExpanded, setIsExpanded ] = useState( false );
 	const { mainOptions, moreOptions } = splitOptions( options );
 	// A chosen text tag would be hidden in the collapsed list.
-	const isMoreAlwaysShown = isPhrasingHtmlTag( value );
+	const isMoreAlwaysShown = isTextTag( value );
 	const hasShowMoreRow = moreOptions.length > 0 && ! isMoreAlwaysShown;
 	const isMoreShown = isExpanded || isMoreAlwaysShown;
 	const handleChange = ( event: SelectChangeEvent< StringPropValue[ 'value' ] > ) => {
@@ -134,14 +124,18 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 
 const SHOW_MORE_ROW_KEY = 'show-more';
 
+const TEXT_TAGS = [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span' ];
+
+const isTextTag = ( tag: string | null | undefined ) => !! tag && TEXT_TAGS.includes( tag );
+
 /**
- * The text tags (headings, paragraph, inline, button) go under "Show more" when layout tags come before them,
+ * The text tags (headings, paragraph, inline) go under "Show more" when layout tags come before them,
  * so a container's list starts with its layout tags. A list of text tags only (heading, paragraph) stays whole.
  * @param options
  */
 function splitOptions( options: SelectOption[] ): { mainOptions: SelectOption[]; moreOptions: SelectOption[] } {
-	const mainOptions = options.filter( ( option ) => ! isPhrasingHtmlTag( option.value ) );
-	const moreOptions = options.filter( ( option ) => isPhrasingHtmlTag( option.value ) );
+	const mainOptions = options.filter( ( option ) => ! isTextTag( option.value ) );
+	const moreOptions = options.filter( ( option ) => isTextTag( option.value ) );
 
 	if ( ! mainOptions.length || ! moreOptions.length ) {
 		return { mainOptions: options, moreOptions: [] };

@@ -2,12 +2,11 @@
 
 namespace Elementor\Testing\Modules\AtomicWidgets;
 
-use Elementor\Modules\AtomicWidgets\Elements\Atomic_Heading\Atomic_Heading;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Paragraph\Atomic_Paragraph;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Container_Html_Tag;
 use Elementor\Modules\AtomicWidgets\Elements\Div_Block\Div_Block;
 use Elementor\Modules\AtomicWidgets\Elements\Flexbox\Flexbox;
 use Elementor\Modules\AtomicWidgets\Elements\Grid\Grid;
-use Elementor\Modules\AtomicWidgets\PropTypes\Html_Tag_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -16,102 +15,75 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Containers that are a heading, paragraph, inline part or button (ED-27130).
+ * Flexbox and Div block containers that are one heading made of parts (ED-27130).
  */
 class Test_Container_Text_Tags extends Elementor_Test_Base {
 
 	/**
 	 * @dataProvider containers_data_provider
 	 */
-	public function test_schema__offers_heading_paragraph_inline_and_button_tags( string $class ) {
+	public function test_schema__offers_heading_and_inline_tags( string $class ) {
 		// Act.
-		$schema_prop_type = $class::get_props_schema()['tag'];
-		$tag_prop_type = Html_Tag_Prop_Type::find_tag_prop_type( $schema_prop_type );
+		$tag_prop_type = $class::get_props_schema()['tag'];
 
 		// Assert.
-		$this->assertInstanceOf( Html_Tag_Prop_Type::class, $tag_prop_type );
-		$this->assertTrue( $schema_prop_type->validate( Html_Tag_Prop_Type::generate( 'h2' ) ) );
-
-		foreach ( [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span', 'button' ] as $tag ) {
-			$this->assertContains( $tag, $tag_prop_type->get_enum(), "{$class} is missing {$tag}" );
-			$this->assertTrue( $tag_prop_type->validate( Html_Tag_Prop_Type::generate( $tag ) ) );
+		foreach ( [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'div', 'section', 'nav', 'a', 'button' ] as $tag ) {
+			$this->assertTrue( $tag_prop_type->validate( String_Prop_Type::generate( $tag ) ), "{$class} refuses {$tag}" );
 		}
 
-		$this->assertFalse( $tag_prop_type->validate( Html_Tag_Prop_Type::generate( 'ul' ) ) );
+		foreach ( [ 'p', 'ul' ] as $tag ) {
+			$this->assertFalse( $tag_prop_type->validate( String_Prop_Type::generate( $tag ) ), "{$class} accepts {$tag}" );
+		}
 	}
 
-	public function test_prop_type__accepts_a_string_typed_tag_and_saves_it_with_its_own_type() {
-		// Arrange: the schema's prop type, wrapped in a union, is what saving validates against.
-		$tag_prop_type = Flexbox::get_props_schema()['tag'];
-		$legacy_value = String_Prop_Type::generate( 'section' );
-
+	public function test_schema__grid_keeps_its_layout_tags() {
 		// Act.
-		$is_valid = $tag_prop_type->validate( $legacy_value );
-		$sanitized = $tag_prop_type->sanitize( $legacy_value );
+		$tag_prop_type = Grid::get_props_schema()['tag'];
 
 		// Assert.
-		$this->assertTrue( $is_valid );
-		$this->assertSame( [ '$$type' => 'html-tag', 'value' => 'section' ], $sanitized );
+		$this->assertFalse( $tag_prop_type->validate( String_Prop_Type::generate( 'h2' ) ) );
 	}
 
-	public function test_render__heading_container_renders_its_parts_inline() {
+	public function test_control__lists_layout_tags_then_headings_and_inline() {
+		// Act.
+		$values = array_column( Container_Html_Tag::get_options(), 'value' );
+
+		// Assert.
+		$this->assertSame(
+			[ 'div', 'header', 'section', 'article', 'aside', 'footer', 'main', 'nav', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span' ],
+			$values
+		);
+	}
+
+	public function test_render__heading_container_gets_the_heading_default_style_and_leaves_its_children_as_set() {
 		// Arrange.
 		$instance = new Flexbox( [
 			'id' => 'headline',
 			'elType' => Flexbox::get_element_type(),
-			'settings' => [ 'tag' => Html_Tag_Prop_Type::generate( 'h2' ) ],
+			'settings' => [ 'tag' => String_Prop_Type::generate( 'h2' ) ],
 		] );
-		$instance->add_child( $this->make_widget( 'before', Atomic_Paragraph::get_element_type() ) );
-		$instance->add_child( [
-			'id' => 'words',
-			'elType' => Div_Block::get_element_type(),
-			'settings' => [],
-			'elements' => [
-				$this->make_widget( 'word', Atomic_Heading::get_element_type(), [ 'tag' => String_Prop_Type::generate( 'h3' ) ] ),
-			],
-		] );
+		$instance->add_child( $this->make_widget( 'before', Atomic_Paragraph::get_element_type(), [ 'tag' => String_Prop_Type::generate( 'span' ) ] ) );
+		$instance->add_child( $this->make_widget( 'after', Atomic_Paragraph::get_element_type() ) );
 
 		// Act.
 		$html = $this->render( $instance );
 
 		// Assert.
 		$this->assertStringStartsWith( '<h2', $html );
-		$this->assertSame( 1, substr_count( $html, '<h2' ) );
-		$this->assertStringNotContainsString( '<div', $html );
-		$this->assertStringNotContainsString( '<p', $html );
-		$this->assertStringNotContainsString( '<h3', $html );
-		$this->assertSame( 3, substr_count( $html, '<span' ) );
+		$this->assertStringContainsString( 'e-default-h2', $html );
+		$this->assertStringContainsString( '<span', $html );
+		$this->assertStringContainsString( '<p', $html, 'Children keep the tag they were given.' );
 	}
 
-	public function test_render__heading_container_keeps_the_look_of_a_div() {
+	/**
+	 * @dataProvider containers_data_provider
+	 */
+	public function test_render__button_container_does_not_submit_a_form( string $class ) {
 		// Arrange.
-		$instance = new Div_Block( [
-			'id' => 'sentence',
-			'elType' => Div_Block::get_element_type(),
-			'settings' => [ 'tag' => Html_Tag_Prop_Type::generate( 'p' ) ],
-		] );
-
-		// Act.
-		$html = $this->render( $instance );
-
-		// Assert.
-		$this->assertStringStartsWith( '<p', $html );
-		$this->assertStringContainsString( 'e-default-div', $html );
-		$this->assertStringNotContainsString( 'e-default-p', $html );
-	}
-
-	public function test_render__button_container_is_a_plain_button_with_inline_parts() {
-		// Arrange.
-		$instance = new Flexbox( [
+		$instance = new $class( [
 			'id' => 'cta',
-			'elType' => Flexbox::get_element_type(),
-			'settings' => [ 'tag' => Html_Tag_Prop_Type::generate( 'button' ) ],
-		] );
-		$instance->add_child( [
-			'id' => 'inner-button',
-			'elType' => Div_Block::get_element_type(),
-			'settings' => [ 'tag' => Html_Tag_Prop_Type::generate( 'button' ) ],
-			'elements' => [],
+			'elType' => $class::get_element_type(),
+			'settings' => [ 'tag' => String_Prop_Type::generate( 'button' ) ],
 		] );
 
 		// Act.
@@ -120,24 +92,21 @@ class Test_Container_Text_Tags extends Elementor_Test_Base {
 		// Assert.
 		$this->assertStringStartsWith( '<button', $html );
 		$this->assertStringContainsString( 'type="button"', $html );
-		$this->assertSame( 1, substr_count( $html, '<button' ), 'A button inside a button renders as span.' );
-		$this->assertStringContainsString( '<span', $html );
 	}
 
-	public function test_render__action_link_button_keeps_its_content_as_before() {
+	public function test_render__action_link_button_keeps_its_markup() {
 		// Arrange.
 		$instance = new Div_Block( [
 			'id' => 'action',
 			'elType' => Div_Block::get_element_type(),
 			'settings' => [
-				'tag' => Html_Tag_Prop_Type::generate( 'button' ),
+				'tag' => String_Prop_Type::generate( 'button' ),
 				'link' => [
 					'href' => 'https://example.com',
 					'tag' => 'button',
 				],
 			],
 		] );
-		$instance->add_child( $this->make_widget( 'text', Atomic_Paragraph::get_element_type() ) );
 
 		// Act.
 		$html = $this->render( $instance );
@@ -145,31 +114,12 @@ class Test_Container_Text_Tags extends Elementor_Test_Base {
 		// Assert.
 		$this->assertStringStartsWith( '<button', $html );
 		$this->assertStringNotContainsString( 'type="button"', $html );
-		$this->assertStringContainsString( '<p', $html );
-	}
-
-	public function test_render__layout_container_children_keep_their_tags() {
-		// Arrange.
-		$instance = new Grid( [
-			'id' => 'layout',
-			'elType' => Grid::get_element_type(),
-			'settings' => [ 'tag' => Html_Tag_Prop_Type::generate( 'section' ) ],
-		] );
-		$instance->add_child( $this->make_widget( 'text', Atomic_Paragraph::get_element_type() ) );
-
-		// Act.
-		$html = $this->render( $instance );
-
-		// Assert.
-		$this->assertStringStartsWith( '<section', $html );
-		$this->assertStringContainsString( '<p', $html );
 	}
 
 	public function containers_data_provider(): array {
 		return [
 			'flexbox' => [ Flexbox::class ],
 			'div block' => [ Div_Block::class ],
-			'grid' => [ Grid::class ],
 		];
 	}
 

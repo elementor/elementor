@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createMockPropType, renderControl } from 'test-utils';
-import { htmlTagPropTypeUtil } from '@elementor/editor-props';
+import { stringPropTypeUtil } from '@elementor/editor-props';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { HtmlTagControl } from '../html-tag-control';
@@ -10,7 +10,7 @@ jest.mock( '@elementor/editor-elements', () => ( {
 	getElementLabel: jest.fn( () => 'Flexbox' ),
 } ) );
 
-const propType = createMockPropType( { kind: 'plain', key: 'html-tag' } );
+const propType = createMockPropType( { kind: 'plain', key: 'string' } );
 
 const CONTAINER_OPTIONS = [
 	{ label: 'Div', value: 'div' },
@@ -18,9 +18,7 @@ const CONTAINER_OPTIONS = [
 	{ label: 'Nav', value: 'nav' },
 	{ label: 'H1', value: 'h1' },
 	{ label: 'H2', value: 'h2' },
-	{ label: 'Paragraph', value: 'p' },
 	{ label: 'Inline (span)', value: 'span' },
-	{ label: 'Button', value: 'button' },
 ];
 
 function renderTagControl( value: string | null, options = CONTAINER_OPTIONS ) {
@@ -28,7 +26,7 @@ function renderTagControl( value: string | null, options = CONTAINER_OPTIONS ) {
 
 	renderControl( <HtmlTagControl options={ options } context={ { elementId: 'container' } } />, {
 		setValue,
-		value: value ? htmlTagPropTypeUtil.create( value ) : null,
+		value: value ? stringPropTypeUtil.create( value ) : null,
 		bind: 'tag',
 		propType,
 	} );
@@ -60,7 +58,7 @@ describe( 'HtmlTagControl', () => {
 		fireEvent.click( screen.getByRole( 'option', { name: 'H2' } ) );
 
 		// Assert.
-		expect( setValue ).toHaveBeenCalledWith( htmlTagPropTypeUtil.create( 'h2' ) );
+		expect( setValue ).toHaveBeenCalledWith( stringPropTypeUtil.create( 'h2' ) );
 	} );
 
 	it( 'shows the text tags when Enter is pressed on "Show more"', () => {
@@ -76,7 +74,7 @@ describe( 'HtmlTagControl', () => {
 		fireEvent.keyDown( row, { key: 'Enter' } );
 
 		// Assert.
-		expect( screen.getByRole( 'option', { name: 'Paragraph' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'option', { name: 'Inline (span)' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'starts collapsed again each time the list opens', () => {

@@ -98,19 +98,6 @@ export {
 	isElementAnchored,
 	type LinkInLinkRestriction,
 } from './link-restriction';
-export {
-	BUTTON_HTML_TAG,
-	canElementTypeBeInline,
-	findPhrasingAncestor,
-	getElementTypeOf,
-	getRenderedHtmlTag,
-	getTagSettingValue,
-	getTagsAllowedInsidePhrasing,
-	INLINE_HTML_TAG,
-	isPhrasingContainer,
-	LINK_HTML_TAG,
-	type PhrasingAncestor,
-} from './phrasing-restriction';
 export { ELEMENT_STYLE_CHANGE_EVENT, styleRerenderEvents } from './styles/consts';
 export {
 	createElementStyle,

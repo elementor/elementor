@@ -77,11 +77,6 @@
       "fromType": "string",
       "toType": "cursor",
       "path": "operations/string-to-cursor.json"
-    },
-    "string-to-html-tag": {
-      "fromType": "string",
-      "toType": "html-tag",
-      "path": "operations/string-to-html-tag.json"
     }
   }
 }

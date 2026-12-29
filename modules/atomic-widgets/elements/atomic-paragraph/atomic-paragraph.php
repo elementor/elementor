@@ -8,7 +8,6 @@ use Elementor\Modules\AtomicWidgets\Controls\Types\Link_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Select_Control;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Has_Template;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Html_Tag_Computer;
-use Elementor\Modules\AtomicWidgets\Elements\Base\Phrasing_Content;
 use Elementor\Modules\AtomicWidgets\Elements\Promotions\Has_Ally_Promotion_Notice;
 use Elementor\Modules\AtomicWidgets\PropTypes\Classes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
@@ -55,12 +54,9 @@ class Atomic_Paragraph extends Atomic_Widget_Base {
 	}
 
 	public static function get_computed_html_tag( array $settings ): string {
-		$tag = Html_Tag_Computer::compute( $settings, 'p', [
+		return Html_Tag_Computer::compute( $settings, 'p', [
 			Html_Tag_Computer::FOLLOW_LINK_OPTION => static::html_tag_follows_link(),
 		] );
-
-		// Inside a heading, paragraph, inline or button container the text has to be inline.
-		return Phrasing_Content::resolve_child_tag( $tag );
 	}
 
 	protected static function define_props_schema(): array {
@@ -76,7 +72,7 @@ class Atomic_Paragraph extends Atomic_Widget_Base {
 			'tag' => String_Prop_Type::make()
 				->enum( [ 'p', 'span' ] )
 				->default( 'p' )
-				->description( 'The HTML tag for the paragraph element. One of: p or span. Do not use heading or div tags. Use span when the paragraph sits inside a container whose tag is h1-h6, p, span or button (one heading or paragraph made of parts).' ),
+				->description( 'The HTML tag for the paragraph element. One of: p or span. Do not use heading or div tags.' ),
 
 			'link' => Link_Prop_Type::make(),
 

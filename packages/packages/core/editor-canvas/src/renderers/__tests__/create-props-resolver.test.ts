@@ -215,39 +215,6 @@ describe( 'createPropsResolver', () => {
 		expect( result ).toEqual( { int: 2, greet: null } );
 	} );
 
-	it( 'should resolve a tag saved as `string` for an `html-tag` prop, also inside a union', async () => {
-		// Arrange.
-		const transformers = createTransformersRegistry().registerFallback(
-			createTransformer( ( value: string ) => value )
-		);
-		const htmlTag = createMockPropType( { kind: 'plain', key: 'html-tag' } );
-
-		const resolve = createPropsResolver( {
-			transformers,
-			schema: {
-				tag: htmlTag,
-				wrapped: createMockPropType( {
-					kind: 'union',
-					prop_types: {
-						'html-tag': htmlTag,
-						overridable: createMockPropType( { kind: 'plain', key: 'overridable' } ),
-					},
-				} ),
-			},
-		} );
-
-		// Act.
-		const result = await resolve( {
-			props: {
-				tag: { $$type: 'string', value: 'h2' },
-				wrapped: { $$type: 'string', value: 'p' },
-			},
-		} );
-
-		// Assert.
-		expect( result ).toEqual( { tag: 'h2', wrapped: 'p' } );
-	} );
-
 	it( 'should skip props when their transformer throws an error', async () => {
 		const transformers = createTransformersRegistry()
 			.register(

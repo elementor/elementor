@@ -4,7 +4,6 @@ export * from './border-width';
 export * from './classes';
 export * from './color';
 export * from './cursor';
-export * from './html-tag';
 export * from './flex';
 export * from './font-family';
 export * from './image';

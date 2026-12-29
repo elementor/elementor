@@ -3,7 +3,6 @@ namespace Elementor\Modules\AtomicWidgets\Elements\Div_Block;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Has_Element_Template;
-use Elementor\Modules\AtomicWidgets\Elements\Base\Has_Phrasing_Content;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Container_Html_Tag;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Html_Tag_Computer;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
@@ -23,9 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Div_Block extends Atomic_Element_Base {
-	use Has_Element_Template, Has_Phrasing_Content {
-		Has_Phrasing_Content::build_template_context insteadof Has_Element_Template;
-	}
+	use Has_Element_Template;
 
 	const BASE_STYLE_KEY = 'base';
 
@@ -38,7 +35,7 @@ class Div_Block extends Atomic_Element_Base {
 		return 'e-div-block';
 	}
 
-	public static $widget_description = 'A block container (div by default, see the tag prop for headings and paragraphs made of parts) for grouping and wrapping content, with default styles (see llm_guidance.default_styles).';
+	public static $widget_description = 'A block container (div by default, see the tag prop for a heading made of parts) for grouping and wrapping content, with default styles (see llm_guidance.default_styles).';
 
 	public static function get_element_type(): string {
 		return 'e-div-block';
