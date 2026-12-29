@@ -6,10 +6,15 @@ import { Box, Collapse, Divider, ListItemButton, ListItemText, Stack, type Theme
 import { useStateByElement } from '../hooks/use-state-by-element';
 import { type Removable, RemovableButton } from './removable';
 
-// The chevron sits in the header's inline padding, so the title starts where the section content does; a section
-// without one (e.g. a hidden removable part) keeps its space, so the titles of all sections line up.
+// The chevron sits before the title, inset from the panel edge; the section content starts where the title does,
+// so the titles line up with the field labels. A section without a chevron (e.g. a hidden removable part) keeps
+// its space, so the titles of all sections line up too.
+const HEADER_INSET = 1;
 const CHEVRON_SIZE = 16;
+const CHEVRON_GAP = 0.5;
 const CONTENT_PADDING = 2;
+const contentPaddingStart = ( theme: Theme ) =>
+	`calc(${ theme.spacing( HEADER_INSET + CHEVRON_GAP ) } + ${ CHEVRON_SIZE }px)`;
 
 type Props = PropsWithChildren< {
 	title: string;
@@ -106,7 +111,7 @@ export function Section( {
 			disableRipple
 			sx={ {
 				'&:hover': { backgroundColor: 'transparent' },
-				paddingInlineStart: 0,
+				paddingInlineStart: HEADER_INSET,
 				...( ! collapsible && { cursor: 'default' } ),
 				...( removable && { flexGrow: 1, paddingInlineEnd: 1 } ),
 			} }
@@ -114,11 +119,10 @@ export function Section( {
 			<Box
 				sx={ {
 					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'center',
 					flexShrink: 0,
 					height: CHEVRON_SIZE,
-					width: ( theme: Theme ) => theme.spacing( CONTENT_PADDING ),
+					marginInlineEnd: CHEVRON_GAP,
+					width: CHEVRON_SIZE,
 				} }
 			>
 				{ collapsible && (
@@ -168,7 +172,13 @@ export function Section( {
 				unmountOnExit={ unmountOnExit }
 			>
 				<SectionRefContext.Provider value={ ref }>
-					<Stack ref={ ref } gap={ 2.5 } p={ CONTENT_PADDING } aria-label={ `${ title } section content` }>
+					<Stack
+						ref={ ref }
+						gap={ 2.5 }
+						p={ CONTENT_PADDING }
+						sx={ { paddingInlineStart: contentPaddingStart } }
+						aria-label={ `${ title } section content` }
+					>
 						{ children }
 					</Stack>
 				</SectionRefContext.Provider>
