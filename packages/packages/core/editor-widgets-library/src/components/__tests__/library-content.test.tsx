@@ -87,6 +87,22 @@ describe( 'LibraryContent', () => {
 		expect( await screen.findByRole( 'button', { name: 'Pricing card' } ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'alert' ) ).not.toBeInTheDocument();
 		expect( get ).toHaveBeenCalledTimes( 2 );
+		expect( get ).toHaveBeenLastCalledWith( 'elementor/v1/widgets-library', { params: { retry: true } } );
+	} );
+
+	it( 'should show the error screen again when the retry fails', async () => {
+		// Arrange.
+		const { get, reject } = mockLibraryRequest();
+		reject();
+		reject();
+		renderWithQuery( <LibraryContent /> );
+
+		// Act.
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Try again' } ) );
+
+		// Assert.
+		await waitFor( () => expect( get ).toHaveBeenCalledTimes( 2 ) );
+		expect( await screen.findByRole( 'button', { name: 'Try again' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should filter the cards, and restore them when the search is cleared', async () => {
