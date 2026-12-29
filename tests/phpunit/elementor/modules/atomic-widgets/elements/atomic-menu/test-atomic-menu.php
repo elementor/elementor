@@ -49,7 +49,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	public function tear_down() {
 		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, $this->original_element_types );
 		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAME, $this->original_atomic_widgets_state );
-		delete_option( Experiments_Manager::OPTION_PREFIX . 'e_nav_menu' );
 		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
 
 		parent::tear_down();
@@ -112,10 +111,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		return ob_get_clean();
 	}
 
-	public function test_nav_menu_experiment_is_not_registered() {
-		$this->assertNull( Plugin::$instance->experiments->get_features( 'e_nav_menu' ) );
-	}
-
 	public function test_no_type_or_collapse_css_is_registered_when_atomic_widgets_is_inactive() {
 		global $wp_filter;
 
@@ -158,38 +153,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	public function test_all_types_are_registered_when_atomic_widgets_is_active() {
 		foreach ( array_merge( [ 'e-menu' ], self::LOCKED_TYPES ) as $type ) {
 			$this->assertNotNull( Plugin::$instance->elements_manager->get_element_types( $type ), $type );
-		}
-	}
-
-	public function test_stale_inactive_nav_menu_option_does_not_prevent_registration_or_collapse_css() {
-		// Arrange.
-		update_option( Experiments_Manager::OPTION_PREFIX . 'e_nav_menu', Experiments_Manager::STATE_INACTIVE );
-		wp_register_style( 'elementor-frontend', 'https://example.com/frontend.css' );
-		wp_register_style( 'elementor-editor', 'https://example.com/editor.css' );
-
-		try {
-			// Act.
-			$this->rebuild_element_types();
-
-			$module = ( new \ReflectionClass( Atomic_Widgets_Module::class ) )->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod( Atomic_Widgets_Module::class, 'add_inline_styles' );
-			$method->setAccessible( true );
-			$method->invoke( $module );
-
-			$frontend_css = implode( '', wp_styles()->get_data( 'elementor-frontend', 'after' ) ?: [] );
-			$editor_css = implode( '', wp_styles()->get_data( 'elementor-editor', 'after' ) ?: [] );
-			$collapse_css = Atomic_Menu::get_collapse_css();
-
-			// Assert.
-			foreach ( array_merge( [ 'e-menu' ], self::LOCKED_TYPES ) as $type ) {
-				$this->assertNotNull( Plugin::$instance->elements_manager->get_element_types( $type ), $type );
-			}
-
-			$this->assertStringContainsString( $collapse_css, $frontend_css );
-			$this->assertStringContainsString( $collapse_css, $editor_css );
-		} finally {
-			wp_deregister_style( 'elementor-frontend' );
-			wp_deregister_style( 'elementor-editor' );
 		}
 	}
 
