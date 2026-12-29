@@ -23,6 +23,7 @@ class Test_Stored_Definition_Loading extends Elementor_Test_Base {
 	const SITE_ID = Composite_Widgets_Registry_Factory::SITE_WIDGET_ID;
 	const CODE_ID = Composite_Widgets_Registry_Factory::CODE_WIDGET_ID;
 	const UNKNOWN_KEY = 'added_by_a_newer_version';
+	const UNKNOWN_NAME = 'added-by-a-newer-version';
 	const INCORRECT_USAGE = Widgets_Definitions_Registry::class . '::register';
 	const RELEASED_DEFINITIONS = __DIR__ . '/../fixtures/stored-definitions/*/*.json';
 	const BROKEN_RELEASE_HINT = 'A saved widget from a released version no longer registers, so its copies would disappear from live pages. Add a migration for stored definitions instead of editing the fixture.';
@@ -58,6 +59,99 @@ class Test_Stored_Definition_Loading extends Elementor_Test_Base {
 			'too many presets' => [ Style_Preset_Rules::MAX_PRESETS + 1, 1 ],
 			'too many options in a preset' => [ 1, Style_Preset_Rules::MAX_OPTIONS_PER_PRESET + 1 ],
 		];
+	}
+
+	/**
+	 * @dataProvider newer_style_provider
+	 */
+	public function test_site_definition__drops_only_the_styles_this_version_cant_use( callable $save_by_a_newer_version ) {
+		// Arrange.
+		$definition = Composite_Widgets_Registry_Factory::definition( self::SITE_ID );
+		$defaults = &$definition['style']['defaults']['root']['variants'];
+		$option = &$definition['style']['sections'][0][ Style_Sections::FIELDS_KEY ][0]['options'][0]['styles']['title']['variants'];
+		$defaults = $save_by_a_newer_version( $defaults[0] );
+		$option = $save_by_a_newer_version( $option[0] );
+
+		// Act.
+		$registry = $this->register_site_definition( $definition );
+
+		// Assert.
+		$healthy = $this->register_site_definition( Composite_Widgets_Registry_Factory::definition( self::SITE_ID ) );
+		$this->assertSame( $healthy->get( self::SITE_ID )['style'], $registry->get( self::SITE_ID )['style'] );
+	}
+
+	public function newer_style_provider(): array {
+		return [
+			'unknown style prop' => [ fn ( array $variant ) => [ $this->with_prop( $variant, self::UNKNOWN_NAME, [
+				'$$type' => 'color',
+				'value' => '#000000',
+			] ) ] ],
+			'unsupported value' => [ fn ( array $variant ) => [ $this->with_prop( $variant, 'width', [
+				'$$type' => self::UNKNOWN_NAME,
+				'value' => 1,
+			] ) ] ],
+			'unknown state' => [ fn ( array $variant ) => [ $this->with_meta( $variant, 'state', self::UNKNOWN_NAME ), $variant ] ],
+			'unknown breakpoint' => [ fn ( array $variant ) => [ $this->with_meta( $variant, 'breakpoint', self::UNKNOWN_NAME ), $variant ] ],
+		];
+	}
+
+	public function test_site_definition__drops_quick_edits_of_unknown_style_props() {
+		// Arrange.
+		$definition = Composite_Widgets_Registry_Factory::definition( self::SITE_ID );
+		$quick_edit = [
+			'label' => 'Added later',
+			'style_prop' => self::UNKNOWN_NAME,
+			'targets' => [ 'root' ],
+		];
+		$definition['style']['sections'][0][ Style_Sections::FIELDS_KEY ][] = $quick_edit;
+		array_unshift( $definition['style']['sections'], [
+			'section' => 'Added later',
+			Style_Sections::FIELDS_KEY => [ $quick_edit ],
+		] );
+
+		// Act.
+		$registry = $this->register_site_definition( $definition );
+
+		// Assert.
+		$healthy = $this->register_site_definition( Composite_Widgets_Registry_Factory::definition( self::SITE_ID ) );
+		$this->assertSame( $healthy->get( self::SITE_ID )['style'], $registry->get( self::SITE_ID )['style'] );
+	}
+
+	public function test_site_definition__drops_unknown_editor_settings() {
+		// Arrange.
+		$definition = array_merge( Composite_Widgets_Registry_Factory::repeater_definition(), [ 'id' => self::SITE_ID ] );
+		$item = $definition['template']['elements'][0]['elements'][0];
+		$editor_settings = [
+			'title' => 'Item',
+			self::UNKNOWN_KEY => true,
+		];
+		$definition['template']['elements'][0]['editor_settings'] = $editor_settings;
+		$definition['general'][0]['prototype'] = $item + [ 'editor_settings' => $editor_settings ];
+
+		// Act.
+		$registry = $this->register_site_definition( $definition );
+
+		// Assert.
+		$registered = $registry->get( self::SITE_ID );
+		$this->assertSame( [ 'title' => 'Item' ], $registered['template']['elements'][0]['editor_settings'] );
+		$this->assertSame( [ 'title' => 'Item' ], $registered['general'][0]['prototype']['editor_settings'] );
+	}
+
+	public function test_site_definition__is_rejected_when_a_style_is_malformed() {
+		// Arrange.
+		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
+		$definition = Composite_Widgets_Registry_Factory::definition( self::SITE_ID );
+		$definition['style']['defaults']['root'] = 'not a style';
+
+		// Act.
+		$registry = $this->register_site_definition( $definition );
+
+		// Assert.
+		$this->assertNull( $registry->get( self::SITE_ID ) );
+		$this->assertSame(
+			'style.defaults.root: ' . Definition_Error_Codes::TEMPLATE_STYLE_INVALID,
+			$registry->get_site_rejection_reason( self::SITE_ID )
+		);
 	}
 
 	public function test_site_definition__is_rejected_with_a_reason_when_it_is_really_broken() {
@@ -97,6 +191,7 @@ class Test_Stored_Definition_Loading extends Elementor_Test_Base {
 		return [
 			'unknown keys' => [ Definition_Error_Codes::DEFINITION_KEY_UNKNOWN, $this->with_unknown_keys( self::CODE_ID ) ],
 			'over the preset limit' => [ Definition_Error_Codes::PRESETS_LIMIT_EXCEEDED, $this->with_presets( self::CODE_ID, Style_Preset_Rules::MAX_PRESETS + 1, 1 ) ],
+			'unknown style prop' => [ Definition_Error_Codes::TEMPLATE_STYLE_INVALID, $this->with_unknown_style_prop( self::CODE_ID ) ],
 		];
 	}
 
@@ -141,6 +236,29 @@ class Test_Stored_Definition_Loading extends Elementor_Test_Base {
 		$definition['general'][0]['fields'][0][ self::UNKNOWN_KEY ] = true;
 
 		return $definition;
+	}
+
+	private function with_unknown_style_prop( string $id ): array {
+		$definition = Composite_Widgets_Registry_Factory::definition( $id );
+		$variant = &$definition['style']['defaults']['root']['variants'][0];
+		$variant = $this->with_prop( $variant, self::UNKNOWN_NAME, [
+			'$$type' => 'color',
+			'value' => '#000000',
+		] );
+
+		return $definition;
+	}
+
+	private function with_prop( array $variant, string $style_prop, array $value ): array {
+		$variant['props'][ $style_prop ] = $value;
+
+		return $variant;
+	}
+
+	private function with_meta( array $variant, string $key, string $value ): array {
+		$variant['meta'][ $key ] = $value;
+
+		return $variant;
 	}
 
 	private function with_presets( string $id, int $preset_count, int $option_count ): array {
