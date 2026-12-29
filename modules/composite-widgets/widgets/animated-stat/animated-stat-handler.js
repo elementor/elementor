@@ -11,26 +11,33 @@ const MAX_DURATION_SECONDS = 4;
 const MAX_DELAY_SECONDS = 1;
 
 const OPPOSITE_ALIGN = { start: 'end', end: 'start', left: 'right', right: 'left' };
+const OPPOSITE_JUSTIFY = { normal: 'flex-end', 'flex-start': 'flex-end', 'flex-end': 'flex-start' };
 
 // A part that renders again in the editor tells its widget with this event, which bubbles.
 const PART_RENDERED_EVENT = 'elementor/element/rendered';
 
 const clamp = ( value, min, max ) => Math.min( max, Math.max( min, value ) );
 
+const resetAlign = ( row ) => {
+	row.style.textAlign = '';
+	row.style.justifyContent = '';
+};
+
 /**
  * A row that reads in the other direction than the widget, like `98%` on a Hebrew page, would align its wrapped lines
- * to its own start. They follow the widget's alignment instead.
+ * to its own start. They follow the widget's alignment instead: the parts on each line, and the text inside a part.
  *
  * @param {HTMLElement} row
  * @param {HTMLElement} element
  */
 const alignWithWidget = ( row, element ) => {
-	row.style.textAlign = '';
+	resetAlign( row );
 
 	const rowStyle = getComputedStyle( row );
 
 	if ( rowStyle.direction !== getComputedStyle( element ).direction ) {
 		row.style.textAlign = OPPOSITE_ALIGN[ rowStyle.textAlign ] ?? '';
+		row.style.justifyContent = OPPOSITE_JUSTIFY[ rowStyle.justifyContent ] ?? '';
 	}
 };
 
@@ -120,12 +127,8 @@ const setUp = ( { element, settings, signal, getParts, fireEvent } ) => {
 
 	alignWithWidget( stat.row, element );
 
-	const resetAlign = () => {
-		stat.row.style.textAlign = '';
-	};
-
 	if ( prefersReducedMotion() || stat.start === stat.end ) {
-		return resetAlign;
+		return () => resetAlign( stat.row );
 	}
 
 	// Fields one by one: an object spread brings the transpiler's helpers into the bundle.
@@ -145,7 +148,7 @@ const setUp = ( { element, settings, signal, getParts, fireEvent } ) => {
 	// The handlers' lifecycle aborts the signal, then calls this.
 	return () => {
 		stopCount();
-		resetAlign();
+		resetAlign( stat.row );
 	};
 };
 

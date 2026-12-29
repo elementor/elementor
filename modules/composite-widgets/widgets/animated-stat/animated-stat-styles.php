@@ -109,8 +109,11 @@ class Animated_Stat_Styles {
 				[ 'font-size' => self::px( 40 ) ]
 			),
 			'prefix' => $text,
-			// The div block's own minimum width would pad a short number.
-			'number' => self::style( $row_item + [ 'min-width' => self::auto() ] ),
+			// A container is otherwise as wide as the row, and its minimum width would pad a short number.
+			'number' => self::style( $row_item + [
+				'width' => self::auto(),
+				'min-width' => self::auto(),
+			] ),
 			'suffix' => $text,
 			'caption' => self::style( [
 				'color' => self::inherit_color(),

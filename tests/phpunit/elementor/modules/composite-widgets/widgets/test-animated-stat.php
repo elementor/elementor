@@ -132,7 +132,10 @@ class Test_Animated_Stat extends Elementor_Test_Base {
 			$this->assertSame( 'baseline', $defaults[ $part ]['variants'][0]['props']['align-self']['value'], $part );
 		}
 
-		$this->assertSame( 'auto', $defaults['number']['variants'][0]['props']['min-width']['value']['unit'] );
+		// The number is a container, which is otherwise as wide as the row and keeps a minimum width.
+		foreach ( [ 'width', 'min-width' ] as $prop ) {
+			$this->assertSame( 'auto', $defaults['number']['variants'][0]['props'][ $prop ]['value']['unit'], $prop );
+		}
 	}
 
 	public function test_definition__interactions_can_target_the_row_number_and_caption_and_listen_to_the_count() {

@@ -53,6 +53,7 @@ describe( 'animated stat handler', () => {
 				height: `${ Math.ceil( Math.max( 1, letters ) / LETTERS_IN_A_LINE ) * LINE_HEIGHT_PX }px`,
 				direction: element.closest( '[dir]' )?.dir || 'ltr',
 				textAlign: 'start',
+				justifyContent: 'normal',
 			};
 		} );
 
@@ -524,6 +525,7 @@ describe( 'animated stat handler', () => {
 
 		// Assert.
 		expect( getPart( 'row' ).style.textAlign ).toBe( 'end' );
+		expect( getPart( 'row' ).style.justifyContent ).toBe( 'flex-end' );
 	} );
 
 	it( 'should put everything back when it stops', () => {
