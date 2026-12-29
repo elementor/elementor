@@ -1,8 +1,15 @@
 import { act, renderHook } from '@testing-library/react';
 
 import { getVariables } from '../../../../hooks/use-prop-variables';
+import { applyPlannedVariableChange, resetPendingVariableChanges } from '../../../../mcp/pending-variable-changes';
+import { service } from '../../../../service';
 import { STORAGE_UPDATED_EVENT } from '../../../../storage';
 import { useVariablesManagerState } from '../use-variables-manager-state';
+
+jest.mock( '@elementor/editor-v1-adapters', () => ( {
+	...jest.requireActual( '@elementor/editor-v1-adapters' ),
+	__privateRunCommandSync: jest.fn(),
+} ) );
 
 jest.mock( '../../../../hooks/use-prop-variables', () => ( {
 	getVariables: jest.fn(),
@@ -11,6 +18,34 @@ jest.mock( '../../../../hooks/use-prop-variables', () => ( {
 describe( 'useVariablesManagerState', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
+		localStorage.clear();
+		resetPendingVariableChanges();
+	} );
+
+	it( 'becomes dirty when a pending change is applied and saves it', async () => {
+		// Arrange.
+		const change = { id: 'e-gv-a1b2c3d', type: 'global-color-variable', label: 'fjord-green', value: '#2F6B5E' };
+		jest.mocked( getVariables ).mockImplementation( () => service.variables() );
+		const saveOperations = jest
+			.spyOn( service, 'saveOperations' )
+			.mockResolvedValue( { success: true, watermark: 1, operations: 1 } );
+		jest.spyOn( service, 'load' ).mockResolvedValue( {} );
+		const { result } = renderHook( () => useVariablesManagerState() );
+
+		// Act.
+		act( () => applyPlannedVariableChange( { action: 'create', ...change } ) );
+
+		// Assert.
+		expect( result.current.isDirty ).toBe( true );
+
+		// Act.
+		await act( async () => {
+			await result.current.handleSave();
+		} );
+
+		// Assert.
+		expect( saveOperations ).toHaveBeenCalledWith( [ { type: 'create', variable: change } ] );
+		expect( result.current.isDirty ).toBe( false );
 	} );
 
 	it( 're-reads variables from storage when STORAGE_UPDATED_EVENT fires', () => {

@@ -78,6 +78,35 @@ describe( 'pending-variable-changes', () => {
 		expect( getPendingAbilityOperations() ).toHaveLength( 0 );
 	} );
 
+	it( 'saves additional operations after the pending changes in the same batch', async () => {
+		// Arrange.
+		applyPlannedVariableChange( { action: 'delete', id: 'e-gv-old' } );
+
+		// Act.
+		await savePendingVariableChanges( [ { type: 'delete', id: 'e-gv-manual' } ] );
+
+		// Assert.
+		expect( service.saveOperations ).toHaveBeenCalledTimes( 1 );
+		expect( service.saveOperations ).toHaveBeenCalledWith( [
+			{ type: 'delete', id: 'e-gv-old' },
+			{ type: 'delete', id: 'e-gv-manual' },
+		] );
+	} );
+
+	it( 'saves additional operations after a save that is already in progress', async () => {
+		// Arrange.
+		applyPlannedVariableChange( { action: 'delete', id: 'e-gv-old' } );
+		const saveInProgress = savePendingVariableChanges();
+
+		// Act.
+		await savePendingVariableChanges( [ { type: 'delete', id: 'e-gv-manual' } ] );
+		await saveInProgress;
+
+		// Assert.
+		expect( service.saveOperations ).toHaveBeenCalledTimes( 2 );
+		expect( service.saveOperations ).toHaveBeenLastCalledWith( [ { type: 'delete', id: 'e-gv-manual' } ] );
+	} );
+
 	it( 'keeps the changes queued when the save fails', async () => {
 		// Arrange.
 		jest.mocked( service.saveOperations ).mockRejectedValueOnce( new Error( 'conflict' ) );

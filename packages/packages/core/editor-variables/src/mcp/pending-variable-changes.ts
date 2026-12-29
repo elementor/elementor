@@ -19,8 +19,12 @@ let pendingSave: Promise< unknown > | null = null;
 export const getPendingAbilityOperations = (): AbilityOperation[] =>
 	pendingChanges.map( ( change ) => ( { ...change } ) );
 
+export const hasPendingVariableChanges = () => pendingChanges.length > 0;
+
 export const applyPlannedVariableChange = ( change: PlannedVariableChange ) => {
 	const existing = service.variables()[ change.id ];
+
+	pendingChanges.push( change );
 
 	if ( change.action === 'delete' ) {
 		if ( existing ) {
@@ -39,16 +43,17 @@ export const applyPlannedVariableChange = ( change: PlannedVariableChange ) => {
 		);
 	}
 
-	pendingChanges.push( change );
 	runCommandSync( 'document/save/set-is-modified', { status: true }, { internal: true } );
 };
 
-export const savePendingVariableChanges = () => {
+export const savePendingVariableChanges = ( additionalOperations: BatchOperation[] = [] ): Promise< unknown > => {
 	if ( pendingSave ) {
-		return pendingSave;
+		return additionalOperations.length
+			? pendingSave.then( () => savePendingVariableChanges( additionalOperations ) )
+			: pendingSave;
 	}
 
-	if ( ! pendingChanges.length ) {
+	if ( ! pendingChanges.length && ! additionalOperations.length ) {
 		return Promise.resolve();
 	}
 
@@ -56,7 +61,7 @@ export const savePendingVariableChanges = () => {
 	pendingChanges = [];
 
 	pendingSave = service
-		.saveOperations( changes.map( toBatchOperation ) )
+		.saveOperations( [ ...changes.map( toBatchOperation ), ...additionalOperations ] )
 		.catch( ( error: unknown ) => {
 			pendingChanges = [ ...changes, ...pendingChanges ];
 			throw error;
@@ -70,7 +75,7 @@ export const savePendingVariableChanges = () => {
 
 export const syncPendingVariableChangesWithDocumentSave = () => {
 	registerDataHook( 'dependency', 'document/save/save', () => {
-		savePendingVariableChanges()?.catch( () => {} );
+		savePendingVariableChanges().catch( () => {} );
 
 		return true;
 	} );

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { generateTempId } from '../../../batch-operations';
+import { buildOperationsArray, generateTempId } from '../../../batch-operations';
 import { getVariables } from '../../../hooks/use-prop-variables';
+import { hasPendingVariableChanges, savePendingVariableChanges } from '../../../mcp/pending-variable-changes';
 import { service } from '../../../service';
 import { STORAGE_UPDATED_EVENT, type TVariablesList } from '../../../storage';
 import { generateDuplicateLabel } from '../../../utils/duplicate-label';
@@ -13,7 +14,7 @@ export const useVariablesManagerState = () => {
 	const [ variables, setVariables ] = useState( () => getVariables( false ) );
 	const [ deletedVariables, setDeletedVariables ] = useState< string[] >( [] );
 	const [ isSaveDisabled, setIsSaveDisabled ] = useState( false );
-	const [ isDirty, setIsDirty ] = useState( false );
+	const [ isDirty, setIsDirty ] = useState( hasPendingVariableChanges );
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ searchValue, setSearchValue ] = useState( '' );
 
@@ -21,7 +22,7 @@ export const useVariablesManagerState = () => {
 		const handleStorageUpdated = () => {
 			setVariables( getVariables( false ) );
 			setDeletedVariables( [] );
-			setIsDirty( false );
+			setIsDirty( hasPendingVariableChanges() );
 		};
 
 		window.addEventListener( STORAGE_UPDATED_EVENT, handleStorageUpdated );
@@ -126,18 +127,14 @@ export const useVariablesManagerState = () => {
 	const handleSave = useCallback( async (): Promise< { success: boolean } > => {
 		const originalVariables = getVariables( false );
 		setIsSaving( true );
-		const result = await service.batchSave( originalVariables, variables, deletedVariables );
+		await savePendingVariableChanges( buildOperationsArray( originalVariables, variables, deletedVariables ) );
+		await service.load();
 
-		if ( result.success ) {
-			await service.load();
-			const updatedVariables = service.variables();
+		setVariables( service.variables() );
+		setDeletedVariables( [] );
+		setIsDirty( hasPendingVariableChanges() );
 
-			setVariables( updatedVariables );
-			setDeletedVariables( [] );
-			setIsDirty( false );
-		}
-
-		return { success: result.success };
+		return { success: true };
 	}, [ variables, deletedVariables ] );
 
 	const filteredVariables = useCallback( () => {
