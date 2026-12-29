@@ -9,6 +9,9 @@ use Elementor\Core\Settings\Manager as SettingsManager;
 use Elementor\Includes\TemplateLibrary\Sources\AdminMenuItems\Add_New_Template_Menu_Item;
 use Elementor\Includes\TemplateLibrary\Sources\AdminMenuItems\Saved_Templates_Menu_Item;
 use Elementor\Includes\TemplateLibrary\Sources\AdminMenuItems\Templates_Categories_Menu_Item;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
+use Elementor\Modules\Interactions\Code_Effect_Files;
 use Elementor\Modules\Library\Documents\Library_Document;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -60,6 +63,10 @@ class Source_Local extends Source_Base {
 	 * Elementor template-library temporary files folder.
 	 */
 	const TEMP_FILES_DIR = 'elementor/tmp';
+
+	const CODE_EFFECTS_ASK = 'ask';
+
+	const CODE_EFFECTS_IMPORT = 'import';
 
 	/**
 	 * Elementor template-library bulk export action name.
@@ -817,6 +824,10 @@ class Source_Local extends Source_Base {
 			return $file_data;
 		}
 
+		if ( ! empty( $file_data['code_files'] ) ) {
+			return $this->export_files_as_zip( [ $file_data ], 'elementor-' . $template_id . '-' . gmdate( 'Y-m-d' ) . '.zip' );
+		}
+
 		$this->send_file_headers( $file_data['name'], strlen( $file_data['content'] ) );
 
 		$this->serve_file( $file_data['content'] );
@@ -891,8 +902,29 @@ class Source_Local extends Source_Base {
 	 * @return \WP_Error WordPress error if export failed.
 	 */
 	public function export_multiple_templates( array $template_ids ) {
-		$files = [];
+		$file_datas = [];
 		$template_ids = $this->get_template_ids_for_bulk_export( $template_ids );
+
+		foreach ( $template_ids as $template_id ) {
+			$file_data = $this->prepare_template_export( $template_id );
+
+			if ( is_wp_error( $file_data ) ) {
+				continue;
+			}
+
+			$file_datas[] = $file_data;
+		}
+
+		if ( ! $file_datas ) {
+			return new \WP_Error( 'empty_files', 'There is no files to export (probably all the requested templates are empty).' );
+		}
+
+		return $this->export_files_as_zip( $file_datas, 'elementor-templates-' . gmdate( 'Y-m-d' ) . '.zip' );
+	}
+
+	private function export_files_as_zip( array $file_datas, string $zip_archive_filename ) {
+		$files = [];
+		$code_files = [];
 
 		$wp_upload_dir = wp_upload_dir();
 
@@ -901,14 +933,7 @@ class Source_Local extends Source_Base {
 		// Create temp path if it doesn't exist
 		wp_mkdir_p( $temp_path );
 
-		// Create all json files
-		foreach ( $template_ids as $template_id ) {
-			$file_data = $this->prepare_template_export( $template_id );
-
-			if ( is_wp_error( $file_data ) ) {
-				continue;
-			}
-
+		foreach ( $file_datas as $file_data ) {
 			$complete_path = $temp_path . '/' . $file_data['name'];
 
 			$put_contents = file_put_contents( $complete_path, $file_data['content'] );
@@ -921,14 +946,9 @@ class Source_Local extends Source_Base {
 				'path' => $complete_path,
 				'name' => $file_data['name'],
 			];
-		}
 
-		if ( ! $files ) {
-			return new \WP_Error( 'empty_files', 'There is no files to export (probably all the requested templates are empty).' );
+			$code_files = array_merge( $code_files, $file_data['code_files'] ?? [] );
 		}
-
-		// Create temporary .zip file
-		$zip_archive_filename = 'elementor-templates-' . gmdate( 'Y-m-d' ) . '.zip';
 
 		$zip_archive = new \ZipArchive();
 
@@ -938,6 +958,10 @@ class Source_Local extends Source_Base {
 
 		foreach ( $files as $file ) {
 			$zip_archive->addFile( $file['path'], $file['name'] );
+		}
+
+		foreach ( $code_files as $relative_path => $code ) {
+			$zip_archive->addFromString( $relative_path, $code );
 		}
 
 		$zip_archive->close();
@@ -967,7 +991,7 @@ class Source_Local extends Source_Base {
 	 * @param string $path - The file path.
 	 * @return \WP_Error|array An array of items on success, 'WP_Error' on failure.
 	 */
-	public function import_template( $name, $path, $import_mode = 'match_site' ) {
+	public function import_template( $name, $path, $import_mode = 'match_site', $code_effects_decision = null ) {
 		if ( empty( $path ) ) {
 			return new \WP_Error( 'file_error', 'Please upload a file to import' );
 		}
@@ -979,22 +1003,21 @@ class Source_Local extends Source_Base {
 
 		// If the import file is a Zip file with potentially multiple JSON files
 		if ( 'zip' === pathinfo( $name, PATHINFO_EXTENSION ) ) {
-			$extracted_files = Plugin::$instance->uploads_manager->extract_and_validate_zip( $path, [ 'json' ] );
+			$extracted_files = $this->extract_import_zip( $path );
 
 			if ( is_wp_error( $extracted_files ) ) {
-				// Delete the temporary extraction directory, since it's now not necessary.
-				Plugin::$instance->uploads_manager->remove_file_or_dir( $extracted_files['extraction_directory'] );
-
 				return $extracted_files;
 			}
 
+			$with_code_effects = $this->import_code_effects( $extracted_files['extraction_directory'], $code_effects_decision );
+
 			foreach ( $extracted_files['files'] as $file_path ) {
 				// Skip macOS metadata files and folders
-				if ( false !== strpos( $file_path, '__MACOSX' ) || '.' === basename( $file_path )[0] ) {
+				if ( false !== strpos( $file_path, '__MACOSX' ) || '.' === basename( $file_path )[0] || 'json' !== pathinfo( $file_path, PATHINFO_EXTENSION ) ) {
 					continue;
 				}
 
-				$import_result = $this->import_single_template( $file_path, $import_mode );
+				$import_result = $this->import_single_template( $file_path, $import_mode, $with_code_effects );
 
 				if ( is_wp_error( $import_result ) ) {
 					// Skip failed files
@@ -1018,6 +1041,73 @@ class Source_Local extends Source_Base {
 		}
 
 		return $items;
+	}
+
+	public function get_import_options( $name, $path ) {
+		$options = [
+			'has_code_effects' => false,
+			'can_author_code_effects' => Code_Effect_Authoring::can_author(),
+			'has_global_styles' => false,
+		];
+
+		if ( empty( $path ) || 'zip' !== pathinfo( $name, PATHINFO_EXTENSION ) ) {
+			return $options;
+		}
+
+		Plugin::$instance->uploads_manager->set_elementor_upload_state( true );
+
+		$extracted_files = $this->extract_import_zip( $path );
+
+		if ( is_wp_error( $extracted_files ) ) {
+			return $extracted_files;
+		}
+
+		$options['has_code_effects'] = Code_Effect_Files::directory_has_files( $extracted_files['extraction_directory'] );
+		$options['has_global_styles'] = $this->has_global_styles_in_files( $extracted_files['files'] );
+
+		Plugin::$instance->uploads_manager->remove_file_or_dir( $extracted_files['extraction_directory'] );
+
+		return $options;
+	}
+
+	private function extract_import_zip( $path ) {
+		$extracted_files = Plugin::$instance->uploads_manager->extract_and_validate_zip( $path, [ 'json', Code_Effect_Files::EXTENSION ] );
+
+		if ( is_wp_error( $extracted_files ) ) {
+			$extraction_directory = $extracted_files->get_error_data()['extraction_directory'] ?? null;
+
+			if ( $extraction_directory ) {
+				Plugin::$instance->uploads_manager->remove_file_or_dir( $extraction_directory );
+			}
+		}
+
+		return $extracted_files;
+	}
+
+	private function import_code_effects( string $extraction_directory, $code_effects_decision ): bool {
+		if ( self::CODE_EFFECTS_IMPORT !== $code_effects_decision || ! Code_Effect_Authoring::can_author() ) {
+			return false;
+		}
+
+		Code_Effect_Files::import_from_directory( $extraction_directory );
+
+		return true;
+	}
+
+	private function has_global_styles_in_files( array $file_paths ): bool {
+		foreach ( $file_paths as $file_path ) {
+			if ( 'json' !== pathinfo( $file_path, PATHINFO_EXTENSION ) ) {
+				continue;
+			}
+
+			$data = json_decode( file_get_contents( $file_path ), true );
+
+			if ( ! empty( $data['global_classes']['items'] ) || ! empty( $data['global_variables']['data'] ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -1577,7 +1667,7 @@ class Source_Local extends Source_Base {
 	 * @return \WP_Error|int|array Local template array, or template ID, or
 	 *                             `WP_Error`.
 	 */
-	private function import_single_template( $file_path, $import_mode = 'match_site' ) {
+	private function import_single_template( $file_path, $import_mode = 'match_site', bool $with_code_effects = false ) {
 		$data = $this->prepare_import_template_data( $file_path, $import_mode );
 
 		if ( is_wp_error( $data ) ) {
@@ -1588,12 +1678,14 @@ class Source_Local extends Source_Base {
 			return new \WP_Error( 'file_error', 'Invalid File' );
 		}
 
-		$template_id = $this->save_item( [
-			'content' => $data['content'],
+		$save_item = fn() => $this->save_item( [
+			'content' => $with_code_effects ? Code_Effect_Code_Refs::drop_inline_code_in_elements( $data['content'] ) : $data['content'],
 			'title' => $data['title'],
 			'type' => $data['type'],
 			'page_settings' => $data['page_settings'],
 		] );
+
+		$template_id = $with_code_effects ? Code_Effect_Authoring::run( $save_item ) : $save_item();
 
 		if ( is_wp_error( $template_id ) ) {
 			return $template_id;
@@ -1641,6 +1733,7 @@ class Source_Local extends Source_Base {
 		return [
 			'name' => 'elementor-' . $template_id . '-' . gmdate( 'Y-m-d' ) . '.json',
 			'content' => wp_json_encode( $export_data ),
+			'code_files' => Code_Effect_Files::build_export_files( Code_Effect_Files::collect_hashes( $content ) ),
 		];
 	}
 

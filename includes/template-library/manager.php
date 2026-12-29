@@ -622,7 +622,19 @@ class Manager {
 		$source = $this->get_source( $data['source'] ?? 'local' );
 
 		$import_mode = $data['import_mode'] ?? 'match_site';
-		$import_result = $source->import_template( $upload_result['name'], $upload_result['tmp_name'], $import_mode );
+		$code_effects = $data['code_effects'] ?? null;
+
+		if ( Source_Local::CODE_EFFECTS_ASK === $code_effects ) {
+			$import_options = $source instanceof Source_Local
+				? $source->get_import_options( $upload_result['name'], $upload_result['tmp_name'] )
+				: null;
+
+			$import_result = is_wp_error( $import_options ) ? $import_options : [ 'import_options' => $import_options ];
+		} elseif ( $source instanceof Source_Local ) {
+			$import_result = $source->import_template( $upload_result['name'], $upload_result['tmp_name'], $import_mode, $code_effects );
+		} else {
+			$import_result = $source->import_template( $upload_result['name'], $upload_result['tmp_name'], $import_mode );
+		}
 
 		// Remove the temporary directory generated for the stream-uploaded file.
 		Plugin::$instance->uploads_manager->remove_file_or_dir( dirname( $upload_result['tmp_name'] ) );

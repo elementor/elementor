@@ -5,6 +5,7 @@ import Events from 'elementor-utils/events';
 import FilesUploadHandler from '../editor/utils/files-upload-handler';
 import TemplateControls from './new-template/template-controls.js';
 import { showJsonUploadWarningMessageIfNeeded } from 'elementor-utils/json-upload-warning-message';
+import { requestZipImportOptions, showCodeEffectsImportDialog } from '../editor/utils/zip-code-effects-import';
 import FloatingButtonsHandler from 'elementor/modules/floating-buttons/assets/js/floating-buttons/admin/module';
 import 'elementor-app/event-track/wp-dashboard-tracking';
 
@@ -488,6 +489,55 @@ import 'elementor-app/event-track/wp-dashboard-tracking';
 
 				messages.jsonUploadWarning.shown = false;
 				messages.enableUnfilteredFiles.shown = false;
+
+				const importedFile = $importFormFileInput[ 0 ].files[ 0 ];
+
+				if ( importedFile?.name.endsWith( '.zip' ) ) {
+					event.preventDefault();
+
+					this.importZipTemplates( importedFile ).catch( () => {
+						$importNowButton[ 0 ].disabled = false;
+						$importNowButton[ 0 ].value = originalButtonValue;
+					} );
+				}
+			} );
+		},
+
+		readFileAsBase64( file ) {
+			return new Promise( ( resolve, reject ) => {
+				const fileReader = new FileReader();
+
+				fileReader.onload = ( event ) => resolve( event.target.result.replace( /^[^,]+,/, '' ) );
+				fileReader.onerror = reject;
+				fileReader.readAsDataURL( file );
+			} );
+		},
+
+		async importZipTemplates( file ) {
+			const data = {
+				fileName: file.name,
+				fileData: await this.readFileAsBase64( file ),
+				source: 'local',
+			};
+
+			const importOptions = await requestZipImportOptions( data );
+
+			if ( importOptions?.has_code_effects ) {
+				data.code_effects = await showCodeEffectsImportDialog( { canAuthor: importOptions.can_author_code_effects } );
+			}
+
+			return new Promise( ( resolve, reject ) => {
+				elementorCommon.ajax.addRequest( 'import_template', {
+					data,
+					success: () => window.location.reload(),
+					error: ( errorData ) => {
+						elementorCommon.dialogsManager.createWidget( 'alert', {
+							message: errorData?.message || __( 'The templates could not be imported.', 'elementor' ),
+						} ).show();
+
+						reject( errorData );
+					},
+				} );
 			} );
 		},
 
