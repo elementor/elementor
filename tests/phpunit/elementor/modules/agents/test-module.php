@@ -1081,6 +1081,136 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertFalse( $this->create_settings()->is_activated() );
 	}
 
+	public function test_llms_txt__uses_md_urls_via_module_wiring() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Module Wired Markdown Page',
+			'post_name'   => 'module-wired-markdown-page',
+		] );
+
+		// Act
+		$output = $this->module->get_generated_llms_txt();
+
+		// Assert
+		$this->assertStringContainsString( untrailingslashit( get_permalink( $post_id ) ) . '.md', $output );
+	}
+
+	public function test_permalink_structure_change__clears_llms_caches() {
+		// Arrange
+		$this->module->get_generated_llms_txt();
+		$this->module->get_generated_llms_full_txt();
+
+		$invalidated = false;
+		add_action( 'elementor/agents/llms_txt/cache_invalidated', static function () use ( &$invalidated ) {
+			$invalidated = true;
+		} );
+
+		// Act
+		update_option( 'permalink_structure', '/%year%/%postname%/' );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/llms_txt/cache_invalidated' );
+		$this->assertTrue( $invalidated );
+	}
+
+	public function test_page_for_posts_change__clears_llms_caches() {
+		// Arrange
+		$this->module->get_generated_llms_txt();
+
+		$invalidated = false;
+		add_action( 'elementor/agents/llms_txt/cache_invalidated', static function () use ( &$invalidated ) {
+			$invalidated = true;
+		} );
+
+		$posts_page_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Posts Page For Cache Clear',
+		] );
+
+		// Act
+		update_option( 'page_for_posts', $posts_page_id );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/llms_txt/cache_invalidated' );
+		delete_option( 'page_for_posts' );
+		$this->assertTrue( $invalidated );
+	}
+
+	public function test_on_post_after_insert__purges_markdown_url_when_password_added() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Password Purge Page',
+			'post_name'   => 'password-purge-page',
+		] );
+		$before = get_post( $post_id );
+		$after  = clone $before;
+		$after->post_password = 'secret';
+
+		$purged_urls = null;
+		$purge_all   = null;
+		add_action( 'elementor/agents/purge_urls', static function ( $urls, $purge_all_flag ) use ( &$purged_urls, &$purge_all ) {
+			$purged_urls = $urls;
+			$purge_all   = $purge_all_flag;
+		}, 10, 2 );
+
+		// Act
+		$this->module->on_post_after_insert( $post_id, $after, true, $before );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		$this->assertFalse( $purge_all );
+		$this->assertContains( untrailingslashit( get_permalink( $post_id ) ) . '.md', $purged_urls );
+	}
+
+	public function test_on_settings_update__purges_excluded_post_markdown_url() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Excluded Purge Page',
+			'post_name'   => 'excluded-purge-page',
+		] );
+
+		$old_settings = get_option( Agent_Ready_Settings::OPTION );
+		$new_settings = $old_settings;
+		$new_settings[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['excluded_post_ids'] = [ $post_id ];
+
+		$purged_urls = null;
+		add_action( 'elementor/agents/purge_urls', static function ( $urls ) use ( &$purged_urls ) {
+			$purged_urls = $urls;
+		} );
+
+		// Act
+		$this->module->on_settings_update( $old_settings, $new_settings, Agent_Ready_Settings::OPTION );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		$this->assertContains( untrailingslashit( get_permalink( $post_id ) ) . '.md', $purged_urls );
+	}
+
 	private function create_settings(): \Elementor\Modules\Agents\Agent_Ready_Settings {
 		return new \Elementor\Modules\Agents\Agent_Ready_Settings(
 			new \Elementor\Modules\Agents\Content_Generator( new \Elementor\Modules\Agents\Prompt_Injection_Sanitizer() )

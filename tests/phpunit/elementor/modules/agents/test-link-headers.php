@@ -316,6 +316,26 @@ class Test_Link_Headers extends Elementor_Test_Base {
 		$this->assertNull( $link );
 	}
 
+	public function test_build_singular_vary_header__keeps_vary_accept_on_plain_permalinks() {
+		// Arrange
+		global $wp_rewrite;
+
+		$post = get_post( $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Plain Permalinks Vary Header Page',
+		] ) );
+		$wp_rewrite->set_permalink_structure( '' );
+		flush_rewrite_rules();
+
+		// Act
+		$link   = $this->link_headers->build_singular_markdown_link( $post );
+		$header = $this->link_headers->build_singular_vary_header( $post );
+
+		// Assert
+		$this->assertNull( $link );
+		$this->assertSame( 'Vary: Accept', $header );
+	}
+
 	public function test_build_singular_vary_header__returns_vary_accept_for_published_post() {
 		// Arrange
 		$post = get_post( $this->factory()->post->create( [

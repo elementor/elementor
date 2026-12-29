@@ -502,6 +502,42 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 		$this->assertSame( 'public, max-age=120', $headers['Cache-Control'] );
 	}
 
+	public function test_build_response_headers__md_path_clamps_negative_max_age_to_zero() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Negative Cache Md Page',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( 0 );
+		add_filter( 'elementor/agents/markdown/cache_max_age', static fn() => -10 );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		remove_all_filters( 'elementor/agents/markdown/cache_max_age' );
+		$this->assertSame( 'public, max-age=0', $headers['Cache-Control'] );
+	}
+
+	public function test_build_response_headers__md_path_clamps_max_age_to_one_hour() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Clamped Cache Md Page',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( 0 );
+		add_filter( 'elementor/agents/markdown/cache_max_age', static fn() => 99999 );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		remove_all_filters( 'elementor/agents/markdown/cache_max_age' );
+		$this->assertSame( 'public, max-age=3600', $headers['Cache-Control'] );
+	}
+
 	public function test_build_response_headers__md_path_uses_no_store_when_logged_in() {
 		// Arrange
 		$post_id = $this->factory()->post->create( [
@@ -515,6 +551,31 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 		$headers = $this->endpoint->build_response_headers( $post_id );
 
 		// Assert
+		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
+		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
+	}
+
+	public function test_build_response_headers__md_path_uses_no_store_for_password_protected_with_cookie() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_title'    => 'Password Protected Md Cache Page',
+			'post_password' => 'secret',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( 0 );
+
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+		$hasher = new \PasswordHash( 8, true );
+		$cookie = 'wp-postpass_' . COOKIEHASH;
+		// phpcs:ignore WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE -- test doubles the password cookie.
+		$_COOKIE[ $cookie ] = $hasher->HashPassword( wp_salt( 'post_password' ) . 'secret' );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		unset( $_COOKIE[ $cookie ] );
 		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
 		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
 	}
@@ -582,6 +643,32 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertNull( $url );
+	}
+
+	public function test_get_markdown_url__returns_null_when_permalink_has_query_string() {
+		// Arrange
+		register_post_type( 'book', [
+			'public'  => true,
+			'rewrite' => false,
+		] );
+		flush_rewrite_rules();
+
+		$post = get_post( $this->factory()->post->create( [
+			'post_type'   => 'book',
+			'post_status' => 'publish',
+			'post_title'  => 'Query Permalink Book',
+		] ) );
+
+		try {
+			// Act
+			$url = $this->endpoint->get_markdown_url( $post );
+
+			// Assert
+			$this->assertStringContainsString( '?', get_permalink( $post->ID ) );
+			$this->assertNull( $url );
+		} finally {
+			unregister_post_type( 'book' );
+		}
 	}
 
 	public function test_print_head_markdown_link__outputs_for_allowed_post() {

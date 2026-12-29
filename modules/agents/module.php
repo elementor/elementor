@@ -245,8 +245,10 @@ class Module extends BaseModule {
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
 		] ) ) {
 			add_action( 'save_post', [ $this, 'on_post_change' ], 10, 2 );
+			add_action( 'wp_after_insert_post', [ $this, 'on_post_after_insert' ], 10, 4 );
 			add_action( 'trashed_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'untrashed_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'before_delete_post', [ $this, 'on_post_state_change' ] );
@@ -272,6 +274,12 @@ class Module extends BaseModule {
 			add_action( 'update_option_blog_public', [ $this, 'on_discovery_input_change' ] );
 			add_action( 'update_option_blogname', [ $this, 'on_discovery_input_change' ] );
 			add_action( 'update_option_blogdescription', [ $this, 'on_discovery_input_change' ] );
+
+			foreach ( [ 'permalink_structure', 'page_for_posts' ] as $option ) {
+				add_action( "add_option_{$option}", [ $this, 'on_discovery_input_change' ] );
+				add_action( "update_option_{$option}", [ $this, 'on_discovery_input_change' ] );
+				add_action( "delete_option_{$option}", [ $this, 'on_discovery_input_change' ] );
+			}
 		}
 
 		add_action( 'elementor/ajax/register_actions', [ $this, 'register_ajax_actions' ] );
@@ -873,6 +881,7 @@ class Module extends BaseModule {
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
 		] ) ) {
 			return;
 		}
@@ -893,6 +902,40 @@ class Module extends BaseModule {
 	}
 
 	/**
+	 * Purge a post's dedicated `.md` URL when status, visibility, or password changes.
+	 *
+	 * @param int           $post_id
+	 * @param \WP_Post      $post
+	 * @param bool          $update
+	 * @param \WP_Post|null $post_before
+	 */
+	public function on_post_after_insert( $post_id, $post, $update, $post_before = null ): void {
+		$post_id = (int) $post_id;
+
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return;
+		}
+
+		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+			return;
+		}
+
+		if ( wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+
+		if ( in_array( $post->post_type, Content_Generator::EXCLUDED_POST_TYPES, true ) ) {
+			return;
+		}
+
+		if ( ! $this->did_post_markdown_visibility_change( $post, $update, $post_before ) ) {
+			return;
+		}
+
+		$this->purge_post_markdown_urls( [ $post, $post_before instanceof \WP_Post ? $post_before : null ] );
+	}
+
+	/**
 	 * Invalidate cache when a post is trashed, untrashed, or permanently deleted.
 	 *
 	 * @param int $post_id
@@ -902,15 +945,22 @@ class Module extends BaseModule {
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
 		] ) ) {
 			return;
 		}
+
+		$post = get_post( $post_id );
 
 		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_LLMS_TXT ) ) {
 			$this->generator->clear_post_cache( $post_id );
 		}
 
 		$this->invalidate_cache( $post_id );
+
+		if ( $post instanceof \WP_Post ) {
+			$this->purge_post_markdown_urls( [ $post ] );
+		}
 	}
 
 	/**
@@ -1033,7 +1083,7 @@ class Module extends BaseModule {
 		}
 
 		if ( $should_notify_edge ) {
-			$this->purge_edge_urls();
+			$this->purge_edge_urls( $this->get_markdown_urls_for_exclusion_delta( null, $value ) );
 		}
 	}
 
@@ -1060,7 +1110,11 @@ class Module extends BaseModule {
 		}
 
 		if ( $should_notify_edge ) {
-			$this->purge_edge_urls();
+			$extra_urls = Agent_Ready_Settings::OPTION === $option
+				? $this->get_markdown_urls_for_exclusion_delta( $old_value, $new_value )
+				: [];
+
+			$this->purge_edge_urls( $extra_urls );
 		}
 	}
 
@@ -1398,7 +1452,11 @@ class Module extends BaseModule {
 		return false;
 	}
 
-	private function purge_edge_urls(): void {
+	/**
+	 * @param string[] $extra_urls
+	 * @param bool     $purge_all
+	 */
+	private function purge_edge_urls( array $extra_urls = [], bool $purge_all = true ): void {
 		if ( ! isset( $this->edge_purge_urls ) ) {
 			return;
 		}
@@ -1411,7 +1469,108 @@ class Module extends BaseModule {
 		 * @param string[] $urls      Absolute URLs of Agent Ready resources.
 		 * @param bool     $purge_all Whether every Agent Ready response on the site is stale.
 		 */
-		do_action( 'elementor/agents/purge_urls', $this->edge_purge_urls->get_urls(), true );
+		do_action( 'elementor/agents/purge_urls', $this->edge_purge_urls->get_urls( $extra_urls ), $purge_all );
+	}
+
+	/**
+	 * @param \WP_Post      $post
+	 * @param bool          $update
+	 * @param \WP_Post|null $post_before
+	 */
+	private function did_post_markdown_visibility_change( \WP_Post $post, $update, $post_before ): bool {
+		if ( ! $update ) {
+			return 'publish' === $post->post_status;
+		}
+
+		if ( ! ( $post_before instanceof \WP_Post ) ) {
+			return false;
+		}
+
+		return $post->post_status !== $post_before->post_status
+			|| (string) $post->post_password !== (string) $post_before->post_password;
+	}
+
+	/**
+	 * @param array<int, \WP_Post|null> $posts
+	 */
+	private function purge_post_markdown_urls( array $posts ): void {
+		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+			return;
+		}
+
+		if ( ! $this->should_notify_edge() ) {
+			return;
+		}
+
+		$urls = [];
+
+		foreach ( $posts as $post ) {
+			if ( ! ( $post instanceof \WP_Post ) ) {
+				continue;
+			}
+
+			$md_url = $this->markdown_endpoint->get_markdown_url( $post );
+
+			if ( $md_url ) {
+				$urls[] = $md_url;
+			}
+		}
+
+		if ( empty( $urls ) ) {
+			return;
+		}
+
+		$this->purge_edge_urls( $urls, false );
+	}
+
+	/**
+	 * @param mixed $old_settings
+	 * @param mixed $new_settings
+	 * @return string[]
+	 */
+	private function get_markdown_urls_for_exclusion_delta( $old_settings, $new_settings ): array {
+		$old_ids = $this->get_markdown_excluded_ids_from_settings( $old_settings );
+		$new_ids = $this->get_markdown_excluded_ids_from_settings( $new_settings );
+		$changed = array_unique( array_merge(
+			array_diff( $old_ids, $new_ids ),
+			array_diff( $new_ids, $old_ids )
+		) );
+
+		$urls = [];
+
+		foreach ( $changed as $post_id ) {
+			$post = get_post( (int) $post_id );
+
+			if ( ! ( $post instanceof \WP_Post ) ) {
+				continue;
+			}
+
+			$md_url = $this->markdown_endpoint->get_markdown_url( $post );
+
+			if ( $md_url ) {
+				$urls[] = $md_url;
+			}
+		}
+
+		return $urls;
+	}
+
+	/**
+	 * @param mixed $settings
+	 * @return int[]
+	 */
+	private function get_markdown_excluded_ids_from_settings( $settings ): array {
+		if ( ! is_array( $settings ) ) {
+			return [];
+		}
+
+		$ids = $settings[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['excluded_post_ids'] ?? [];
+
+		if ( ! is_array( $ids ) ) {
+			return [];
+		}
+
+		return array_map( 'intval', $ids );
 	}
 
 	private function get_app_config(): array {

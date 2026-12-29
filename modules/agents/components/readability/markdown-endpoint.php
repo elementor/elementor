@@ -28,6 +28,8 @@ class Markdown_Endpoint extends Feature_Component {
 
 	const DEFAULT_MD_CACHE_MAX_AGE = 300;
 
+	const MAX_MD_CACHE_MAX_AGE = 3600;
+
 	/**
 	 * Stable string identifier for this component.
 	 */
@@ -122,7 +124,17 @@ class Markdown_Endpoint extends Feature_Component {
 
 		$permalink = get_permalink( $post->ID );
 
-		return $permalink ? untrailingslashit( $permalink ) . '.md' : null;
+		if ( ! is_string( $permalink ) || '' === $permalink ) {
+			return null;
+		}
+
+		$parts = wp_parse_url( $permalink );
+
+		if ( ! empty( $parts['query'] ) || ! empty( $parts['fragment'] ) ) {
+			return null;
+		}
+
+		return untrailingslashit( $permalink ) . '.md';
 	}
 
 	private function is_static_front_page( \WP_Post $post ): bool {
@@ -434,6 +446,14 @@ class Markdown_Endpoint extends Feature_Component {
 			return false;
 		}
 
+		if ( '' !== (string) $post->post_password ) {
+			return false;
+		}
+
+		if ( 'publish' !== $post->post_status || ! is_post_publicly_viewable( $post ) ) {
+			return false;
+		}
+
 		return ! Woocommerce_Coming_Soon::is_hidden_from_public( $post );
 	}
 
@@ -446,7 +466,7 @@ class Markdown_Endpoint extends Feature_Component {
 		 */
 		$max_age = (int) apply_filters( 'elementor/agents/markdown/cache_max_age', self::DEFAULT_MD_CACHE_MAX_AGE );
 
-		return max( 0, $max_age );
+		return max( 0, min( self::MAX_MD_CACHE_MAX_AGE, $max_age ) );
 	}
 
 	/**

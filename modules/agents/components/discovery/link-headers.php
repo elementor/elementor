@@ -243,7 +243,13 @@ class Link_Headers extends Feature_Component {
 	 * @return string|null
 	 */
 	public function build_singular_vary_header( $post ): ?string {
-		return null === $this->build_singular_markdown_link( $post ) ? null : self::VARY_ACCEPT_HEADER;
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return null;
+		}
+
+		return $this->markdown_endpoint->is_markdown_access_allowed( $post )
+			? self::VARY_ACCEPT_HEADER
+			: null;
 	}
 
 	public function build_not_found_vary_header(): ?string {
