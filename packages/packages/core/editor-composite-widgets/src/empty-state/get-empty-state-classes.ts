@@ -6,8 +6,8 @@ import { getCompositeWidgetDefinition } from '../sync/get-composite-widget-defin
 export const EMPTY_STATE = 'e--empty';
 
 const INVISIBLE_CHARACTERS = /[\s\u00a0\u200b\ufeff]+/g;
-const ENTITIES = /&(nbsp|#160|#x0*a0|ensp|emsp|thinsp|zwsp|#8203|#x200b);/gi;
-const TAGS = /<[^>]*>/g;
+// Like `wp_strip_all_tags()`, these count with their contents.
+const IGNORED_ELEMENTS = 'script, style';
 
 // Same rule as the PHP `Empty_States`. A setting that isn't set shows its element's default text, and a dynamic value
 // is only known to the server, so neither counts as empty here.
@@ -33,5 +33,16 @@ function isEmptyText( propValue: unknown ): boolean {
 		return false;
 	}
 
-	return value.replace( TAGS, '' ).replace( ENTITIES, '' ).replace( INVISIBLE_CHARACTERS, '' ) === '';
+	return getText( value ).replace( INVISIBLE_CHARACTERS, '' ) === '';
+}
+
+// The browser reads the HTML: tags go and entities become their characters. A template's content is inert, so nothing
+// in it loads or runs.
+function getText( html: string ): string {
+	const template = document.createElement( 'template' );
+
+	template.innerHTML = html;
+	template.content.querySelectorAll( IGNORED_ELEMENTS ).forEach( ( element ) => element.remove() );
+
+	return template.content.textContent ?? '';
 }
