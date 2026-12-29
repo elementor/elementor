@@ -1227,7 +1227,6 @@ class Controls_Manager {
 	 * Check if a stack should be cleaned by the current responsive control duplication mode.
 	 *
 	 * @param array $stack
-	 * @return bool
 	 */
 	private function should_clean_stack( $stack ): bool {
 		if ( ! isset( $stack['responsive_control_duplication_mode'] ) ) {

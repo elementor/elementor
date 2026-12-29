@@ -140,8 +140,6 @@ class Floating_Buttons extends PageBase {
 	 * If found, returns the post id, otherwise returns 0.
 	 *
 	 * @param string $floating_element_type
-	 *
-	 * @return int
 	 */
 	public static function get_set_as_entire_site_post_id( string $floating_element_type ): int {
 		static $types = [];

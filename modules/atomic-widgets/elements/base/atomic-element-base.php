@@ -202,8 +202,6 @@ abstract class Atomic_Element_Base extends Element_Base {
 
 	/**
 	 * Get the HTML tag for rendering.
-	 *
-	 * @return string
 	 */
 	protected function get_html_tag(): string {
 		return static::get_computed_html_tag( $this->get_atomic_settings() );

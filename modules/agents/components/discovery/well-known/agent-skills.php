@@ -239,7 +239,6 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 	 * colons in the first segment of a relative path.
 	 *
 	 * @param string $url Candidate relative or path-absolute URL.
-	 * @return bool
 	 */
 	private function is_valid_relative_url( string $url ): bool {
 		$pct = '%[0-9A-Fa-f]{2}';

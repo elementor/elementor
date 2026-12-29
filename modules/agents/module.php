@@ -718,8 +718,6 @@ class Module extends BaseModule {
 	 *
 	 * Llms-full.txt is always served by WordPress (no web server file concern),
 	 * but we check if a physical file exists to avoid conflicts.
-	 *
-	 * @return bool
 	 */
 	public function should_advertise_llms_full_txt(): bool {
 		if ( ! $this->settings->is_activated() ) {
@@ -741,8 +739,6 @@ class Module extends BaseModule {
 	 * Check whether a physical llms-full.txt file exists.
 	 *
 	 * Uses the same per-blog cache as has_physical_llms_file.
-	 *
-	 * @return bool
 	 */
 	public static function has_physical_llms_full_file(): bool {
 		$blog_id = get_current_blog_id();
@@ -760,8 +756,6 @@ class Module extends BaseModule {
 
 	/**
 	 * Check whether an SEO plugin is generating llms.txt.
-	 *
-	 * @return bool
 	 */
 	public function seo_plugin_generates_llms_txt(): bool {
 		return null !== $this->seo_detector->get_owner();

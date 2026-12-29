@@ -15,8 +15,6 @@ class Nested_Components_Mocks {
 
 	/**
 	 * Get mock data for button component (id 1111)
-	 *
-	 * @return array
 	 */
 	public static function get_button_component_data(): array {
 		if ( ! isset( self::$button_component_data ) ) {
@@ -34,8 +32,6 @@ class Nested_Components_Mocks {
 
 	/**
 	 * Get mock data for card component (id 2222)
-	 *
-	 * @return array
 	 */
 	public static function get_card_component_data(): array {
 		if ( ! isset( self::$card_component_data ) ) {
@@ -53,8 +49,6 @@ class Nested_Components_Mocks {
 
 	/**
 	 * Get mock data for card accordion component (id 3333)
-	 *
-	 * @return array
 	 */
 	public static function get_card_accordion_component_data(): array {
 		if ( ! isset( self::$card_accordion_component_data ) ) {

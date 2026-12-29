@@ -72,8 +72,6 @@ class Robots_Txt_Handler {
 	 *
 	 * Skips adding the filter entirely when a physical robots.txt file is
 	 * present, because WordPress will not invoke `robots_txt` in that case.
-	 *
-	 * @return void
 	 */
 	public function register(): void {
 		$this->physical_file_exists = $this->has_physical_robots_txt();
@@ -90,7 +88,6 @@ class Robots_Txt_Handler {
 	 *
 	 * @param string $output Robots.txt content built by WordPress so far.
 	 * @param bool   $public Whether the site is public (discourage search engines is off).
-	 * @return string
 	 */
 	public function add_rules( string $output, bool $public ): string {
 		if ( ! $public || ! $this->settings->is_bot_access_enabled() ) {
@@ -112,8 +109,6 @@ class Robots_Txt_Handler {
 	 *
 	 * When this returns true the WordPress `robots_txt` filter is not fired and
 	 * the managed block cannot be injected via the filter.
-	 *
-	 * @return bool
 	 */
 	public function has_physical_robots_txt(): bool {
 		return file_exists( ABSPATH . 'robots.txt' );

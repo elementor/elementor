@@ -166,7 +166,6 @@ class Content_Extractor {
 	 * non-whitespace character threshold.
 	 *
 	 * @param string $result
-	 * @return bool
 	 */
 	private function is_sufficient( string $result ): bool {
 		if ( '' === $result ) {

@@ -463,8 +463,6 @@ class Module extends BaseModule {
 
 	/**
 	 * Every script that localizes `ElementorAiConfig` overwrites the same global, so they must share one shape.
-	 *
-	 * @return array
 	 */
 	private function get_ai_config(): array {
 		return [

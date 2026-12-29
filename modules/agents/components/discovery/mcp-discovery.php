@@ -128,7 +128,6 @@ class Mcp_Discovery extends Feature_Component {
 
 	/**
 	 * @param mixed $entries ARD catalog entries.
-	 * @return array
 	 */
 	public function add_ard_catalog_entry( $entries ): array {
 		$entries = (array) $entries;

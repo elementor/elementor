@@ -38,8 +38,6 @@ class Steps_Manager {
 
 	/**
 	 * Gets formatted and ordered array of step ( step data, is_marked_completed and is_completed )
-	 *
-	 * @return array
 	 */
 	public function get_steps_for_frontend(): array {
 		$formatted_steps = [];
@@ -75,8 +73,6 @@ class Steps_Manager {
 	 * Marks a step as completed, returns true if the step was found and marked or false otherwise
 	 *
 	 * @param string $step_id
-	 *
-	 * @return void
 	 */
 	public function mark_step_as_completed( string $step_id ): void {
 		$this->update_step( $step_id, [ Step_Base::MARKED_AS_COMPLETED_KEY => true ] );
@@ -86,8 +82,6 @@ class Steps_Manager {
 	 * Unmarks a step as completed, returns true if the step was found and unmarked or false otherwise
 	 *
 	 * @param string $step_id
-	 *
-	 * @return void
 	 */
 	public function unmark_step_as_completed( string $step_id ): void {
 		$this->update_step( $step_id, [ Step_Base::MARKED_AS_COMPLETED_KEY => false ] );
@@ -97,8 +91,6 @@ class Steps_Manager {
 	 * Maybe marks a step as completed (depending on if source allows it), returns true if the step was found and marked or false otherwise
 	 *
 	 * @param $step_id
-	 *
-	 * @return void
 	 */
 	public function maybe_set_step_as_immutable_completed( string $step_id ): void {
 		$step = $this->get_step_by_id( $step_id );
@@ -114,9 +106,6 @@ class Steps_Manager {
 		return $this->step_instances[ $step_id ] ?? null;
 	}
 
-	/**
-	 * @return array
-	 */
 	public function get_step_config( $step_id ): array {
 		$step_instance = $this->step_instances[ $step_id ];
 
@@ -138,8 +127,6 @@ class Steps_Manager {
 
 	/**
 	 * Getting the step instances array based on source's order
-	 *
-	 * @return void
 	 */
 	private function register_steps(): void {
 		foreach ( self::$step_ids as $step_id ) {
@@ -153,8 +140,6 @@ class Steps_Manager {
 
 	/**
 	 * Returns the steps config from source
-	 *
-	 * @return array
 	 */
 	public static function get_step_ids(): array {
 		return self::$step_ids;
@@ -164,8 +149,6 @@ class Steps_Manager {
 	 * Using step data->id, instantiates and returns the step class or null if the class does not exist
 	 *
 	 * @param $step_data
-	 *
-	 * @return Step_Base|null
 	 */
 	private function get_step_instance( string $step_id ): ?Step_Base {
 		$class_name = '\\Elementor\\Modules\\Checklist\\Steps\\' . $step_id;

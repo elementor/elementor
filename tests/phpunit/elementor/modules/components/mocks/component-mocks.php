@@ -14,8 +14,6 @@ class Component_Mocks {
 
 	/**
 	 * Get mock data for component 1 (Header with title and image)
-	 *
-	 * @return array
 	 */
 	public static function get_component_1_data(): array {
 		if ( ! isset( self::$component_1_data ) ) {
@@ -29,8 +27,6 @@ class Component_Mocks {
 
 	/**
 	 * Get mock data for component 2 (Card with title, text, and button)
-	 *
-	 * @return array
 	 */
 	public static function get_component_2_data(): array {
 		if ( ! isset( self::$component_2_data ) ) {
@@ -44,8 +40,6 @@ class Component_Mocks {
 
 	/**
 	 * Get mock data for invalid component (for testing error handling)
-	 *
-	 * @return array
 	 */
 	public static function get_invalid_component_data(): array {
 		if ( ! isset( self::$invalid_component_data ) ) {
@@ -59,8 +53,6 @@ class Component_Mocks {
 
 	/**
 	 * Get expected styles for component 1
-	 *
-	 * @return array
 	 */
 	public static function get_component_1_expected_styles(): array {
 		return [
@@ -134,8 +126,6 @@ class Component_Mocks {
 
 	/**
 	 * Get expected styles for component 2
-	 *
-	 * @return array
 	 */
 	public static function get_component_2_expected_styles(): array {
 		return [

@@ -210,7 +210,6 @@ class Documents_Manager {
 	 * Retrieve a document after checking it exist and allowed to edit.
 	 *
 	 * @param string $id
-	 * @return Document
 	 * @throws \Exception If the document is not found or the current user is not allowed to edit it.
 	 * @since 3.13.0
 	 */

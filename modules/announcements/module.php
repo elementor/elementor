@@ -12,16 +12,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Module extends BaseApp {
 
-	/**
-	 * @return bool
-	 */
 	public static function is_active(): bool {
 		return is_admin();
 	}
 
-	/**
-	 * @return string
-	 */
 	public function get_name(): string {
 		return 'announcements';
 	}
@@ -100,8 +94,6 @@ class Module extends BaseApp {
 
 	/**
 	 * Retrieve all announcement objects.
-	 *
-	 * @return array
 	 */
 	private function get_announcements(): array {
 		$announcements = [];
@@ -114,8 +106,6 @@ class Module extends BaseApp {
 
 	/**
 	 * Retrieve all active announcement objects.
-	 *
-	 * @return array
 	 */
 	private function get_active_announcements(): array {
 		$active_announcements = [];

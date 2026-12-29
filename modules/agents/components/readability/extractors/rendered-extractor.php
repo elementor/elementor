@@ -27,7 +27,6 @@ class Rendered_Extractor implements Extractor_Interface {
 	 * Return true only when the rendered-fallback filter is enabled.
 	 *
 	 * @param \WP_Post $post
-	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool {
 		return (bool) apply_filters( 'elementor/agents/markdown/enable_rendered_fallback', false );
@@ -47,16 +46,10 @@ class Rendered_Extractor implements Extractor_Interface {
 		}
 	}
 
-	/**
-	 * @return string
-	 */
 	public function get_id(): string {
 		return 'rendered';
 	}
 
-	/**
-	 * @return int
-	 */
 	public function get_priority(): int {
 		return 40;
 	}
@@ -69,7 +62,6 @@ class Rendered_Extractor implements Extractor_Interface {
 	 * Set up the global query for the post, capture template output, and clean it.
 	 *
 	 * @param \WP_Post $post
-	 * @return string
 	 */
 	private function capture_template( \WP_Post $post ): string {
 		global $wp_query, $wp_the_query;
@@ -185,7 +177,6 @@ class Rendered_Extractor implements Extractor_Interface {
 	 * structures.
 	 *
 	 * @param string $html
-	 * @return string
 	 */
 	private function strip_chrome_elements( string $html ): string {
 		$tags = [ 'nav', 'header', 'footer', 'aside', 'script', 'style' ];

@@ -431,7 +431,6 @@ class Server extends Base {
 	 * Get path by path key.
 	 *
 	 * @param $path_key
-	 * @return string
 	 */
 	public function get_system_path( $path_key ): string {
 		switch ( $path_key ) {

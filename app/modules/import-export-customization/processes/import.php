@@ -249,7 +249,6 @@ class Import {
 	 *
 	 * @param string $session_id
 	 *
-	 * @return Import
 	 * @throws \Exception If the import session does not exist.
 	 */
 	public static function from_session( string $session_id ): Import {
@@ -365,8 +364,6 @@ class Import {
 	 *
 	 * @param string $runner_name
 	 *
-	 * @return array
-	 *
 	 * @throws \Exception If no export runners have been specified.
 	 */
 	public function run_runner( string $runner_name ): array {
@@ -463,8 +460,6 @@ class Import {
 
 	/**
 	 * Get the Kit thumbnail, goes to the home page thumbnail if main doesn't exist
-	 *
-	 * @return string
 	 */
 	private function get_kit_thumbnail(): string {
 		if ( ! empty( $this->manifest['thumbnail'] ) ) {

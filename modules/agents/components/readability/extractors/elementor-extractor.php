@@ -25,7 +25,6 @@ class Elementor_Extractor implements Extractor_Interface {
 	 * Return true when the post was built with Elementor.
 	 *
 	 * @param \WP_Post $post
-	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool {
 		$document = Plugin::$instance->documents->get( $post->ID );
@@ -55,16 +54,10 @@ class Elementor_Extractor implements Extractor_Interface {
 		}
 	}
 
-	/**
-	 * @return string
-	 */
 	public function get_id(): string {
 		return 'elementor';
 	}
 
-	/**
-	 * @return int
-	 */
 	public function get_priority(): int {
 		return 10;
 	}

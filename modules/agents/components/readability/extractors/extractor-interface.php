@@ -21,7 +21,6 @@ interface Extractor_Interface {
 	 * Return true when this extractor is capable of handling the given post.
 	 *
 	 * @param \WP_Post $post
-	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool;
 
@@ -40,8 +39,6 @@ interface Extractor_Interface {
 	 * Return a short machine-readable identifier for this extractor.
 	 *
 	 * Used for cache-provenance recording via Frontmatter_Builder::build().
-	 *
-	 * @return string
 	 */
 	public function get_id(): string;
 
@@ -49,8 +46,6 @@ interface Extractor_Interface {
 	 * Return the priority used to order extractors in the chain.
 	 *
 	 * Lower numbers run first.
-	 *
-	 * @return int
 	 */
 	public function get_priority(): int;
 }

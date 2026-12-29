@@ -223,7 +223,6 @@ class Agent_Ready_Settings {
 
 	/**
 	 * @param mixed $value Incoming option value.
-	 * @return array
 	 */
 	public function sanitize( $value ): array {
 		if ( self::$is_trusted_write ) {

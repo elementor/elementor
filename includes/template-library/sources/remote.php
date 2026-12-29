@@ -232,7 +232,6 @@ class Source_Remote extends Source_Base {
 	 * 2. The data saved in the transient is empty or not exist.
 	 *
 	 * @param bool $force_update
-	 * @return array
 	 */
 	protected function get_templates_data( bool $force_update ): array {
 		$experiments_manager = Plugin::$instance->experiments;
@@ -245,7 +244,6 @@ class Source_Remote extends Source_Base {
 	 * Get the templates from a remote server and set a transient.
 	 *
 	 * @param string $editor_layout_type
-	 * @return array
 	 */
 	protected function get_templates( string $editor_layout_type ): array {
 		$templates_data = $this->get_templates_remotely( $editor_layout_type );
@@ -281,8 +279,6 @@ class Source_Remote extends Source_Base {
 	 * Prepare the body arguments for the remote request.
 	 *
 	 * @param string $editor_layout_type
-	 *
-	 * @return array
 	 */
 	protected function get_templates_body_args( string $editor_layout_type ): array {
 		return [

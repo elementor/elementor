@@ -22,9 +22,6 @@ class Promotion {
 		);
 	}
 
-	/**
-	 * @return array
-	 */
 	private function get_action_button_content(): array {
 		$has_pro = Utils::has_pro();
 		return $has_pro ? [
@@ -36,18 +33,12 @@ class Promotion {
 		];
 	}
 
-	/**
-	 * @return string
-	 */
 	private function get_promotion_url(): string {
 		return Utils::has_pro()
 			? admin_url( 'admin.php?page=elementor-license' )
 			: 'https://go.elementor.com/go-pro-%s';
 	}
 
-	/**
-	 * @return array
-	 */
 	private function get_promotion_data(): array {
 		return [
 			/* translators: %s: Widget title. */

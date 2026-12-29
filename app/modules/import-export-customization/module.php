@@ -288,8 +288,6 @@ class Module extends BaseModule {
 	 * Checks if referred by a kit and adds the referrer ID to the href
 	 *
 	 * @param string $href
-	 *
-	 * @return string
 	 */
 	private function maybe_add_referrer_param( string $href ): string {
 		$param_name = 'referrer_kit';
@@ -303,8 +301,6 @@ class Module extends BaseModule {
 
 	/**
 	 * Get referrer kit ID from current request
-	 *
-	 * @return string
 	 */
 	private function get_referrer_kit_id_from_request(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Called via REST API with its own authentication
@@ -384,7 +380,6 @@ class Module extends BaseModule {
 	 * @param array  $settings Settings the import use to determine which content to import.
 	 *               (e.g: include, selected_plugins, selected_cpt, selected_override_conditions, etc.)
 	 * @param bool   $split_to_chunks Determine if the import process should be split into chunks.
-	 * @return array
 	 * @throws \Exception If export configuration is invalid or processing fails.
 	 */
 	public function import_kit( string $path, array $settings, bool $split_to_chunks = false ): array {
@@ -524,8 +519,6 @@ class Module extends BaseModule {
 	 * Prevent the creation of the default WooCommerce pages (Cart, Checkout, etc.)
 	 *
 	 * TODO 18/04/2023 : This needs to be moved to the runner itself after https://elementor.atlassian.net/browse/HTS-434 is done.
-	 *
-	 * @return array
 	 */
 	public function empty_pages(): array {
 		return [];

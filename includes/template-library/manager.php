@@ -193,7 +193,6 @@ class Manager {
 	 *
 	 * @param array $filter_sources
 	 * @param bool  $force_update
-	 * @return array
 	 */
 	public function get_templates( array $filter_sources = [], bool $force_update = false ): array {
 		$templates = [];

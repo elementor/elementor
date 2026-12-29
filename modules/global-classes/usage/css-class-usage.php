@@ -92,8 +92,6 @@ class Css_Class_Usage {
 
 	/**
 	 * Get the global class ID this instance tracks.
-	 *
-	 * @return string
 	 */
 	public function get_class_id(): string {
 		return $this->class_id;
@@ -101,8 +99,6 @@ class Css_Class_Usage {
 
 	/**
 	 * Get the total number of elements using this class.
-	 *
-	 * @return int
 	 */
 	public function get_total_usage(): int {
 		return $this->total;

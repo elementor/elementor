@@ -17,9 +17,6 @@ class IsFlexContainerInactive extends Trigger_Base {
 	 */
 	protected $name = 'is-flex-container-inactive';
 
-	/**
-	 * @return int
-	 */
 	protected function get_view_count(): int {
 		$user_counter = $this->get_user_announcement_count();
 
@@ -31,9 +28,6 @@ class IsFlexContainerInactive extends Trigger_Base {
 		update_user_meta( get_current_user_id(), self::USER_META_KEY, $new_counter );
 	}
 
-	/**
-	 * @return bool
-	 */
 	public function is_active(): bool {
 		$is_feature_active = Plugin::$instance->experiments->is_feature_active( 'container' );
 		$counter = $this->get_user_announcement_count();
@@ -41,9 +35,6 @@ class IsFlexContainerInactive extends Trigger_Base {
 		return ! $is_feature_active && (int) $counter < 1;
 	}
 
-	/**
-	 * @return string
-	 */
 	private function get_user_announcement_count(): string {
 		return get_user_meta( get_current_user_id(), self::USER_META_KEY, true );
 	}

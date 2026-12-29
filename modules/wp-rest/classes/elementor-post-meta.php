@@ -375,7 +375,6 @@ class Elementor_Post_Meta {
 	 * @param bool   $allowed Whether the user can add the post meta. Default false.
 	 * @param string $meta_key The meta key.
 	 * @param int    $post_id Post ID.
-	 * @return bool
 	 * @since 3.27.0
 	 */
 	public function check_edit_permission( bool $allowed, string $meta_key, int $post_id ): bool {

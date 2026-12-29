@@ -16,8 +16,6 @@ trait Dimensional_Prop_Type {
 
 	/**
 	 * Defines the shape of the 3D prop type.
-	 *
-	 * @return array
 	 */
 	protected function define_shape(): array {
 		$shape = [];

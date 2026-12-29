@@ -142,9 +142,6 @@ class Term_Query extends Base {
 		return current_user_can( 'edit_posts' );
 	}
 
-	/**
-	 * @return array
-	 */
 	protected function get_endpoint_registration_args(): array {
 		return [
 			self::INCLUDED_TYPE_KEY => [

@@ -12,7 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Cache_Validity {
 	/**
 	 * @param array<string> $keys
-	 * @return bool
 	 */
 	public function is_valid( $keys ): bool {
 		$root = array_shift( $keys );
@@ -47,7 +46,6 @@ class Cache_Validity {
 	/**
 	 * @param array<string> $keys
 	 * @param mixed | null  $meta
-	 * @return void
 	 */
 	public function validate( $keys, $meta = null ): void {
 		$root = array_shift( $keys );
@@ -65,7 +63,6 @@ class Cache_Validity {
 
 	/**
 	 * @param array<string> $keys
-	 * @return void
 	 */
 	public function invalidate( array $keys ): void {
 		$root = array_shift( $keys );

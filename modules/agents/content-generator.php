@@ -111,7 +111,6 @@ class Content_Generator {
 	 *   'custom_text' – user-supplied text placed in an "Instructions for agents" section between the intro and the first content section.
 	 * @param string[]|null                                                  $post_types Post types to include; null includes every available type.
 	 * @param int[]                                                          $excluded_post_ids Posts to leave out.
-	 * @return string
 	 */
 	public function generate_llms_txt( array $overrides = [], ?array $post_types = null, array $excluded_post_ids = [] ): string {
 		$lines = $this->build_header( $overrides, $excluded_post_ids );
@@ -155,7 +154,6 @@ class Content_Generator {
 	 * @param array{intro?: string, optional?: string} $overrides
 	 * @param string[]|null                            $post_types Post types to include; null includes every available type.
 	 * @param int[]                                    $excluded_post_ids Posts to leave out.
-	 * @return string
 	 */
 	public function generate_llms_full_txt( array $overrides = [], ?array $post_types = null, array $excluded_post_ids = [] ): string {
 		$lines = $this->build_header( $overrides, $excluded_post_ids );
@@ -465,7 +463,6 @@ class Content_Generator {
 	 *
 	 * @param string $post_type Post type slug.
 	 * @param bool   $apply_llms_full_limit Whether the llms-full.txt cap applies.
-	 * @return int
 	 */
 	private function get_posts_per_type_limit( string $post_type, bool $apply_llms_full_limit ): int {
 		if ( ! $apply_llms_full_limit ) {
@@ -755,7 +752,6 @@ class Content_Generator {
 	/**
 	 * @param string $output Current llms-full.txt body.
 	 * @param string $append Bytes about to be appended.
-	 * @return bool
 	 */
 	private function llms_full_would_exceed_cap( string $output, string $append ): bool {
 		return strlen( $output ) + strlen( $append ) > self::LLMS_FULL_HARD_CAP;
