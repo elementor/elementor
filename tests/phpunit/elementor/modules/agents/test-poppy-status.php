@@ -33,6 +33,7 @@ class Test_Poppy_Status extends Elementor_Test_Base {
 		$this->settings = new Agent_Ready_Settings( new Content_Generator( new Prompt_Injection_Sanitizer() ) );
 		$this->settings->ensure_option_exists();
 		$this->settings->activate();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, Agent_Ready_Settings::POPPY_ENABLED_KEY, false );
 
 		$issuer_guard = new Poppy_Issuer_Guard( static function () {
 			return [
@@ -57,7 +58,7 @@ class Test_Poppy_Status extends Elementor_Test_Base {
 		parent::tearDown();
 	}
 
-	public function test_resolve__off_by_default() {
+	public function test_resolve__off_while_poppy_is_turned_off() {
 		// Act
 		$status = $this->create_status( Poppy_Self_Check::RESULT_OK )->resolve();
 
@@ -65,16 +66,29 @@ class Test_Poppy_Status extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Status::STATE_OFF, $status['state'] );
 	}
 
-	public function test_resolve__not_applicable_when_agent_discovery_is_off() {
+	public function test_resolve__live_when_poppy_is_on_and_agent_discovery_is_off() {
 		// Arrange
 		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', false );
+		$this->turn_poppy_on();
 
 		// Act
 		$status = $this->create_status( Poppy_Self_Check::RESULT_OK )->resolve();
 
 		// Assert
-		$this->assertSame( Poppy_Status::STATE_NOT_APPLICABLE, $status['state'] );
-		$this->assertSame( Poppy_Status::REASON_DISCOVERY_OFF, $status['reason'] );
+		$this->assertSame( Poppy_Status::STATE_LIVE, $status['state'] );
+	}
+
+	public function test_resolve__off_until_agent_ready_is_activated() {
+		// Arrange
+		delete_option( Agent_Ready_Settings::OPTION );
+		$this->settings->ensure_option_exists();
+		$this->turn_poppy_on();
+
+		// Act
+		$status = $this->create_status( Poppy_Self_Check::RESULT_OK )->resolve();
+
+		// Assert
+		$this->assertSame( Poppy_Status::STATE_OFF, $status['state'] );
 	}
 
 	public function test_resolve__not_applicable_for_a_subdirectory_install() {

@@ -953,6 +953,26 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.queryByRole( 'button', { name: 'Turn back on' } ) ).toBeNull();
 	} );
 
+	it( 'blocks turning Agent access and discovery on while the Poppy save is pending', () => {
+		// Arrange
+		saveAgentReadySettings.mockReturnValue( new Promise( () => {} ) );
+		const lastReport = getLastReport();
+		lastReport.checks = [
+			{ id: 'pap-discovery', label: 'Discovery', status: 'neutral', message: 'Not set up' },
+			{ id: 'agent-discovery', label: 'Agent discovery', layer: 'discovery', status: 'fail' },
+		];
+		renderScanner( { isActivated: true, lastReport, ...agentAccessOffConfigs } );
+		const [ poppyButton, discoveryButton ] = [ 'Personal agent file (Poppy)', 'Agent discovery' ]
+			.map( ( title ) => within( screen.getByText( title, { selector: '.scanner-fix-title' } ).closest( '[role="button"]' ) ).getByRole( 'button', { name: 'Create for me' } ) );
+
+		// Act
+		fireEvent.click( poppyButton );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Turn back on' } ).disabled ).toBe( true );
+		expect( discoveryButton.disabled ).toBe( true );
+	} );
+
 	it( 're-enables modules from the off banner when Agent Ready is already activated', async () => {
 		// Arrange
 		renderScanner( { isActivated: true, lastReport: getLastReport(), ...agentAccessOffConfigs } );
@@ -1286,6 +1306,61 @@ describe( 'Agent Ready scanner', () => {
 				flow_variant: 'choice_after_theme',
 			} );
 		} );
+	} );
+} );
+
+describe( 'Poppy rows', () => {
+	const FAILING_CHECK_COUNT = 5;
+
+	const getPoppyReport = () => {
+		const report = getLastReport();
+
+		return {
+			...report,
+			checks: [
+				...Array.from( { length: FAILING_CHECK_COUNT }, ( _, index ) => ( { id: `custom-${ index }`, label: `Custom ${ index }`, layer: 'accessibility', status: 'fail', earned: 0, possible: 1, scorable: true } ) ),
+				{ id: 'pap-discovery', label: 'Discovery', status: 'neutral', message: 'Not set up' },
+				{ id: 'pap-interfaces', label: 'PAP interfaces', status: 'neutral' },
+				{ id: 'pap-auth-config', label: 'PAP auth', status: 'na' },
+			],
+		};
+	};
+
+	const showAllNotActivatedChecks = () => {
+		renderScanner( { lastReport: getPoppyReport() } );
+		showFixChecks();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show all' } ) );
+	};
+
+	it( 'lists not applicable Poppy checks behind the toggle', () => {
+		// Arrange
+		renderScanner( { lastReport: getPoppyReport() } );
+		expect( screen.queryByText( 'PAP auth' ) ).toBeNull();
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: '1 not applicable' } ) );
+
+		// Assert
+		expect( screen.getByText( 'PAP auth' ) ).toBeTruthy();
+	} );
+
+	it( 'offers no AI action on Poppy rows from the not activated card', () => {
+		// Act
+		showAllNotActivatedChecks();
+
+		// Assert
+		expect( screen.getByText( 'PAP interfaces' ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: /^Explain with AI/ } ) ).toBeNull();
+	} );
+
+	it( 'disables Create for me with a reason before activation', () => {
+		// Act
+		showAllNotActivatedChecks();
+
+		// Assert
+		const button = within( getRowByTitle( 'Personal agent file (Poppy)' ) ).getByRole( 'button', { name: 'Create for me' } );
+		expect( button.disabled ).toBe( true );
+		expect( getActionReason( button ) ).toBe( NOT_ACTIVATED_REASON );
 	} );
 } );
 

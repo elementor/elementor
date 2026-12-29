@@ -24,6 +24,7 @@ class Scanner_Report_Store {
 		'task',
 		'tier',
 		'status',
+		'state',
 		'earned',
 		'possible',
 		'maxScore',
