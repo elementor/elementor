@@ -5,6 +5,7 @@ import {
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
 import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
+import { DirectionProvider, ThemeProvider } from '@elementor/ui';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../../consts';
@@ -156,9 +157,9 @@ describe( 'ElementsPanelSwitcher', () => {
 	} );
 
 	it.each( [
-		[ 'Atomic elements panel', 'Atomic' ],
-		[ 'Legacy elements panel', 'Classic' ],
-	] )( 'should show a tooltip while hovering the %s option', async ( name, tooltip ) => {
+		[ 'Atomic elements panel', 'Atomic', 'MuiTooltip-tooltipPlacementLeft' ],
+		[ 'Legacy elements panel', 'Classic', 'MuiTooltip-tooltipPlacementRight' ],
+	] )( 'should show a tooltip beside the %s option', async ( name, tooltip, placementClass ) => {
 		// Arrange.
 		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
 
@@ -168,13 +169,43 @@ describe( 'ElementsPanelSwitcher', () => {
 		fireEvent.mouseOver( button );
 
 		// Assert.
-		expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent( tooltip );
+		const tooltipElement = await screen.findByRole( 'tooltip' );
+		expect( tooltipElement ).toHaveTextContent( tooltip );
+		/* eslint-disable testing-library/no-node-access */
+		expect( tooltipElement.firstElementChild ).toHaveClass( placementClass );
+		/* eslint-enable testing-library/no-node-access */
 
 		// Act.
 		fireEvent.mouseLeave( button );
 
 		// Assert.
 		await waitFor( () => expect( screen.queryByRole( 'tooltip' ) ).not.toBeInTheDocument() );
+	} );
+
+	it.each( [
+		[ 'Atomic elements panel', 'MuiTooltip-tooltipPlacementRight' ],
+		[ 'Legacy elements panel', 'MuiTooltip-tooltipPlacementLeft' ],
+	] )( 'should mirror the tooltip side of the %s option in RTL', async ( name, placementClass ) => {
+		// Arrange.
+		render(
+			<DirectionProvider rtl>
+				<ThemeProvider>
+					<ElementsPanelSwitcher
+						value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+						isBlocked={ false }
+						open={ open }
+					/>
+				</ThemeProvider>
+			</DirectionProvider>
+		);
+
+		// Act.
+		fireEvent.mouseOver( screen.getByRole( 'button', { name } ) );
+
+		// Assert.
+		/* eslint-disable testing-library/no-node-access */
+		expect( ( await screen.findByRole( 'tooltip' ) ).firstElementChild ).toHaveClass( placementClass );
+		/* eslint-enable testing-library/no-node-access */
 	} );
 
 	it( 'should render the legacy option with the widgets fill eicon', () => {
