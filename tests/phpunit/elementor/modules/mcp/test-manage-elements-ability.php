@@ -8,7 +8,6 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Elements_Manager;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Editor_Config;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
@@ -47,22 +46,6 @@ require_once __DIR__ . '/../composite-widgets/fixtures/settings-widget-fixture.p
  * @group Elementor\Modules\Mcp
  */
 class Test_Manage_Elements_Ability extends Elementor_Test_Base {
-
-
-	private $original_menu_experiment_state;
-
-	public function set_up() {
-		parent::set_up();
-
-		$this->original_menu_experiment_state = Plugin::$instance->experiments->get_features( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU )['default'];
-		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_ACTIVE );
-	}
-
-	public function tear_down() {
-		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, $this->original_menu_experiment_state );
-
-		parent::tear_down();
-	}
 	const LICENSE_FILTER = 'elementor/atomic_widgets/editor_data/element_styles';
 
 	private Documents_Manager $original_documents;
