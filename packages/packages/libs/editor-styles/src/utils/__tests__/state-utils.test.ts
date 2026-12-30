@@ -24,4 +24,13 @@ describe( 'state-utils', () => {
 			expect( getSelectorWithState( '.menu-item', state ) ).toBe( `.menu-item.${ state }` );
 		}
 	);
+
+	it( 'should build a pseudo-class selector for the empty state', () => {
+		// Act
+		const selector = getSelectorWithState( '.caption', 'empty' );
+
+		// Assert
+		expect( isPseudoState( 'empty' ) ).toBe( true );
+		expect( selector ).toBe( '.caption:empty' );
+	} );
 } );

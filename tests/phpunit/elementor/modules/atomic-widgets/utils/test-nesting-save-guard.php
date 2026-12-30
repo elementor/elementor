@@ -3,6 +3,8 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\AtomicWidgets\Utils;
 
 use Elementor\Core\Base\Document;
+use Elementor\Modules\Components\Documents\Component as Component_Document;
+use Elementor\Modules\Components\Module as Components_Module;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -167,6 +169,62 @@ class Test_Nesting_Save_Guard extends Elementor_Test_Base {
 		$stored = $this->stored( $document );
 		$this->assertCount( 1, $stored[0]['elements'] );
 		$this->assertArrayNotHasKey( 'link', $stored[0]['elements'][0]['settings'] ?? [] );
+	}
+
+	public function test_save__strips_outer_link_when_wrapping_component_with_menu() {
+		// Arrange
+		$this->act_as_admin();
+		Plugin::$instance->experiments->set_feature_default_state( Components_Module::EXPERIMENT_NAME, 'active' );
+		new Components_Module();
+
+		$component_doc = Plugin::$instance->documents->create(
+			Component_Document::get_type(),
+			[
+				'post_title' => 'Menu Component',
+				'post_status' => 'publish',
+			]
+		);
+		$component_doc->save( [
+			'elements' => [
+				$this->node( 'c-div', 'e-div-block', [], [
+					$this->node( 'c-menu', 'e-menu' ),
+				] ),
+			],
+		] );
+
+		$document = $this->create_document();
+
+		// Act
+		$saved = $document->save( [
+			'elements' => [
+				$this->node( 'outer', 'e-div-block', $this->link(), [
+					[
+						'id' => 'inst-1',
+						'elType' => 'widget',
+						'widgetType' => 'e-component',
+						'settings' => [
+							'component_instance' => [
+								'$$type' => 'component-instance',
+								'value' => [
+									'component_id' => [
+										'$$type' => 'number',
+										'value' => $component_doc->get_main_id(),
+									],
+								],
+							],
+						],
+						'elements' => [],
+					],
+				] ),
+			],
+		] );
+
+		// Assert
+		$this->assertTrue( $saved );
+		$stored = $this->stored( $document );
+		$this->assertArrayNotHasKey( 'link', $stored[0]['settings'] ?? [] );
+		$this->assertCount( 1, $stored[0]['elements'] );
+		$this->assertSame( 'inst-1', $stored[0]['elements'][0]['id'] );
 	}
 
 	private function create_document() {

@@ -272,6 +272,12 @@ export const service = {
 								[ variableId ]: result.variable,
 							} );
 						}
+
+						const deletedVariable = result.deleted && service.variables()[ variableId ];
+
+						if ( deletedVariable ) {
+							service.applyLocalChange( variableId, { ...deletedVariable, deleted: true }, false );
+						}
 					} );
 				}
 

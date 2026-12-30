@@ -64,7 +64,8 @@ class Dashboard_Overview_Block {
 
 		$failing_checks = array_filter(
 			$checks,
-			fn( $check ) => is_array( $check ) && in_array( $check['status'] ?? null, self::FAILING_CHECK_STATUSES, true )
+			fn( $check ) => is_array( $check )
+				&& in_array( $check['status'] ?? null, self::FAILING_CHECK_STATUSES, true )
 		);
 
 		return count( $failing_checks );

@@ -1,7 +1,13 @@
 import { type V1Document } from '@elementor/editor-documents';
 import { __dispatch as dispatch, __getStore as getStore } from '@elementor/store';
 
-import { type ComponentId, type OverridableProps, type PublishedComponent, type UnpublishedComponent } from '../types';
+import {
+	type ComponentId,
+	type ComponentNestingFlags,
+	type OverridableProps,
+	type PublishedComponent,
+	type UnpublishedComponent,
+} from '../types';
 import { type ComponentsPathItem, type SanitizeAttributes, slice } from './store';
 
 function safeDispatch() {
@@ -53,5 +59,8 @@ export const componentsActions = {
 	},
 	resetSanitizedComponents() {
 		dispatch( slice.actions.resetSanitizedComponents() );
+	},
+	setNestingFlags( componentId: ComponentId, flags: ComponentNestingFlags ) {
+		safeDispatch()?.( slice.actions.setNestingFlags( { componentId, flags } ) );
 	},
 };

@@ -5,7 +5,13 @@ import {
 	updateElementStyle,
 } from '@elementor/editor-elements';
 import { getPropSchemaFromCache, type PropValue, Schema, type TransformablePropValue } from '@elementor/editor-props';
-import { type CustomCss, getStylesSchema, getVariantByMeta } from '@elementor/editor-styles';
+import { getBreakpoints } from '@elementor/editor-responsive';
+import {
+	type CustomCss,
+	getStylesSchema,
+	getVariantByMeta,
+	type StyleDefinitionVariant,
+} from '@elementor/editor-styles';
 import { ELEMENTS_STYLES_RESERVED_LABEL } from '@elementor/editor-styles-repository';
 import { __privateRunCommandSync as runCommandSync } from '@elementor/editor-v1-adapters';
 import { type Utils as IUtils } from '@elementor/editor-variables';
@@ -47,6 +53,7 @@ type OwnParams = {
 	propertyName: string;
 	propertyValue: string | PropValue | TransformablePropValue< string, unknown >;
 	customCssWriteMode?: CustomCssWriteMode;
+	breakpoint?: string;
 };
 
 export function resolvePropValue( value: unknown, forceKey?: string ): PropValue {
@@ -62,6 +69,22 @@ export function resolvePropValue( value: unknown, forceKey?: string ): PropValue
 	} );
 }
 
+export const resolveLocalStyleMeta = ( breakpoint?: string ) => {
+	if ( ! breakpoint || breakpoint === LOCAL_STYLE_META.breakpoint ) {
+		return LOCAL_STYLE_META;
+	}
+
+	const enabledBreakpoints = getBreakpoints().map( ( { id } ) => id );
+
+	if ( ! enabledBreakpoints.some( ( id ) => id === breakpoint ) ) {
+		throw new Error(
+			`Unknown or disabled breakpoint "${ breakpoint }". Available: ${ enabledBreakpoints.join( ', ' ) }`
+		);
+	}
+
+	return { ...LOCAL_STYLE_META, breakpoint: breakpoint as StyleDefinitionVariant[ 'meta' ][ 'breakpoint' ] };
+};
+
 /*
  * This function expects a PropValue bag for updating an element.
  * Also, it supports updating styles "on-the-way" by checking for "_styles" property with PropValue bag that fits the common style schema.
@@ -73,6 +96,7 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 			? params.propertyName
 			: resolveCanonicalPropName( elementType, params.propertyName );
 	if ( propertyName === '_styles' ) {
+		const localStyleMeta = resolveLocalStyleMeta( params.breakpoint );
 		const propertyMapValue = propertyValue as Record< string, PropValue >;
 		const styleSchema = getStylesSchema();
 		const transformedStyleValues = Object.fromEntries(
@@ -92,7 +116,7 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 		);
 		const localStyle = findLocalStyle( elementId );
 		const existingCustomCssText = localStyle
-			? readStoredCustomCssText( getVariantByMeta( localStyle, LOCAL_STYLE_META )?.custom_css?.raw )
+			? readStoredCustomCssText( getVariantByMeta( localStyle, localStyleMeta )?.custom_css?.raw )
 			: '';
 		let customCss: CustomCss | undefined;
 		Object.keys( propertyMapValue as Record< string, unknown > ).forEach( ( stylePropName ) => {
@@ -135,6 +159,7 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 		delete transformedStyleValues.custom_css;
 		undoableLocalStyleWrite( {
 			elementId,
+			meta: localStyleMeta,
 			write: ( styleId ) => {
 				if ( ! localStyle ) {
 					return createElementStyle( {
@@ -143,7 +168,7 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 						...( typeof customCss !== 'undefined' ? { custom_css: customCss } : {} ),
 						classesProp: LOCAL_STYLE_CLASSES_PROP,
 						label: ELEMENTS_STYLES_RESERVED_LABEL,
-						meta: LOCAL_STYLE_META,
+						meta: localStyleMeta,
 						props: {
 							...transformedStyleValues,
 						},
@@ -153,7 +178,7 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 				updateElementStyle( {
 					elementId,
 					styleId: localStyle.id,
-					meta: LOCAL_STYLE_META,
+					meta: localStyleMeta,
 					...( typeof customCss !== 'undefined' ? { custom_css: customCss } : {} ),
 					props: {
 						...transformedStyleValues,
