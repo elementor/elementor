@@ -429,7 +429,7 @@ describe( 'AngiePanel setup-step close', () => {
 
 		// Assert
 		expect( await screen.findByText( 'Something went wrong' ) ).toBeInTheDocument();
-		expect( document.getElementById( 'elementor-editor-angie' ) ).toHaveStyle( { display: 'none' } );
+		expect( screen.getByLabelText( 'AI' ) ).toHaveStyle( { display: 'none' } );
 
 		// Act — retry
 		fireEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );

@@ -53,6 +53,7 @@ jest.mock( '@elementor/editor-angie', () => ( {
 	isAngiePluginInstalled: () => false,
 	registerAngieCloseHandler: jest.fn(),
 	registerAngiePanelOpener: jest.fn(),
+	registerAngieSessionErrorHandler: jest.fn(),
 } ) );
 
 const isAngiePanelOpen = (): boolean => __getState().floatingPanels.byId[ angiePanel.panel.id ].isOpen;
