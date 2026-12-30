@@ -368,14 +368,8 @@ class DB {
 
 			// Copy only meta with the `_elementor` prefix.
 			if ( 0 === strpos( $meta_key, '_elementor' ) || in_array( $meta_key, $core_meta, true ) ) {
-				$value = $values[0];
-
-				// The elementor JSON needs slashes before saving.
-				if ( '_elementor_data' === $meta_key ) {
-					$value = wp_slash( $value );
-				} else {
-					$value = maybe_unserialize( $value );
-				}
+				$value = maybe_unserialize( $values[0] );
+				$value = wp_slash( $value );
 
 				// Don't use `update_post_meta` that can't handle `revision` post type.
 				update_metadata( 'post', $to_post_id, $meta_key, $value );
