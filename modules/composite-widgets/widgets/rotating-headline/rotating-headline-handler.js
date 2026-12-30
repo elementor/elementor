@@ -2,6 +2,7 @@ import { registerWidgetHandler } from '@elementor/frontend-handlers';
 import { bindAutoPause } from '../../assets/js/frontend/auto-pause';
 import { createClock } from '../../assets/js/frontend/clock';
 import { getSeconds, isEditMode, prefersReducedMotion, STATE_CLASSES } from '../../assets/js/frontend/handler-utils';
+import { bindTapToPause } from '../../assets/js/frontend/tap-to-pause';
 import { createTyping } from './rotating-headline-typing';
 
 const WIDGET_ID = 'elementor/core/rotating-headline';
@@ -162,6 +163,7 @@ const rotate = ( { element, settings, signal, getParts } ) => {
 	let widthAnimations = [];
 
 	bindAutoPause( element, clock, { signal, hover: !! settings.pause_on_hover } );
+	bindTapToPause( element, clock, { signal } );
 	typing?.show( index );
 
 	// The typing goes first: it puts back the words' own markup, which `restore` then fixes.

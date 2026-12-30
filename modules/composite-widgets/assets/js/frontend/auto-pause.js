@@ -1,5 +1,3 @@
-import { STATE_CLASSES } from './handler-utils';
-
 export const PAUSE_REASONS = Object.freeze( {
 	OFF_SCREEN: 'off-screen',
 	HIDDEN_TAB: 'hidden-tab',
@@ -8,17 +6,15 @@ export const PAUSE_REASONS = Object.freeze( {
 	USER: 'user',
 } );
 
-const PAUSING_POINTERS = [ 'touch', 'pen' ];
-const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]';
-
 /**
- * Pauses a widget's clock whenever nobody should see it move: while it's off screen or its tab is hidden, while a
- * mouse hovers it (if `hover`), while something in it has focus, and between two taps on a touch screen, which can't
- * hover (WCAG 2.2.2). A tap on a link or a control in it still just does what it does. The element gets `e--paused`
- * while a tap holds it.
+ * Pauses a widget's motion whenever nobody should see it move: while it's off screen or its tab is hidden, while a
+ * mouse hovers it (if `hover`), and while something in it has keyboard focus. Focus from a click or a tap doesn't
+ * count, or a followed link would leave the widget frozen.
+ *
+ * Touch screens can't hover, so a widget also needs a way to pause there (WCAG 2.2.2), such as `bindTapToPause()`.
  *
  * @param {HTMLElement} element
- * @param {Object}      clock           From `createClock()`.
+ * @param {Object}      clock           From `createClock()`, or anything with `pause( reason )` and `resume( reason )`.
  * @param {Object}      options
  * @param {AbortSignal} options.signal  Removes the listeners and the observer.
  * @param {boolean}     [options.hover] Whether a mouse over it pauses it.
@@ -45,36 +41,7 @@ export const bindAutoPause = ( element, clock, { signal, hover = true } ) => {
 		listen( element, 'pointerleave', () => clock.resume( PAUSE_REASONS.HOVER ) );
 	}
 
-	listen( element, 'focusin', () => clock.pause( PAUSE_REASONS.FOCUS ) );
-	listen( element, 'focusout', ( { relatedTarget } ) => pauseWhile( element.contains( relatedTarget ), PAUSE_REASONS.FOCUS ) );
-
-	// The click's own `pointerType` can't be trusted: on iOS since Safari 18.2 a tap's click says `mouse` (WebKit bug
-	// 282988). The press before it says what it was. A click from the keyboard has no press, so it's reset each time.
-	let pressedWith = null;
-
-	listen( element, 'pointerdown', ( { pointerType } ) => {
-		pressedWith = pointerType;
-	} );
-
-	listen( element, 'click', ( { target } ) => {
-		const pointerType = pressedWith;
-
-		pressedWith = null;
-
-		// `closest()` also reaches outside the element, and a focusable wrapper such as `<main tabindex="-1">` isn't a
-		// control that was tapped. Nor is the element itself, if it has a `tabindex`.
-		const control = target.closest( INTERACTIVE_SELECTOR );
-		const isOwnControl = !! control && control !== element && element.contains( control );
-
-		if ( ! PAUSING_POINTERS.includes( pointerType ) || isOwnControl ) {
-			return;
-		}
-
-		const isPaused = ! clock.isPaused( PAUSE_REASONS.USER );
-
-		pauseWhile( isPaused, PAUSE_REASONS.USER );
-		element.classList.toggle( STATE_CLASSES.PAUSED, isPaused );
-	} );
-
-	signal.addEventListener( 'abort', () => element.classList.remove( STATE_CLASSES.PAUSED ), { once: true } );
+	listen( element, 'focusin', ( { target } ) => pauseWhile( target.matches( ':focus-visible' ), PAUSE_REASONS.FOCUS ) );
+	// Focus that only moves inside the element is followed by a `focusin`, which decides again.
+	listen( element, 'focusout', () => clock.resume( PAUSE_REASONS.FOCUS ) );
 };
