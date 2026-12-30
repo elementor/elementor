@@ -1,7 +1,7 @@
 import { getWidgetsCache } from '@elementor/editor-elements';
 import { applyLegacyFilters } from '@elementor/editor-v1-adapters';
 
-import { getLegacyWindow, type LegacyModel, type NavigatorIndicator } from './types';
+import { getLegacyWindow, type LegacyCollection, type LegacyModel, type NavigatorIndicator } from './types';
 
 const getNavigator = () => getLegacyWindow().elementor?.navigator;
 
@@ -32,7 +32,7 @@ export function getCurrentDocumentId() {
 }
 
 // Whether the Structure panel lists the element's children (see `shouldShowChildrenInStructure` in the navigator element).
-export function shouldShowChildren( model: LegacyModel ) {
+function shouldShowChildren( model: LegacyModel ) {
 	const elType = model.get( 'elType' ) as string;
 
 	if ( getWidgetsCache()?.[ elType ]?.meta?.is_pro_promotion ) {
@@ -40,4 +40,13 @@ export function shouldShowChildren( model: LegacyModel ) {
 	}
 
 	return applyLegacyFilters( 'navigator/element/show-children', true, model );
+}
+
+// The models the Structure panel lists under the element (see `getStructureChildren` in the navigator element).
+export function getStructureChildren( model: LegacyModel ): LegacyModel[] {
+	const isDocument = ! model.get( 'elType' );
+	const elements = model.get( 'elements' ) as LegacyCollection | undefined;
+	const children = isDocument || shouldShowChildren( model ) ? elements?.models ?? [] : [];
+
+	return applyLegacyFilters( 'navigator/element/children', children, model );
 }

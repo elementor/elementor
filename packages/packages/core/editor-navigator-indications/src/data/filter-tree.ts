@@ -1,10 +1,8 @@
-import { shouldShowChildren } from '../legacy/navigator';
-import { type LegacyCollection, type LegacyModel, type StructureFilter } from '../legacy/types';
-
-const getChildren = ( model: LegacyModel ) => ( model.get( 'elements' ) as LegacyCollection | undefined )?.models ?? [];
+import { getStructureChildren } from '../legacy/navigator';
+import { type LegacyModel, type StructureFilter } from '../legacy/types';
 
 // Walks the element tree once: the elements that match, and every ancestor of a match (kept visible as context).
-// It skips the children the Structure panel doesn't list (e.g. loop items), since they can't be shown.
+// It follows the children the Structure panel lists, since others (e.g. loop items) can't be shown.
 export function collectStructureFilter(
 	root: LegacyModel,
 	isMatch: ( model: LegacyModel ) => boolean
@@ -21,12 +19,8 @@ export function collectStructureFilter(
 			ancestors.forEach( ( ancestorId ) => contextIds.add( ancestorId ) );
 		}
 
-		if ( isElement && ! shouldShowChildren( model ) ) {
-			return;
-		}
-
 		ancestors.push( id );
-		getChildren( model ).forEach( ( child ) => walk( child, ancestors ) );
+		getStructureChildren( model ).forEach( ( child ) => walk( child, ancestors ) );
 		ancestors.pop();
 	};
 

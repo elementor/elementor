@@ -7,6 +7,7 @@ import {
 	isContainerStructureLocked,
 	isInsertionBlockedByStructureLock,
 	isInsideStructureLock,
+	registerStructureLockOpening,
 	STRUCTURE_LOCK_CHANGE_EVENT,
 	updateElementStructureLocked,
 } from '../structure-lock';
@@ -79,6 +80,77 @@ describe( 'findStructureLockOwner', () => {
 
 		// Assert.
 		expect( result ).toBeNull();
+	} );
+} );
+
+describe( 'registerStructureLockOpening', () => {
+	let unregister: () => void;
+
+	afterEach( () => unregister() );
+
+	function setupOpening( { outerLocked = false, contentLocked = false } = {} ) {
+		const outer = createMockElement( { model: { id: 'outer', structure_locked: outerLocked } } );
+		const locked = createMockElement( { model: { id: 'locked', structure_locked: true }, parent: outer } );
+		const wrapper = createMockElement( { model: { id: 'wrapper' }, parent: locked } );
+		const sibling = createMockElement( { model: { id: 'sibling' }, parent: wrapper } );
+		const opening = createMockElement( { model: { id: 'opening' }, parent: wrapper } );
+		const content = createMockElement( {
+			model: { id: 'content', structure_locked: contentLocked },
+			parent: opening,
+		} );
+		const leaf = createMockElement( { model: { id: 'leaf' }, parent: content } );
+
+		unregister = registerStructureLockOpening( ( element ) => ( element === opening ? locked : null ) );
+
+		return { outer, locked, wrapper, sibling, opening, content, leaf };
+	}
+
+	it( 'opens the lock for the opening and its descendants only', () => {
+		// Arrange.
+		const { locked, wrapper, sibling, opening, content, leaf } = setupOpening();
+
+		// Act & Assert.
+		expect( [ opening, content, leaf ].map( findStructureLockOwner ) ).toEqual( [ null, null, null ] );
+		expect( findStructureLockOwner( wrapper ) ).toBe( locked );
+		expect( findStructureLockOwner( sibling ) ).toBe( locked );
+	} );
+
+	it( 'allows insertion into the opening but not beside it', () => {
+		// Arrange.
+		const { locked, wrapper, opening, content } = setupOpening();
+
+		// Act & Assert.
+		expect( [ opening, content ].map( isInsertionBlockedByStructureLock ) ).toEqual( [ false, false ] );
+		expect( [ locked, wrapper ].map( isInsertionBlockedByStructureLock ) ).toEqual( [ true, true ] );
+	} );
+
+	it( 'keeps a lock inside the opening', () => {
+		// Arrange.
+		const { content, leaf } = setupOpening( { contentLocked: true } );
+
+		// Act & Assert.
+		expect( findStructureLockOwner( leaf ) ).toBe( content );
+		expect( findStructureLockOwner( content ) ).toBeNull();
+	} );
+
+	it( 'keeps a lock further out than the opened container', () => {
+		// Arrange.
+		const { outer, opening, leaf } = setupOpening( { outerLocked: true } );
+
+		// Act & Assert.
+		expect( findStructureLockOwner( opening ) ).toBe( outer );
+		expect( findStructureLockOwner( leaf ) ).toBe( outer );
+	} );
+
+	it( 'restores the lock once unregistered', () => {
+		// Arrange.
+		const { locked, leaf } = setupOpening();
+
+		// Act.
+		unregister();
+
+		// Assert.
+		expect( findStructureLockOwner( leaf ) ).toBe( locked );
 	} );
 } );
 

@@ -18,17 +18,50 @@ export function isContainerStructureLocked( container: Pick< V1Element, 'model' 
 	return true === container?.model.get( STRUCTURE_LOCKED_KEY );
 }
 
+// Returns the container whose lock the element opens for itself and its descendants, or null when it opens none.
+export type StructureLockOpening = ( element: V1Element ) => V1Element | null;
+
+const openings = new Set< StructureLockOpening >();
+
+export function registerStructureLockOpening( opening: StructureLockOpening ) {
+	openings.add( opening );
+
+	return () => {
+		openings.delete( opening );
+	};
+}
+
 // The outermost locked ancestor wins: a locked container hides its locked descendants too.
+// An opening skips the locks up to the container it opens, so locks further out still apply.
 export function findStructureLockOwner( element: V1Element | null | undefined ): V1Element | null {
 	let owner: V1Element | null = null;
+	let openedContainer = element ? findOpenedContainer( element ) : null;
 
 	for ( let ancestor = element?.parent; ancestor; ancestor = ancestor.parent ) {
-		if ( isContainerStructureLocked( ancestor ) ) {
+		if ( ! openedContainer && isContainerStructureLocked( ancestor ) ) {
 			owner = ancestor;
 		}
+
+		if ( ancestor === openedContainer ) {
+			openedContainer = null;
+		}
+
+		openedContainer ??= findOpenedContainer( ancestor );
 	}
 
 	return owner;
+}
+
+function findOpenedContainer( element: V1Element ): V1Element | null {
+	for ( const opening of openings ) {
+		const container = opening( element );
+
+		if ( container ) {
+			return container;
+		}
+	}
+
+	return null;
 }
 
 export function isInsideStructureLock( element: V1Element | null | undefined ): boolean {

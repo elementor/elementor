@@ -66,9 +66,11 @@ export {
 	isContainerStructureLocked,
 	isInsertionBlockedByStructureLock,
 	isInsideStructureLock,
+	registerStructureLockOpening,
 	STRUCTURE_LOCK_CHANGE_EVENT,
 	STRUCTURE_LOCKED_KEY,
 	type StructureLockChangeDetail,
+	type StructureLockOpening,
 	updateElementStructureLocked,
 } from './sync/structure-lock';
 export { regenerateLocalStyleIds } from './sync/regenerate-local-style-ids';

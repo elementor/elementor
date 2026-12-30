@@ -112,6 +112,44 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await expect( editor.page.getByRole( 'button', { name: 'Edit slot' } ) ).toBeVisible();
 	} );
 
+	test( 'A locked card lists only its slot in Structure, and the slot content can be selected', async () => {
+		// Arrange
+		const rootId = await insertCard();
+		const structure = await editor.openStructurePanel();
+		const getRow = ( id: string ): Locator => structure.locator( `.elementor-navigator__element[data-id="${ id }"]` );
+		const cardRows = getRow( rootId ).locator( '.elementor-navigator__element' );
+		const slot = editor.getPreviewFrame().locator( editor.getWidgetSelector( rootId ) ).locator( `.${ CLASS_PREFIX }__extra` );
+
+		await editor.v4Panel.openTab( 'general' );
+		await expect( cardRows ).toHaveCount( 0 );
+
+		// Act
+		await editor.page.getByRole( 'button', { name: 'Show slot' } ).click();
+		await expect( slot ).toBeVisible();
+
+		// Assert
+		const slotId = await slot.getAttribute( 'data-id' );
+
+		await expect( cardRows ).toHaveCount( 1 );
+		await expect( cardRows ).toHaveAttribute( 'data-id', slotId );
+
+		// Act
+		const headingId = await editor.addWidget( { widgetType: 'e-heading', container: slotId } );
+
+		await editor.selectElement( headingId );
+
+		// Assert
+		await expect( getRow( slotId ).locator( `.elementor-navigator__element[data-id="${ headingId }"]` ) ).toBeVisible();
+
+		// Act
+		await editor.selectElement( rootId );
+		await editor.v4Panel.openTab( 'general' );
+		await editor.page.getByRole( 'button', { name: 'Hide slot' } ).click();
+
+		// Assert
+		await expect( cardRows ).toHaveCount( 0 );
+	} );
+
 	test( 'On the live page the image zooms on hover and only the button follows the link', async () => {
 		// Arrange
 		await insertCard();
