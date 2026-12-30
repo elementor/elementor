@@ -451,7 +451,8 @@ describe( 'rotating headline handler', () => {
 		mount( headline );
 		becomeVisible();
 
-		// Act.
+		// Act. In jsdom, `:focus-visible` can't be asked of a scripted focus, so the answer is given here.
+		getPart( 'after' ).matches = () => true;
 		getPart( 'after' ).dispatchEvent( new FocusEvent( 'focusin', { bubbles: true } ) );
 		await jest.advanceTimersByTimeAsync( TICK_MS * 2 );
 
