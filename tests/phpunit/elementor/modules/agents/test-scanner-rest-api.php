@@ -70,7 +70,18 @@ class Test_Scanner_Rest_Api extends Elementor_Test_Base {
 			'scannedAt' => gmdate( 'c' ),
 			'retryAt' => gmdate( 'c', time() + $retry_in_seconds ),
 			'grade' => 'C',
-			'testTypes' => [ [ 'id' => 'full' ] ],
+			'testType' => 'wordpress',
+			'testTypes' => [
+				[ 'id' => 'full', 'checkIds' => [ 'sitemap' ] ],
+				[
+					'id' => 'wordpress',
+					'checkIds' => [ 'sitemap' ],
+					'score' => 64,
+					'readiness' => [ 'find' => [ 'weight' => 0.3 ] ],
+				],
+			],
+			'isCommerce' => true,
+			'commerce' => [ 'detected' => true ],
 			'layers' => [
 				'discovery' => [ 'weight' => 20, 'earned' => 4, 'possible' => 5 ],
 			],
@@ -123,7 +134,16 @@ class Test_Scanner_Rest_Api extends Elementor_Test_Base {
 		$this->assertSame( 64, $data['report']['score'] );
 		$this->assertNotEmpty( $data['retryAt'] );
 		$this->assertSame( $data['report'], $stored );
-		$this->assertArrayNotHasKey( 'testTypes', $stored );
+		$this->assertSame( 'wordpress', $stored['testType'] );
+		$this->assertSame( [
+			[
+				'id' => 'wordpress',
+				'checkIds' => [ 'sitemap' ],
+				'readiness' => [ 'find' => [ 'weight' => 0.3 ] ],
+			],
+		], $stored['testTypes'] );
+		$this->assertTrue( $stored['isCommerce'] );
+		$this->assertSame( [ 'detected' => true ], $stored['commerce'] );
 		$this->assertArrayNotHasKey( 'grade', $stored );
 		$this->assertArrayNotHasKey( 'testTypes', $stored['checks'][0] );
 		$this->assertArrayNotHasKey( 'failureRecommendation', $stored['checks'][0] );

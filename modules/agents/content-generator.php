@@ -83,9 +83,19 @@ class Content_Generator {
 
 	private Woocommerce_Llms_Guidance $woocommerce_guidance;
 
+	/** @var callable|null fn( \WP_Post ): ?string */
+	private $markdown_url_resolver = null;
+
 	public function __construct( Prompt_Injection_Sanitizer $sanitizer, ?Woocommerce_Llms_Guidance $woocommerce_guidance = null ) {
 		$this->sanitizer            = $sanitizer;
 		$this->woocommerce_guidance = $woocommerce_guidance ?? new Woocommerce_Llms_Guidance();
+	}
+
+	/**
+	 * @param callable( \WP_Post ): ?string $resolver
+	 */
+	public function set_markdown_url_resolver( callable $resolver ): void {
+		$this->markdown_url_resolver = $resolver;
 	}
 
 	// -------------------------------------------------------------------------
@@ -516,15 +526,33 @@ class Content_Generator {
 				continue;
 			}
 
-			$result[] = [
+			$item = [
 				'id'          => $post->ID,
 				'title'       => Post_Title::to_plain_text( get_the_title( $post->ID ) ),
 				'url'         => $permalink,
 				'description' => $this->get_post_description( $post->ID ),
 			];
+
+			$md_url = $this->resolve_markdown_url( $post );
+
+			if ( null !== $md_url ) {
+				$item['md_url'] = $md_url;
+			}
+
+			$result[] = $item;
 		}
 
 		return $result;
+	}
+
+	private function resolve_markdown_url( \WP_Post $post ): ?string {
+		if ( ! is_callable( $this->markdown_url_resolver ) ) {
+			return null;
+		}
+
+		$md_url = ( $this->markdown_url_resolver )( $post );
+
+		return is_string( $md_url ) && '' !== $md_url ? $md_url : null;
 	}
 
 	/**
@@ -736,10 +764,11 @@ class Content_Generator {
 	/**
 	 * Format a single link line per the llmstxt.org spec.
 	 *
-	 * @param array{title: string, url: string, description: string} $item
+	 * @param array{title: string, url: string, description: string, md_url?: string} $item
 	 */
 	private function format_link_line( array $item ): string {
-		$line = '- [' . $this->escape_markdown_link_text( $item['title'] ) . '](' . esc_url_raw( $item['url'] ) . ')';
+		$url  = $item['md_url'] ?? $item['url'];
+		$line = '- [' . $this->escape_markdown_link_text( $item['title'] ) . '](' . esc_url_raw( $url ) . ')';
 
 		if ( '' !== $item['description'] ) {
 			$line .= ': ' . $item['description'];
