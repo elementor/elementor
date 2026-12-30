@@ -1211,6 +1211,38 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertContains( untrailingslashit( get_permalink( $post_id ) ) . '.md', $purged_urls );
 	}
 
+	public function test_on_settings_update__purge_subscriber_exception_does_not_break_save() {
+		// Arrange
+		$post_id = (int) $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Exception Safe Settings Page',
+		] );
+		$new_settings = get_option( Agent_Ready_Settings::OPTION );
+		$new_settings[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['excluded_post_ids'] = [ $post_id ];
+
+		add_action( 'elementor/agents/purge_urls', static function () {
+			throw new \RuntimeException( 'edge purge subscriber failed' );
+		} );
+
+		$threw = false;
+
+		// Act
+		try {
+			update_option( Agent_Ready_Settings::OPTION, $new_settings );
+		} catch ( \Throwable $e ) {
+			$threw = true;
+		}
+
+		// Assert
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		$this->assertFalse( $threw );
+		$this->assertSame(
+			[ $post_id ],
+			get_option( Agent_Ready_Settings::OPTION )[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['excluded_post_ids']
+		);
+	}
+
 	public function test_wp_update_post__publish_to_draft_purges_previous_md_url() {
 		// Arrange
 		$this->isolate_module_post_hooks();
@@ -1267,6 +1299,40 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertNotSame( $old_md, $new_md );
 	}
 
+	public function test_wp_delete_post__force_delete_published_purges_md_url_once() {
+		// Arrange
+		$this->isolate_module_post_hooks();
+		$post_id = $this->create_published_page_with_slug( 'force-delete-purge-page' );
+		$old_md  = untrailingslashit( get_permalink( $post_id ) ) . '.md';
+		$tracker = $this->track_markdown_purges();
+
+		// Act
+		wp_delete_post( $post_id, true );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		$this->assertSame( 1, $tracker->calls );
+		$this->assertContains( $old_md, $tracker->urls );
+		$this->assertSame( 1, substr_count( implode( "\n", $tracker->urls ), $old_md ) );
+	}
+
+	public function test_wp_trash_post__still_purges_exactly_once_with_delete_hook() {
+		// Arrange
+		$this->isolate_module_post_hooks();
+		$post_id = $this->create_published_page_with_slug( 'trash-once-with-delete-hook' );
+		$old_md  = untrailingslashit( get_permalink( $post_id ) ) . '.md';
+		$tracker = $this->track_markdown_purges();
+
+		// Act
+		wp_trash_post( $post_id );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		$this->assertSame( 1, $tracker->calls );
+		$this->assertContains( $old_md, $tracker->urls );
+		$this->assertSame( 1, substr_count( implode( "\n", $tracker->urls ), $old_md ) );
+	}
+
 	/**
 	 * @return object{calls: int, urls: string[]}
 	 */
@@ -1301,7 +1367,7 @@ class Test_Module extends Elementor_Test_Base {
 		add_action( 'wp_after_insert_post', [ $this->module, 'on_post_after_insert' ], 10, 4 );
 		add_action( 'trashed_post', [ $this->module, 'on_post_state_change' ] );
 		add_action( 'untrashed_post', [ $this->module, 'on_post_state_change' ] );
-		add_action( 'before_delete_post', [ $this->module, 'on_post_state_change' ] );
+		add_action( 'before_delete_post', [ $this->module, 'on_before_delete_post' ], 10, 2 );
 		add_action( 'save_post', [ $this->module, 'on_post_change' ], 10, 2 );
 	}
 

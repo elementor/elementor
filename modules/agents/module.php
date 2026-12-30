@@ -251,7 +251,7 @@ class Module extends BaseModule {
 			add_action( 'wp_after_insert_post', [ $this, 'on_post_after_insert' ], 10, 4 );
 			add_action( 'trashed_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'untrashed_post', [ $this, 'on_post_state_change' ] );
-			add_action( 'before_delete_post', [ $this, 'on_post_state_change' ] );
+			add_action( 'before_delete_post', [ $this, 'on_before_delete_post' ], 10, 2 );
 			add_action( 'elementor/document/after_save', [ $this, 'on_elementor_document_save' ] );
 
 			add_action( 'switch_theme', [ $this, 'on_global_change' ] );
@@ -941,10 +941,11 @@ class Module extends BaseModule {
 	}
 
 	/**
-	 * Invalidate cache when a post is trashed, untrashed, or permanently deleted.
+	 * Invalidate cache when a post is trashed or untrashed.
 	 *
 	 * Markdown edge purge for trash/status changes is handled solely by
-	 * `on_post_after_insert` to avoid double-purging.
+	 * `on_post_after_insert` to avoid double-purging. Permanent deletes use
+	 * `on_before_delete_post`.
 	 *
 	 * @param int $post_id
 	 */
@@ -963,6 +964,51 @@ class Module extends BaseModule {
 		}
 
 		$this->invalidate_cache( $post_id );
+	}
+
+	/**
+	 * Invalidate cache and purge `.md` when a non-trashed post is permanently deleted.
+	 *
+	 * Skips trash so force-delete after trash does not double-purge with a `__trashed` URL;
+	 * trash already purged once via `on_post_after_insert`.
+	 *
+	 * @param int           $post_id
+	 * @param \WP_Post|null $post
+	 */
+	public function on_before_delete_post( $post_id, $post = null ): void {
+		$post_id = (int) $post_id;
+
+		$this->on_post_state_change( $post_id );
+
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			$post = get_post( $post_id );
+		}
+
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return;
+		}
+
+		if ( 'trash' === $post->post_status ) {
+			return;
+		}
+
+		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+			return;
+		}
+
+		if ( wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+
+		if ( in_array( $post->post_type, Content_Generator::EXCLUDED_POST_TYPES, true ) ) {
+			return;
+		}
+
+		if ( 'publish' !== $post->post_status ) {
+			return;
+		}
+
+		$this->purge_post_markdown_urls( [ $post ] );
 	}
 
 	/**
@@ -1085,7 +1131,12 @@ class Module extends BaseModule {
 		}
 
 		if ( $should_notify_edge ) {
-			$this->purge_edge_urls( $this->get_markdown_urls_for_exclusion_delta( null, $value ) );
+			try {
+				$this->purge_edge_urls( $this->get_markdown_urls_for_exclusion_delta( null, $value ) );
+			} catch ( \Throwable $e ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break settings saves.
+				error_log( 'Elementor Agents markdown edge purge error: ' . $e->getMessage() );
+			}
 		}
 	}
 
@@ -1112,11 +1163,16 @@ class Module extends BaseModule {
 		}
 
 		if ( $should_notify_edge ) {
-			$extra_urls = Agent_Ready_Settings::OPTION === $option
-				? $this->get_markdown_urls_for_exclusion_delta( $old_value, $new_value )
-				: [];
+			try {
+				$extra_urls = Agent_Ready_Settings::OPTION === $option
+					? $this->get_markdown_urls_for_exclusion_delta( $old_value, $new_value )
+					: [];
 
-			$this->purge_edge_urls( $extra_urls );
+				$this->purge_edge_urls( $extra_urls );
+			} catch ( \Throwable $e ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break settings saves.
+				error_log( 'Elementor Agents markdown edge purge error: ' . $e->getMessage() );
+			}
 		}
 	}
 
