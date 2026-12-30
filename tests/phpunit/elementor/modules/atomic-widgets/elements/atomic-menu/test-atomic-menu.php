@@ -1456,7 +1456,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_menu_items_base_styles__wraps_by_default_and_resets_nowrap_in_collapsed_scopes() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$collapsible_keys = array_merge(
 			array_keys( Atomic_Menu::get_collapsible_breakpoints() ),
 			[ Atomic_Menu::COLLAPSE_DESKTOP ]
@@ -1483,7 +1482,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_menu_items_base_styles__horizontal_scroll_switches_to_nowrap_overflow_auto_before_collapsed_reset() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$collapsible_keys = array_merge(
 			array_keys( Atomic_Menu::get_collapsible_breakpoints() ),
 			[ Atomic_Menu::COLLAPSE_DESKTOP ]
