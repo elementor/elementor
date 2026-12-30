@@ -6,7 +6,7 @@ import {
 	type StyleDefinitionStateType,
 } from '../types';
 
-const PSEUDO_STATES: StyleDefinitionPseudoState[] = [ 'hover', 'focus', 'active', 'focus-visible' ];
+const PSEUDO_STATES: StyleDefinitionPseudoState[] = [ 'hover', 'focus', 'active', 'focus-visible', 'empty' ];
 
 const CLASS_STATES: StyleDefinitionClassState[] = [
 	'e--selected',

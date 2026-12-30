@@ -902,6 +902,9 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 	}
 
 	public function test_get_cache_ttl__uses_default_when_poppy_is_disabled() {
+		// Arrange
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, Agent_Ready_Settings::POPPY_ENABLED_KEY, false );
+
 		// Act
 		$ttl = $this->invoke_get_cache_ttl();
 

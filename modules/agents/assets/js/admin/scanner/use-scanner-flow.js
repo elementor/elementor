@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { getScannerAttribution } from '../analytics/scanner-attribution';
 import { trackCheckSiteClicked } from '../analytics/track-agent-ready-event';
 import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from '../api';
+import { AGENT_DISCOVERY_SETTINGS_KEY } from '../constants';
 import { getSaveErrorMessage } from '../hooks/get-save-error-message';
 import { openAngieWithPrompt } from './open-angie';
 import {
@@ -29,8 +30,10 @@ import {
 	SCANNER_STATE_RESCANNING,
 } from './scanner-constants';
 import { getProgressStepDelaysMs, getProgressSteps } from './scanner-mock-data';
+import { POPPY_DISCOVERY_CHECK_ID } from './scanner-new-standards';
 import { getLaterRetryAt, toFailedScanResult } from './scanner-report-adapter';
 import { getBaseScore, getVisibleChecks, hasPendingFixes } from './scanner-score';
+import { usePoppyFix } from './use-poppy-fix';
 
 const MS_PER_SECOND = 1000;
 
@@ -97,6 +100,7 @@ export const useScannerFlow = ( {
 		[ moduleConfigs ],
 	);
 	const isMountedRef = useRef( true );
+	const isScanningRef = useRef( false );
 	const isActivatedRef = useRef( initialIsActivated );
 	const initialModuleEnabledRef = useRef( getInitialModuleEnabled( {
 		llmsConfig,
@@ -125,8 +129,6 @@ export const useScannerFlow = ( {
 	const [ savingCheckIds, setSavingCheckIds ] = useState( {} );
 	const [ isTurningAgentAccessOn, setIsTurningAgentAccessOn ] = useState( false );
 	const [ attribution ] = useState( getScannerAttribution );
-
-	const isAgentAccessOn = hasAnyAgentModuleEnabled( moduleEnabled );
 
 	useEffect( () => {
 		isMountedRef.current = true;
@@ -163,7 +165,7 @@ export const useScannerFlow = ( {
 	const retryAt = getLaterRetryAt( scan?.retryAt, cooldownRetryAt );
 
 	// `ignoreCooldown` is only for the first activation, which clears the server cooldown too.
-	const runScan = useCallback( async ( { ignoreCooldown = false } = {} ) => {
+	const performScan = useCallback( async ( { ignoreCooldown = false } = {} ) => {
 		if ( ! ignoreCooldown && isRetryAhead( retryAt ) ) {
 			return;
 		}
@@ -240,6 +242,20 @@ export const useScannerFlow = ( {
 		setView( getReportView( isActivatedRef.current ) );
 	}, [ playProgressStepsUntilScanGate, progressSteps.length, retryAt, showScanFailure, scan ] );
 
+	const runScan = useCallback( async ( options ) => {
+		if ( isScanningRef.current ) {
+			return;
+		}
+
+		isScanningRef.current = true;
+
+		try {
+			await performScan( options );
+		} finally {
+			isScanningRef.current = false;
+		}
+	}, [ performScan ] );
+
 	// Only button clicks go through here, so only they are tracked. `runScan` also runs without a click (after activation).
 	// The Check row Rescan isn't disabled during the cooldown, so the event is sent only when a scan really starts.
 	const startScan = useCallback( ( { targetName, targetLocation } ) => {
@@ -257,6 +273,28 @@ export const useScannerFlow = ( {
 
 		runScan();
 	}, [ attribution, retryAt, runScan, scan ] );
+
+	const setModuleFlag = useCallback( ( moduleKey, isEnabled ) => {
+		const nextModuleEnabled = withModuleFlag( moduleEnabledRef.current, moduleKey, isEnabled );
+
+		moduleEnabledRef.current = nextModuleEnabled;
+		setModuleEnabled( nextModuleEnabled );
+		setDirtyModuleKeys( ( current ) => withDirtyModuleKey( current, moduleKey, isEnabled, initialModuleEnabledRef.current ) );
+	}, [] );
+
+	const hasPoppyRow = [ scan?.checks, scan?.passingChecks, scan?.notApplicableChecks ]
+		.some( ( checks ) => ( checks ?? [] ).some( ( check ) => POPPY_DISCOVERY_CHECK_ID === check.id ) );
+
+	const { syncPoppyWithDiscovery, ...poppyFix } = usePoppyFix( {
+		initialEnabled: Boolean( agentDiscoveryConfig?.poppy?.enabled ),
+		isActivated,
+		hasPoppyRow,
+		scanRanAt: scan?.ranAt,
+		canRescan: ! isRetryAhead( retryAt ),
+		rescan: runScan,
+	} );
+
+	const isAgentAccessOn = hasAnyAgentModuleEnabled( moduleEnabled ) || poppyFix.isPoppyEnabled;
 
 	const activate = useCallback( async () => {
 		const previousView = view;
@@ -290,6 +328,7 @@ export const useScannerFlow = ( {
 		} );
 		moduleEnabledRef.current = nextModuleEnabled;
 		setModuleEnabled( nextModuleEnabled );
+		syncPoppyWithDiscovery( true );
 		isActivatedRef.current = true;
 		setIsActivated( true );
 		setOpenIds( {} );
@@ -302,7 +341,7 @@ export const useScannerFlow = ( {
 
 		setRingDurationMs( SCANNER_MOTION.ringLandMs );
 		setView( SCANNER_STATE_FIXES );
-	}, [ isModuleToggleDisabled, moduleConfigs, runScan, view ] );
+	}, [ isModuleToggleDisabled, syncPoppyWithDiscovery, moduleConfigs, runScan, view ] );
 
 	const enableAllToggleableModules = useCallback( () => {
 		const nextModuleEnabled = { ...moduleEnabledRef.current };
@@ -338,6 +377,7 @@ export const useScannerFlow = ( {
 		setIsTurningAgentAccessOn( true );
 
 		const patch = buildEnableAllModulesPatch();
+		const isTurningDiscoveryOn = ! moduleEnabledRef.current[ AGENT_DISCOVERY_SETTINGS_KEY ];
 
 		try {
 			await saveAgentReadySettings( patch );
@@ -361,7 +401,11 @@ export const useScannerFlow = ( {
 		moduleEnabledRef.current = nextModuleEnabled;
 		setModuleEnabled( nextModuleEnabled );
 		setOpenIds( {} );
-	}, [ activate, buildEnableAllModulesPatch, enableAllToggleableModules, isActivated ] );
+
+		if ( isTurningDiscoveryOn ) {
+			syncPoppyWithDiscovery( true );
+		}
+	}, [ activate, buildEnableAllModulesPatch, enableAllToggleableModules, isActivated, syncPoppyWithDiscovery ] );
 
 	const toggleRow = useCallback( ( checkId ) => {
 		setOpenIds( ( current ) => ( current[ checkId ] ? withoutKey( current, checkId ) : { ...current, [ checkId ]: true } ) );
@@ -417,14 +461,6 @@ export const useScannerFlow = ( {
 		setHowToFixId( checkId );
 	}, [] );
 
-	const setModuleFlag = useCallback( ( moduleKey, isEnabled ) => {
-		const nextModuleEnabled = withModuleFlag( moduleEnabledRef.current, moduleKey, isEnabled );
-
-		moduleEnabledRef.current = nextModuleEnabled;
-		setModuleEnabled( nextModuleEnabled );
-		setDirtyModuleKeys( ( current ) => withDirtyModuleKey( current, moduleKey, isEnabled, initialModuleEnabledRef.current ) );
-	}, [] );
-
 	const setCheckEnabled = useCallback( ( check, isEnabled ) => {
 		const moduleKey = getToggleModuleKey( check.id );
 
@@ -447,6 +483,11 @@ export const useScannerFlow = ( {
 			: undoCheckFix( check.id );
 
 		savePromise
+			.then( () => {
+				if ( isMountedRef.current && AGENT_DISCOVERY_SETTINGS_KEY === moduleKey ) {
+					syncPoppyWithDiscovery( isEnabled );
+				}
+			} )
 			.catch( ( error ) => {
 				if ( isMountedRef.current ) {
 					setModuleFlag( moduleKey, previousEnabled );
@@ -458,7 +499,7 @@ export const useScannerFlow = ( {
 					setSavingModuleKeys( ( current ) => withoutKey( current, moduleKey ) );
 				}
 			} );
-	}, [ setModuleFlag ] );
+	}, [ syncPoppyWithDiscovery, setModuleFlag ] );
 
 	const undoFix = useCallback( ( check ) => {
 		const moduleKey = getToggleModuleKey( check.id );
@@ -524,6 +565,7 @@ export const useScannerFlow = ( {
 	);
 
 	const visibleChecks = getVisibleChecks( scan );
+	const isDiscoverySaving = Boolean( savingModuleKeys[ AGENT_DISCOVERY_SETTINGS_KEY ] ) || isTurningAgentAccessOn;
 
 	return {
 		view,
@@ -533,9 +575,11 @@ export const useScannerFlow = ( {
 		isActivated,
 		isAgentAccessOn,
 		isTurningAgentAccessOn,
+		isDiscoverySaving,
 		visibleChecks,
 		ringScore: getBaseScore( scan ),
 		ringDurationMs,
+		hasPoppyRow,
 		needsRescanForScore: hasPendingFixes( visibleChecks, resolvedIds ) || hasDirtyModuleChecks( visibleChecks, dirtyModuleKeys ),
 		resolvedIds,
 		moduleEnabled,
@@ -564,5 +608,6 @@ export const useScannerFlow = ( {
 		setPreference,
 		savePreference,
 		toggleChecksExpanded,
+		...poppyFix,
 	};
 };

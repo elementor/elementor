@@ -3,7 +3,8 @@ import { Page } from '@playwright/test';
 import WpAdminPage from '../../../pages/wp-admin-page';
 
 export type ElementType = 'e-button' | 'e-divider' | 'e-heading' | 'e-image' | 'e-paragraph' | 'e-svg' | 'e-tabs' | 'e-youtube' |'e-div-block' | 'e-flexbox';
-export type Tag = 'div' | 'header' | 'section' | 'article' | 'aside' | 'footer' | 'main' | 'nav' | 'a';
+export type Tag = 'div' | 'header' | 'section' | 'article' | 'aside' | 'footer' | 'main' | 'nav' | 'a' | TextTag;
+export type TextTag = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'span';
 
 const TOGGLE_LINK_SELECTOR = ' *[aria-label="Toggle link"]';
 
@@ -53,6 +54,12 @@ export class AtomicHelper {
 
 		const optionSelector = `li[data-value="${ newTag }"]`;
 		const optionLocator = this.page.locator( optionSelector );
+		const showMore = this.page.getByRole( 'option', { name: 'Show more' } );
+
+		// Container lists keep the heading and inline tags under "Show more".
+		if ( ! await optionLocator.isVisible() && await showMore.isVisible() ) {
+			await showMore.click();
+		}
 
 		await optionLocator.click();
 		await optionLocator.waitFor( { state: 'detached' } );

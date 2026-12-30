@@ -47,6 +47,7 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->settings     = new Agent_Ready_Settings( new Content_Generator( new Prompt_Injection_Sanitizer() ) );
 		$this->settings->ensure_option_exists();
 		$this->settings->activate();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, Agent_Ready_Settings::POPPY_ENABLED_KEY, false );
 		$this->issuer_guard = new Poppy_Issuer_Guard( function ( string $url, array $args, bool $is_local ) {
 			return $this->http_map[ $url ] ?? new \WP_Error( 'http_request_failed', 'Unexpected URL: ' . $url );
 		} );
@@ -192,6 +193,29 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 
 		// Act & Assert
 		$this->assertSame( Poppy_Json::REASON_MCP_CONFLICT, $this->poppy_json->get_blocking_reason() );
+	}
+
+	public function test_get_blocking_reason__no_mcp_conflict_when_agent_discovery_is_off() {
+		// Arrange
+		$this->turn_poppy_on();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', false );
+		add_filter( self::MCP_CARD_FILTER, '__return_true' );
+		add_filter( self::OAUTH_SERVER_FILTER, '__return_true' );
+
+		// Act & Assert
+		$this->assertNull( $this->poppy_json->get_blocking_reason() );
+	}
+
+	public function test_generate_content__omits_apis_when_agent_discovery_is_off() {
+		// Arrange
+		$this->turn_poppy_on();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', false );
+
+		// Act
+		$document = $this->poppy_json->generate_content();
+
+		// Assert
+		$this->assertArrayNotHasKey( 'apis', $document );
 	}
 
 	public function test_get_blocking_reason__oauth_metadata_error_on_non_json_prm() {

@@ -23,7 +23,7 @@ export const getScoreTier = ( score ) => {
 };
 
 export const getStagePassPercent = ( stage ) => {
-	if ( stage.isComingSoon || stage.total <= 0 ) {
+	if ( stage.total <= 0 ) {
 		return null;
 	}
 
