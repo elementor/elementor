@@ -6,9 +6,11 @@ export type OpenAngieCommonProperties = {
 	prompt: string;
 };
 
+/**
+ * There is no `context` field: Angie keeps `context` and sends it with every later message, also after a new
+ * chat, so the editor sends only its own `source` there. Per-message data goes in `contextAttachment`.
+ */
 export type OpenAngieSdkProperties = {
-	/** Lasting state: Angie keeps it and sends it with every later message, also after a new chat. */
-	context?: AngieTriggerRequest[ 'context' ];
 	/** Goes with the next message only. Cleared on send and on new chat, and not shown in the chat. */
 	contextAttachment?: AngieTriggerRequest[ 'contextAttachment' ];
 	options?: AngieTriggerRequest[ 'options' ];

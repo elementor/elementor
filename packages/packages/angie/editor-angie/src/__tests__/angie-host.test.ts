@@ -13,6 +13,7 @@ import {
 	clearPendingConsentRequest,
 	consumePendingConsentRequest,
 	openAngie,
+	type OpenAngieRequest,
 	registerAngiePanelOpener,
 	resetAngiePanelOpenerForTests,
 	resetPendingConsentRequestForTests,
@@ -345,22 +346,23 @@ describe( 'editor angie host', () => {
 		} );
 	} );
 
-	it( 'keeps the editor source when the caller context has its own source', async () => {
+	it( 'sends only the editor source as context, even when an untyped caller passes its own', async () => {
 		// Arrange
 		registerAngiePanelOpener( jest.fn() );
 		mountIframe();
 		mockGetAngieIframe.mockReturnValueOnce( null );
+		const sdkWithContext = { context: { source: 'some-caller', elementId: 'abc123' } } as OpenAngieRequest[ 'sdk' ];
 
 		// Act
 		await openAngie( {
 			prompt: 'Edit the text in this Heading.',
-			sdk: { context: { source: 'some-caller', entryPoint: 'atomic-text' } },
+			sdk: sdkWithContext,
 		} );
 
 		// Assert
 		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
 			prompt: 'Edit the text in this Heading.',
-			context: { source: 'elementor-editor-core', entryPoint: 'atomic-text' },
+			context: { source: 'elementor-editor-core' },
 			contextAttachment: undefined,
 			options: undefined,
 		} );
@@ -554,7 +556,7 @@ describe( 'editor angie host', () => {
 		await openAngie( {
 			prompt: 'Help me with ',
 			sdk: {
-				context: { source: 'should-not-be-sent' },
+				contextAttachment: { label: 'Editor: test', content: 'should-not-be-sent' },
 			},
 		} );
 
@@ -574,7 +576,7 @@ describe( 'editor angie host', () => {
 		// Act
 		await openAngie( {
 			prompt: 'Edit the text in this Heading.',
-			sdk: { context: { entryPoint: 'atomic-text' } },
+			sdk: { contextAttachment: { label: 'Editor: atomic-text', content: 'Change only the text.' } },
 			plugin: { prompt: 'Change only the text.\n\nEdit the text in this Heading.' },
 		} );
 
