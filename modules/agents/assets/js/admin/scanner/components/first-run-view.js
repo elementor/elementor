@@ -6,7 +6,7 @@ import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 import { TARGET_LOCATION_HERO, TARGET_NAME_CHECK_MY_SITE } from '../../analytics/agent-ready-events';
-import { SCANNER_COLORS, SCANNER_LAYOUT } from '../scanner-constants';
+import { SCANNER_COLORS, SCANNER_LAYOUT, STAGE_COMMERCE } from '../scanner-constants';
 import { getMockScanResult } from '../scanner-mock-data';
 import { getBaseScore, getVisibleChecks } from '../scanner-score';
 import { AgentReadyStarIcon } from './agent-ready-star-icon';
@@ -83,6 +83,8 @@ FeatureCard.propTypes = {
 	body: PropTypes.string.isRequired,
 };
 
+const getPreviewStages = ( stages, isStore ) => ( isStore ? stages : stages.filter( ( stage ) => STAGE_COMMERCE !== stage.id ) );
+
 const ScannerPreview = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, isStore } ) => {
 	const scan = getMockScanResult();
 	const score = getBaseScore( scan );
@@ -117,7 +119,7 @@ const ScannerPreview = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, isSto
 							onTurnBackOn={ noop }
 						/>
 					</ScoreSummaryBlock>
-					<StageBars stages={ scan.stages } isStore={ isStore } />
+					<StageBars stages={ getPreviewStages( scan.stages, isStore ) } />
 				</Stack>
 				<FixesSection
 					checks={ getVisibleChecks( scan ) }

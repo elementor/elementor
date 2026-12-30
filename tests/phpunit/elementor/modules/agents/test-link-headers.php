@@ -22,7 +22,13 @@ class Test_Link_Headers extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
+		global $wp_rewrite;
+
 		Module::reset_physical_file_cache();
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
 
 		delete_option( Agent_Ready_Settings::OPTION );
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
@@ -290,6 +296,44 @@ class Test_Link_Headers extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertNull( $link );
+	}
+
+	public function test_build_singular_markdown_link__omits_when_plain_permalinks() {
+		// Arrange
+		global $wp_rewrite;
+
+		$post = get_post( $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Plain Permalinks Link Header Page',
+		] ) );
+		$wp_rewrite->set_permalink_structure( '' );
+		flush_rewrite_rules();
+
+		// Act
+		$link = $this->link_headers->build_singular_markdown_link( $post );
+
+		// Assert
+		$this->assertNull( $link );
+	}
+
+	public function test_build_singular_vary_header__keeps_vary_accept_on_plain_permalinks() {
+		// Arrange
+		global $wp_rewrite;
+
+		$post = get_post( $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Plain Permalinks Vary Header Page',
+		] ) );
+		$wp_rewrite->set_permalink_structure( '' );
+		flush_rewrite_rules();
+
+		// Act
+		$link   = $this->link_headers->build_singular_markdown_link( $post );
+		$header = $this->link_headers->build_singular_vary_header( $post );
+
+		// Assert
+		$this->assertNull( $link );
+		$this->assertSame( 'Vary: Accept', $header );
 	}
 
 	public function test_build_singular_vary_header__returns_vary_accept_for_published_post() {
