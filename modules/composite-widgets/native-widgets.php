@@ -4,6 +4,7 @@ namespace Elementor\Modules\CompositeWidgets;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
+use Elementor\Modules\CompositeWidgets\Widgets\Has_Render_Hooks;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -95,6 +96,14 @@ class Native_Widgets {
 	public function register_frontend_handlers(): void {
 		foreach ( $this->get_classes_with_frontend_handlers() as $widget_class ) {
 			$widget_class::register_frontend_handlers();
+		}
+	}
+
+	public function register_render_hooks(): void {
+		foreach ( $this->get_classes() as $widget_class ) {
+			if ( is_subclass_of( $widget_class, Has_Render_Hooks::class ) ) {
+				$widget_class::register_render_hooks();
+			}
 		}
 	}
 
