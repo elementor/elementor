@@ -7,7 +7,7 @@ const CONTENT_MAX_WIDTH_WIDE_ELEMENT = 724;
 
 const getAssetsBaseUrl = () => window.elementorCommon?.config?.urls?.assets ?? '';
 
-export const getOnboardingAssetUrl = ( fileName: string ) => {
+const getOnboardingAssetUrl = ( fileName: string ) => {
 	const baseUrl = getAssetsBaseUrl();
 	const path = `${ ONBOARDING_ASSETS_PATH }${ fileName }`;
 

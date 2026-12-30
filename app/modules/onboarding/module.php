@@ -27,6 +27,8 @@ class Module extends BaseModule {
 
 	const VERSION = '1.0.0';
 	const ONBOARDING_OPTION = 'elementor_onboarded';
+	const PRO_PLUGIN_NAME = 'Elementor Pro';
+	const AFTER_WP_PACKAGE_CHECK_PRIORITY = 11;
 
 	const EXPERIMENT_EMPHASIZE_CONNECT_BENEFITS = 'emphasizeConnectBenefits101';
 	const EXPERIMENT_OFFER_THEME_CHOICES_HELLO_BIZ = 'offerThemeChoicesHelloBiz201';
@@ -435,7 +437,10 @@ class Module extends BaseModule {
 
 		$skin = new Automatic_Upgrader_Skin();
 		$upgrader = new Plugin_Upgrader( $skin );
+
+		add_filter( 'upgrader_source_selection', [ self::class, 'validate_pro_package' ], self::AFTER_WP_PACKAGE_CHECK_PRIORITY, 3 );
 		$upload_result = $upgrader->install( $file['tmp_name'], [ 'overwrite_package' => false ] );
+		remove_filter( 'upgrader_source_selection', [ self::class, 'validate_pro_package' ], self::AFTER_WP_PACKAGE_CHECK_PRIORITY );
 
 		if ( ! $upload_result || is_wp_error( $upload_result ) ) {
 			$result = [
@@ -445,7 +450,7 @@ class Module extends BaseModule {
 				],
 			];
 		} else {
-			$activated = activate_plugin( WP_PLUGIN_DIR . '/elementor-pro/elementor-pro.php', false, false, true );
+			$activated = activate_plugin( WP_PLUGIN_DIR . '/' . Utils::get_elementor_pro_file_path(), false, false, true );
 
 			if ( ! is_wp_error( $activated ) ) {
 				$result = [
@@ -466,6 +471,28 @@ class Module extends BaseModule {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * @param string|\WP_Error $source        Path of the unpacked package.
+	 * @param string           $remote_source
+	 * @param Plugin_Upgrader  $upgrader
+	 *
+	 * @return string|\WP_Error
+	 */
+	public static function validate_pro_package( $source, $remote_source, $upgrader ) {
+		if ( is_wp_error( $source ) ) {
+			return $source;
+		}
+
+		$is_pro_directory = dirname( Utils::get_elementor_pro_file_path() ) === basename( $source );
+		$is_pro_plugin = self::PRO_PLUGIN_NAME === ( $upgrader->new_plugin_data['Name'] ?? '' );
+
+		if ( $is_pro_directory && $is_pro_plugin ) {
+			return $source;
+		}
+
+		return new \WP_Error( 'invalid_pro_package', esc_html__( 'The uploaded file is not Elementor Pro.', 'elementor' ) );
 	}
 
 	private function maybe_update_onboarding_db_option() {

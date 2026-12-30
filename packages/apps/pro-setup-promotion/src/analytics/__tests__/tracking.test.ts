@@ -30,7 +30,7 @@ const BASE = {
 	window_name: TRACKING_WINDOW_NAME,
 	target_location: TRACKING_TARGET_LOCATION,
 	location_l1: TRACKING_LOCATION_L1,
-	state: 'install',
+	state: 'activate',
 };
 
 describe( 'pro setup promotion tracking', () => {
@@ -40,7 +40,7 @@ describe( 'pro setup promotion tracking', () => {
 	} );
 
 	it( 'dispatches pro_setup_panel_viewed', () => {
-		trackProSetupPromotionImpression( 'install' );
+		trackProSetupPromotionImpression( 'activate' );
 
 		expect( mockDispatchEvent ).toHaveBeenCalledWith( PANEL_VIEWED_EVENT, {
 			...BASE,
@@ -52,8 +52,8 @@ describe( 'pro setup promotion tracking', () => {
 	} );
 
 	it( 'dedupes pro_setup_panel_viewed per state for the editor session', () => {
-		trackProSetupPromotionImpression( 'install' );
-		trackProSetupPromotionImpression( 'install' );
+		trackProSetupPromotionImpression( 'activate' );
+		trackProSetupPromotionImpression( 'activate' );
 
 		expect( mockDispatchEvent ).toHaveBeenCalledTimes( 1 );
 
@@ -95,9 +95,9 @@ describe( 'pro setup promotion tracking', () => {
 	} );
 
 	it( 'dispatches popover opened, closed, and dismiss events', () => {
-		trackProSetupPromotionBannerClick( 'install' );
-		trackProSetupPromotionPopoverClose( 'install', 'close_button' );
-		trackProSetupPromotionDismiss( 'install' );
+		trackProSetupPromotionBannerClick( 'activate' );
+		trackProSetupPromotionPopoverClose( 'activate', 'close_button' );
+		trackProSetupPromotionDismiss( 'activate' );
 
 		expect( mockDispatchEvent ).toHaveBeenNthCalledWith(
 			1,

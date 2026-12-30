@@ -1,8 +1,8 @@
 <?php
 namespace Elementor\Modules\ProInstall;
 
+use Elementor\Core\Common\Modules\Connect\Apps\Library;
 use Elementor\Includes\EditorAssetsAPI;
-use Elementor\Plugin;
 use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,13 +13,13 @@ class Connect_Page_Renderer {
 
 	const CONNECT_PAGE_TRANSIENT_KEY = 'elementor_connect_page_assets_data';
 
-	private Connect $connect;
+	private Library $connect;
 
 	private string $page_url;
 
 	private ?array $script_config;
 
-	public function __construct( Connect $connect, string $page_url, ?array $script_config = null ) {
+	public function __construct( Library $connect, string $page_url, ?array $script_config = null ) {
 		$this->connect = $connect;
 		$this->page_url = $page_url;
 		$this->script_config = $script_config;
@@ -72,7 +72,6 @@ class Connect_Page_Renderer {
 		$disconnect_url = $this->connect->get_admin_url( 'disconnect', [
 			'redirect_to' => $this->page_url,
 		] );
-		$download_link = $this->connect->get_download_link();
 
 		?>
 		<div class="<?php echo esc_attr( $this->get_license_box_classes() ); ?>">
@@ -110,10 +109,10 @@ class Connect_Page_Renderer {
 			</p>
 		</div>
 		<?php
-		if ( empty( $download_link ) ) {
-			$this->render_promotion_box();
+		if ( Utils::is_pro_installed_and_not_active() ) {
+			$this->render_activate_box();
 		} else {
-			$this->render_install_or_activate_box();
+			$this->render_promotion_box();
 		}
 	}
 
@@ -166,30 +165,21 @@ class Connect_Page_Renderer {
 		return $api->get_assets_data();
 	}
 
-	private function render_install_or_activate_box() {
-		$cta_data = $this->get_cta_data();
-		$cta_url = wp_nonce_url( admin_url( 'admin-post.php?action=elementor_do_pro_install' ), 'elementor_do_pro_install' );
-		$cta_id = Utils::is_pro_installed_and_not_active() ? 'elementor-connect-activate-pro' : 'elementor-connect-install-pro';
+	private function render_activate_box() {
+		$activate_url = wp_nonce_url( admin_url( 'admin-post.php?action=elementor_do_pro_activate' ), 'elementor_do_pro_activate' );
 
 		?>
 		<div class="<?php echo esc_attr( $this->get_license_box_classes() ); ?>">
 			<h3><?php echo esc_html__( 'You\'ve got Elementor Pro', 'elementor' ); ?></h3>
 
-			<p><?php echo esc_html( $cta_data['description'] ); ?></p>
+			<p><?php echo esc_html__( 'Enjoy full access to powerful design tools, advanced widgets, and everything you need to create next-level websites.', 'elementor' ); ?></p>
 			<p class="elementor-box-action">
-				<a id="<?php echo esc_attr( $cta_id ); ?>" class="button button-primary" href="<?php echo esc_url( $cta_url ); ?>">
-					<?php echo esc_html( $cta_data['button_text'] ); ?>
+				<a id="elementor-connect-activate-pro" class="button button-primary" href="<?php echo esc_url( $activate_url ); ?>">
+					<?php echo esc_html__( 'Activate Elementor Pro', 'elementor' ); ?>
 				</a>
 			</p>
 		</div>
 		<?php
-	}
-
-	private function get_cta_data(): array {
-		return [
-			'description' => esc_html__( 'Enjoy full access to powerful design tools, advanced widgets, and everything you need to create next-level websites.', 'elementor' ),
-			'button_text' => Utils::is_pro_installed_and_not_active() ? esc_html__( 'Activate Elementor Pro', 'elementor' ) : esc_html__( 'Install & Activate', 'elementor' ),
-		];
 	}
 
 	private function get_license_box_classes( string $additional_classes = '' ): string {
