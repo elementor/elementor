@@ -369,6 +369,8 @@ class DB {
 			// Copy only meta with the `_elementor` prefix.
 			if ( 0 === strpos( $meta_key, '_elementor' ) || in_array( $meta_key, $core_meta, true ) ) {
 				$value = maybe_unserialize( $values[0] );
+
+				// update_metadata() unslashes its input: keep JSON and backslashes intact.
 				$value = wp_slash( $value );
 
 				// Don't use `update_post_meta` that can't handle `revision` post type.
