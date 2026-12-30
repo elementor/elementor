@@ -172,6 +172,30 @@ describe( 'InteractionDetails', () => {
 			expect( screen.getByLabelText( 'Duration control' ) ).toBeInTheDocument();
 		} );
 
+		it( 'should tell the code effect control which element is edited', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const CodeEffect = jest.fn( () => null );
+			const { getInteractionsControl } = require( '../interactions-controls-registry' );
+			getInteractionsControl.mockImplementation( () => ( { component: CodeEffect } ) );
+
+			// Act
+			renderWithTheme(
+				<InteractionDetails
+					elementId="card"
+					interaction={ createInteractionItemValue( { effect: 'code' } ) }
+					onChange={ mockOnChange }
+					onPlayInteraction={ mockOnPlayInteraction }
+				/>
+			);
+
+			// Assert
+			expect( CodeEffect ).toHaveBeenCalledWith(
+				expect.objectContaining( { elementId: 'card' } ),
+				expect.anything()
+			);
+		} );
+
 		it( 'should keep the code effect when the trigger changes', () => {
 			// Arrange
 			enableCodeInteractions( true );

@@ -6,8 +6,8 @@ import { type SecondaryBarConfig } from '../types';
 
 const config: SecondaryBarConfig = {
 	label: 'Settings',
-	tabs: [ { id: 'settings', label: 'Settings', url: '/settings', is_active: true } ],
-	addons: [ { id: 'dev-tools', label: 'Dev Tools', url: '/dev-tools' } ],
+	tabs: [ { id: 'settings', event_id: 'settings', label: 'Settings', url: '/settings', is_active: true } ],
+	addons: [ { id: 'dev-tools', event_id: 'dev_tools', label: 'Dev Tools', url: '/dev-tools' } ],
 	is_finder_available: false,
 };
 

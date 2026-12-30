@@ -2,13 +2,16 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Events_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Initial_States_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Interactions_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Settings_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\Module;
+use Elementor\Modules\Interactions\Presets;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
@@ -99,6 +102,17 @@ class Test_Widget_Definition_Schema extends TestCase {
 		$this->assertSame( [], $errors );
 	}
 
+	public function test_event_name__matches_the_interactions_pattern() {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+
+		// Act.
+		$max_length = $schema['definitions']['event']['properties']['name']['maxLength'];
+
+		// Assert.
+		$this->assertSame( Presets::EVENT_NAME_MAX_LENGTH, $max_length );
+	}
+
 	public function validated_key_lists_provider(): array {
 		return [
 			'definition' => [ null, Shape_Rules::DEFINITION_KEYS ],
@@ -111,6 +125,8 @@ class Test_Widget_Definition_Schema extends TestCase {
 			'interactions field' => [ 'interactionsField', Interactions_Rules::FIELD_KEYS ],
 			'interactions target' => [ 'interactionsTarget', Interactions_Rules::TARGET_KEYS ],
 			'settings' => [ 'settings', Settings_Rules::SETTINGS_KEYS ],
+			'event' => [ 'event', Events_Rules::EVENT_KEYS ],
+			'initial state' => [ 'initialState', Initial_States_Rules::INITIAL_STATE_KEYS ],
 			'setting target' => [ 'settingTarget', [ Fields_Rules::SETTING_TARGET_KEY ] ],
 		];
 	}
@@ -123,6 +139,26 @@ class Test_Widget_Definition_Schema extends TestCase {
 
 		// Act.
 		$errors = $this->validate( $definition );
+
+		// Assert.
+		$this->assertSame( [], $errors );
+	}
+
+	public function test_slot_field__matches_schema() {
+		// Arrange.
+		$definition = $this->read_json_as_array( self::ICON_BUTTON_FIXTURE );
+		$definition['general'][] = [
+			'section' => 'Content',
+			'fields' => [
+				[
+					'label' => 'Slot',
+					'target' => [ 'part' => 'content' ],
+				],
+			],
+		];
+
+		// Act.
+		$errors = $this->validate( $this->to_json_object( $definition ) );
 
 		// Assert.
 		$this->assertSame( [], $errors );
@@ -141,7 +177,7 @@ class Test_Widget_Definition_Schema extends TestCase {
 		// Arrange.
 		$built = $core_definition::definition()->build();
 		$built['template'] = $this->drop_empty_settings( $built['template'] );
-		$definition = $this->to_json_object( $built );
+		$definition = $this->with_object_option_styles( $this->to_json_object( $built ) );
 
 		// Act.
 		$errors = $this->validate( $definition );
@@ -306,10 +342,10 @@ class Test_Widget_Definition_Schema extends TestCase {
 					return $definition;
 				},
 			],
-			'field target without prop' => [
+			'field target without part' => [
 				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
-					unset( $definition['general'][0]['fields'][0]['target']['prop'] );
+					unset( $definition['general'][0]['fields'][0]['target']['part'] );
 					return $definition;
 				},
 			],
@@ -346,6 +382,21 @@ class Test_Widget_Definition_Schema extends TestCase {
 		}
 
 		return $node;
+	}
+
+	/**
+	 * An option that keeps the defaults has no styles, and PHP encodes an empty map as a list.
+	 */
+	private function with_object_option_styles( \stdClass $definition ): \stdClass {
+		foreach ( $definition->style->sections ?? [] as $section ) {
+			foreach ( $section->fields as $field ) {
+				foreach ( $field->options ?? [] as $option ) {
+					$option->styles = (object) $option->styles;
+				}
+			}
+		}
+
+		return $definition;
 	}
 
 	private function to_json_object( array $definition ) {

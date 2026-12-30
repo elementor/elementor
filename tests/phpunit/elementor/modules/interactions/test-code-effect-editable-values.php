@@ -1,6 +1,8 @@
 <?php
 
 use Elementor\Modules\Interactions\Code_Effect_Editable_Values;
+use Elementor\Modules\Interactions\Code_Effect_Source_Store;
+use Elementor\Modules\Interactions\Props\Code_Ref_Prop_Type;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/utils.php';
@@ -76,6 +78,17 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 		$this->assertSame( $stored, Code_Effect_Editable_Values::merge( $stored, [ 'value' => [ 'options' => [ 'value' => 'invalid' ] ] ] ) );
 	}
 
+	public function test_has_same_definition__ignores_floats_the_editor_sends_back_as_integers() {
+		// Arrange.
+		$stored = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $this->create_code_effect_param( [ 'max' => $this->number( 72.0 ) ] ) ] ) ] );
+		$sent_back = json_decode( wp_json_encode( $stored ), true );
+		$other_max = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $this->create_code_effect_param( [ 'max' => $this->number( 73 ) ] ) ] ) ] );
+
+		// Act & Assert.
+		$this->assertTrue( Code_Effect_Editable_Values::has_same_definition( $stored, $sent_back ) );
+		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, $other_max ) );
+	}
+
 	public function test_has_same_definition__ignores_selected_param_values_and_key_order() {
 		// Arrange.
 		$stored = $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option() ], 0 );
@@ -100,5 +113,18 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, $more_options ) );
 		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, null ) );
 		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, [ 'value' => 'invalid' ] ) );
+	}
+
+	public function test_has_same_definition__matches_inline_code_with_a_ref_to_the_same_code() {
+		// Arrange.
+		$code = 'alert(1)';
+		$inline = $this->create_code_effect( [ $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => $code ] ] ) ] );
+		$ref = $this->create_code_effect( [ $this->create_code_effect_option( [ 'code' => Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( $code ) ) ] ) ] );
+		$other_ref = $this->create_code_effect( [ $this->create_code_effect_option( [ 'code' => Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( 'alert(2)' ) ) ] ) ] );
+
+		// Act & Assert.
+		$this->assertTrue( Code_Effect_Editable_Values::has_same_definition( $ref, $inline ) );
+		$this->assertTrue( Code_Effect_Editable_Values::has_same_definition( $inline, $ref ) );
+		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $ref, $other_ref ) );
 	}
 }

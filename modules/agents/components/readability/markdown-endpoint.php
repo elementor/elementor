@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\Agents\Components\Readability;
 
+use Elementor\Core\Utils\Woocommerce_Coming_Soon;
 use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Classes\Feature_Component;
 use Elementor\Modules\Agents\Classes\Post_Noindex;
@@ -260,6 +261,10 @@ class Markdown_Endpoint extends Feature_Component {
 	 * @param \WP_Post $post The post to serve.
 	 */
 	public function serve_markdown( \WP_Post $post ): void {
+		if ( Woocommerce_Coming_Soon::is_hidden_from_current_user( $post ) ) {
+			return;
+		}
+
 		if ( ! $this->is_markdown_access_allowed( $post ) ) {
 			$this->deny_markdown_access();
 		}
@@ -308,7 +313,7 @@ class Markdown_Endpoint extends Feature_Component {
 			return false;
 		}
 
-		if ( Post_Noindex::is_noindex( $post->ID ) ) {
+		if ( Post_Noindex::is_noindex( $post->ID ) || Woocommerce_Coming_Soon::is_hidden_from_current_user( $post ) ) {
 			return false;
 		}
 

@@ -3,6 +3,8 @@ import { type PropsSchema } from '@elementor/editor-props';
 import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 export type CompositeWidgetTemplateNode = Omit< V1ElementData, 'id' | 'elements' | 'widget' > & {
+	// New widgets start without this part, and its removable field adds it back.
+	removed?: boolean;
 	elements?: CompositeWidgetTemplateNode[];
 };
 
@@ -21,6 +23,14 @@ export type CompositeWidgetField = {
 	removable?: boolean | CompositeWidgetPartReference;
 };
 
+export type CompositeWidgetSlotField = {
+	label: string;
+	target: CompositeWidgetPartReference & { prop?: never };
+	removable?: boolean | CompositeWidgetPartReference;
+};
+
+export type CompositeWidgetPartField = CompositeWidgetField | CompositeWidgetSlotField;
+
 export type CompositeWidgetSettingTarget = {
 	setting: string;
 };
@@ -31,7 +41,7 @@ export type CompositeWidgetSettingField = {
 	removable?: CompositeWidgetPartReference;
 };
 
-export type CompositeWidgetSectionField = CompositeWidgetField | CompositeWidgetSettingField;
+export type CompositeWidgetSectionField = CompositeWidgetPartField | CompositeWidgetSettingField;
 
 export type CompositeWidgetFieldGroup = {
 	label: string;
@@ -49,7 +59,7 @@ export type CompositeWidgetRepeater = {
 	label: string;
 	item: string;
 	container: string;
-	item_fields: CompositeWidgetField[];
+	item_fields: CompositeWidgetPartField[];
 	list_fields?: CompositeWidgetField[];
 	prototype: CompositeWidgetTemplateNode;
 	min?: number;
@@ -132,6 +142,18 @@ export type CompositeWidgetSettings = {
 	controls: ControlItem[];
 };
 
+export type CompositeWidgetEvent = {
+	name: string;
+	part: string;
+	label: string;
+};
+
+export type CompositeWidgetInitialState = {
+	part: string;
+	state: string;
+	setting: string;
+};
+
 export type CompositeWidgetDefinition = {
 	id: string;
 	version: number;
@@ -145,10 +167,13 @@ export type CompositeWidgetDefinition = {
 	interactions?: CompositeWidgetInteractions;
 	style?: CompositeWidgetStyle;
 	settings?: CompositeWidgetSettings;
+	initial_states?: CompositeWidgetInitialState[];
+	events?: CompositeWidgetEvent[];
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
 	insertable?: boolean;
 	parts_editable?: boolean;
+	has_frontend_handlers?: boolean;
 	stage: 'in_progress' | 'published';
 };
 

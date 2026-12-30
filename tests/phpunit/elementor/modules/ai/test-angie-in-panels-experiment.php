@@ -58,7 +58,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		delete_option( Module::AI_ASSISTANT_SITE_OPTION );
 		delete_user_meta( get_current_user_id(), Module::AI_USER_CONSENT_META_KEY );
 		delete_user_meta( get_current_user_id(), Module::AI_USER_CONSENT_REVOKED_META_KEY );
-		delete_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY );
+		delete_user_option( get_current_user_id(), Preferences::ENABLE_AI );
 		delete_user_meta( get_current_user_id(), \Elementor\User::INTRODUCTION_KEY );
 		delete_option( Module::AI_ASSISTANT_SITE_OPTION );
 		remove_all_filters( 'pre_option_active_plugins' );
@@ -125,7 +125,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		// Arrange
 		$this->act_as_admin();
 		update_option( Module::AI_SITE_CONSENT_OPTION, 'yes' );
-		update_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY, true );
+		update_user_option( get_current_user_id(), Preferences::ENABLE_AI, '0' );
 		$this->activate_experiment();
 
 		// Act & Assert
@@ -164,7 +164,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		}
 
 		if ( $opted_out ) {
-			update_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY, true );
+			update_user_option( get_current_user_id(), Preferences::ENABLE_AI, '0' );
 		}
 
 		if ( $site_blocked ) {
@@ -451,7 +451,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		);
 		update_option( Module::AI_SITE_CONSENT_OPTION, 'yes' );
 		update_user_meta( get_current_user_id(), Module::AI_USER_CONSENT_META_KEY, [ 'version' => Module::AI_USER_CONSENT_VERSION ] );
-		update_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY, '1' );
+		update_user_option( get_current_user_id(), Preferences::ENABLE_AI, '0' );
 		add_filter( 'pre_option_active_plugins', static fn() => [] );
 		$this->register_angie_script();
 

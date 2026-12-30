@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\Definitions;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Stored_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,10 +19,14 @@ class Widgets_Definitions_Registry {
 	const STAGE_PUBLISHED = 'published';
 
 	private Widget_Definition_Validator $validator;
+	private Stored_Definition_Validator $stored_definition_validator;
 	private Definition_Migrator $migrator;
 
 	/** @var array<string, array> */
 	private array $definitions = [];
+
+	/** @var array<string, string> */
+	private array $site_rejection_reasons = [];
 
 	/**
 	 * Site definitions are registered here, before any code provider runs, through a registrar that
@@ -38,6 +43,7 @@ class Widgets_Definitions_Registry {
 		?callable $register_site_definitions = null
 	) {
 		$this->validator = $validator;
+		$this->stored_definition_validator = new Stored_Definition_Validator( $validator );
 		$this->migrator = $migrator;
 
 		if ( null !== $register_site_definitions ) {
@@ -78,7 +84,14 @@ class Widgets_Definitions_Registry {
 
 		$data['source'] = Widget_Definition::SOURCE_CODE;
 
-		return $this->add( $id, $data );
+		$errors = $this->add( $id, $data, [ $this->validator, 'validate' ] );
+
+		if ( null !== $errors ) {
+			$this->report_invalid( $id, $errors );
+			return false;
+		}
+
+		return true;
 	}
 
 	public function register_from_json( string $path ): bool {
@@ -104,6 +117,13 @@ class Widgets_Definitions_Registry {
 	}
 
 	/**
+	 * Null for a registered widget, and for one the site provider never passed.
+	 */
+	public function get_site_rejection_reason( string $id ): ?string {
+		return isset( $this->definitions[ $id ] ) ? null : ( $this->site_rejection_reasons[ $id ] ?? null );
+	}
+
+	/**
 	 * Only saved site widgets can be in progress: code definitions are always published.
 	 */
 	public static function get_stage( array $definition ): string {
@@ -119,14 +139,15 @@ class Widgets_Definitions_Registry {
 		unset( $definition[ self::ARCHIVED_KEY ], $definition[ self::STAGE_KEY ] );
 
 		if ( ! Widget_Definition::is_site_group( $id ) ) {
-			$this->report_invalid( $id, 'id: ' . Definition_Error_Codes::DEFINITION_INVALID );
-			return false;
+			return $this->reject_site_definition( $id, 'id: ' . Definition_Error_Codes::DEFINITION_INVALID );
 		}
 
 		$definition['source'] = Widget_Definition::SOURCE_SITE;
 
-		if ( ! $this->add( $id, $definition ) ) {
-			return false;
+		$errors = $this->add( $id, $definition, [ $this->stored_definition_validator, 'validate' ] );
+
+		if ( null !== $errors ) {
+			return $this->reject_site_definition( $id, $errors );
 		}
 
 		if ( $is_archived ) {
@@ -140,24 +161,32 @@ class Widgets_Definitions_Registry {
 		return true;
 	}
 
-	private function add( string $id, array $data ): bool {
+	private function reject_site_definition( string $id, string $errors ): bool {
+		$this->site_rejection_reasons[ $id ] = $errors;
+		$this->report_invalid( $id, $errors );
+
+		return false;
+	}
+
+	/**
+	 * @return string|null Why the definition wasn't added, or null when it was.
+	 */
+	private function add( string $id, array $data, callable $validate ): ?string {
 		$this->migrator->migrate( $data );
 
-		$result = $this->validator->validate( $data );
+		$result = $validate( $data );
 
 		if ( ! $result->is_valid() ) {
-			$this->report_invalid( $id, $result->errors()->to_string() );
-			return false;
+			return $result->errors()->to_string();
 		}
 
 		if ( isset( $this->definitions[ $id ] ) ) {
-			$this->report_invalid( $id, 'id: ' . Definition_Error_Codes::DUPLICATE_ID );
-			return false;
+			return 'id: ' . Definition_Error_Codes::DUPLICATE_ID;
 		}
 
 		$this->definitions[ $id ] = $result->unwrap();
 
-		return true;
+		return null;
 	}
 
 	private function get_id( array $data ): string {

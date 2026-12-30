@@ -14,6 +14,7 @@ use Elementor\Modules\GlobalClasses\Global_Classes_Relations;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
+use WP_Filesystem_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -103,6 +104,10 @@ class Test_Atomic_Global_Styles extends Elementor_Test_Base {
 		remove_all_filters( 'elementor/document/related_posts' );
 
 		parent::tearDown();
+
+		global $wp_filesystem, $wp_styles;
+		$wp_filesystem = null;
+		$wp_styles = new \WP_Styles();
 	}
 
 	public function test_register_styles__for_document_with_tracked_classes() {
@@ -801,6 +806,90 @@ class Test_Atomic_Global_Styles extends Elementor_Test_Base {
 		$this->assertGreaterThan( 0, $reverse_writes_after_first_render, 'First render should seed the reverse relation option.' );
 		$this->assertSame( $related_writes_after_first_render, $related_writes, 'Identical re-render must not call update_option on the forward relation option.' );
 		$this->assertSame( $reverse_writes_after_first_render, $reverse_writes, 'Identical re-render must not call update_option on the reverse relation option.' );
+	}
+
+	public function test_enqueue__cold_pass_writes_each_global_root_once() {
+		// Arrange.
+		remove_all_actions( 'elementor/post/render' );
+		remove_all_actions( 'elementor/frontend/after_enqueue_post_styles' );
+		$this->mock_filesystem();
+
+		$relations = new Global_Classes_Relations();
+		( new Atomic_Global_Styles( $relations ) )->register_hooks();
+		( new Atomic_Styles_Manager() )->register_hooks();
+
+		[ $first_parent_id, $second_parent_id, $shared_child_id, $child_id ] = $this->factory()->post->create_many( 4 );
+
+		$relations->set_styles_for_post( $first_parent_id, [ 'g-4-124' ] );
+		$relations->set_styles_for_post( $second_parent_id, [ 'g-4-124' ] );
+		$relations->set_styles_for_post( $shared_child_id, [ 'g-4-123' ] );
+
+		Global_Classes_Repository::make()->put(
+			$this->mock_global_classes['items'],
+			$this->mock_global_classes['order']
+		);
+
+		$embedded_posts = [
+			$first_parent_id => [ $shared_child_id, $child_id ],
+			$second_parent_id => [ $shared_child_id ],
+		];
+
+		add_filter( 'elementor/document/related_posts', fn( $related, $post_id ) => array_merge( $related, $embedded_posts[ $post_id ] ?? [] ), 10, 2 );
+
+		$global_root = Atomic_Global_Styles::STYLES_KEY;
+		$related_root = $global_root . '_' . Atomic_Global_Styles::RELATED_KEY;
+		$reverse_root = $global_root . '_' . Atomic_Global_Styles::RELATED_REVERSE_KEY;
+
+		$writes = [
+			$global_root => 0,
+			$related_root => 0,
+			$reverse_root => 0,
+		];
+
+		foreach ( array_keys( $writes ) as $root ) {
+			delete_option( Cache_Validity_Item::CACHE_KEY_PREFIX . $root );
+
+			add_filter( 'pre_update_option_' . Cache_Validity_Item::CACHE_KEY_PREFIX . $root, function ( $value ) use ( &$writes, $root ) {
+				++$writes[ $root ];
+
+				return $value;
+			} );
+		}
+
+		// Act.
+		do_action( 'elementor/post/render', $first_parent_id );
+		do_action( 'elementor/post/render', $second_parent_id );
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		// Assert.
+		$this->assertSame( [
+			$global_root => 1,
+			$related_root => 1,
+			$reverse_root => 1,
+		], $writes );
+
+		wp_cache_flush();
+
+		$cache_validity = new Cache_Validity();
+		$context = Global_Classes_Repository::CONTEXT_FRONTEND;
+
+		$this->assertTrue( $cache_validity->is_valid( [ $global_root, $first_parent_id, $context, 'desktop' ] ) );
+		$this->assertTrue( $cache_validity->is_valid( [ $global_root, $second_parent_id, $context, 'desktop' ] ) );
+		$this->assertSame( [ $shared_child_id, $child_id ], $cache_validity->get_meta( [ $related_root, $first_parent_id, $context ] ) );
+		$this->assertSame( [ $shared_child_id ], $cache_validity->get_meta( [ $related_root, $second_parent_id, $context ] ) );
+		$this->assertSame( [ $first_parent_id, $second_parent_id ], $cache_validity->get_meta( [ $reverse_root, $shared_child_id, $context ] ) );
+		$this->assertSame( [ $first_parent_id ], $cache_validity->get_meta( [ $reverse_root, $child_id, $context ] ) );
+	}
+
+	private function mock_filesystem(): void {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+
+		global $wp_filesystem;
+
+		$wp_filesystem = $this->createMock( WP_Filesystem_Base::class );
+		$wp_filesystem->method( 'abspath' )->willReturn( ABSPATH );
+		$wp_filesystem->method( 'put_contents' )->willReturn( true );
+		$wp_filesystem->method( 'move' )->willReturn( true );
 	}
 
 	private function create_atomic_global_styles(): Atomic_Global_Styles {

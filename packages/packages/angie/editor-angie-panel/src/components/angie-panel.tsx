@@ -180,7 +180,7 @@ export default function AngiePanel() {
 						</Typography>
 						<Typography variant="body2" color="text.secondary">
 							{ __(
-								'Ask a site administrator to enable Angie for this site, then reopen the panel.',
+								'Ask a site administrator to enable AI for this site, then reopen the panel.',
 								'elementor'
 							) }
 						</Typography>
@@ -192,7 +192,7 @@ export default function AngiePanel() {
 				<div
 					id={ EDITOR_ANGIE_CONTAINER_ID }
 					role="region"
-					aria-label="Angie"
+					aria-label={ __( 'AI', 'elementor' ) }
 					style={ { height: '100%', width: '100%', display: overlayVisible ? 'none' : 'block' } }
 				/>
 			</FloatingPanelBody>

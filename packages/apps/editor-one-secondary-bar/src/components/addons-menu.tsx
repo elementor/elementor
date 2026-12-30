@@ -4,6 +4,7 @@ import { bindMenu, bindTrigger, Button, Menu, MenuItem, useMediaQuery, usePopupS
 import { __ } from '@wordpress/i18n';
 
 import { SECONDARY_BAR_ACTION_PADDING_INLINE_PX } from '../constants';
+import { NAV_AREAS, trackNavClick } from '../tracking';
 import { type SecondaryBarLink } from '../types';
 
 type Props = {
@@ -76,7 +77,13 @@ export function AddonsMenu( { addons }: Props ) {
 				} }
 			>
 				{ addons.map( ( addon ) => (
-					<MenuItem key={ addon.id } component="a" href={ addon.url } sx={ itemSx }>
+					<MenuItem
+						key={ addon.id }
+						component="a"
+						href={ addon.url }
+						sx={ itemSx }
+						onClick={ () => trackNavClick( addon.event_id, NAV_AREAS.ADDONS_DROPDOWN ) }
+					>
 						{ addon.label }
 					</MenuItem>
 				) ) }

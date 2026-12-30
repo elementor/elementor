@@ -6,9 +6,11 @@ import { getContainer } from './get-container';
 export const updateElementEditorSettings = ( {
 	elementId,
 	settings,
+	markAsModified = true,
 }: {
 	elementId: string;
 	settings: V1ElementModelProps[ 'editor_settings' ];
+	markAsModified?: boolean;
 } ) => {
 	const element = getContainer( elementId );
 
@@ -20,5 +22,7 @@ export const updateElementEditorSettings = ( {
 
 	element.model.set( 'editor_settings', { ...editorSettings, ...settings } );
 
-	runCommandSync( 'document/save/set-is-modified', { status: true }, { internal: true } );
+	if ( markAsModified ) {
+		runCommandSync( 'document/save/set-is-modified', { status: true }, { internal: true } );
+	}
 };

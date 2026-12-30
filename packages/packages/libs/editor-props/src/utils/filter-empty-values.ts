@@ -1,9 +1,14 @@
+import { sizePropTypeUtil } from '../prop-types/size';
 import { type PropValue } from '../types';
 import { isTransformable } from '../utils/is-transformable';
 
 export const filterEmptyValues = < TValue extends PropValue >( value: TValue ): TValue | null => {
 	if ( isEmpty( value ) ) {
 		return null;
+	}
+
+	if ( isAutoSize( value ) ) {
+		return value;
 	}
 
 	if ( Array.isArray( value ) ) {
@@ -20,6 +25,8 @@ export const filterEmptyValues = < TValue extends PropValue >( value: TValue ): 
 
 	return value;
 };
+
+const isAutoSize = ( value: PropValue ) => sizePropTypeUtil.extract( value )?.unit === 'auto';
 
 type Nullish = null | undefined | '';
 

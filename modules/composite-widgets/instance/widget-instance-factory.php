@@ -3,7 +3,9 @@
 namespace Elementor\Modules\CompositeWidgets\Instance;
 
 use Elementor\Core\Utils\Document\Document_Mutator;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Structure_Lock;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Preset_Values;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -28,18 +30,23 @@ class Widget_Instance_Factory {
 	 *                                        items first, then copies of the repeater's prototype.
 	 */
 	public function create( array $definition, array $item_counts = [] ): array {
-		$root = Repeater_Item_Count::apply(
+		$root = Template_Parts::without_removed( Repeater_Item_Count::apply(
 			$this->mutator->regenerate_ids( $definition['template'] ),
 			$definition,
 			$item_counts,
 			fn ( array $prototype ) => $this->mutator->regenerate_ids( $prototype )
-		);
+		) );
 
 		$root[ Widget_Markers::WIDGET_KEY ] = $this->build_widget_marker( $definition );
+		$root[ Structure_Lock::KEY ] = true;
 
 		foreach ( array_keys( $root['elements'] ?? [] ) as $index ) {
 			Template_Parts::walk( $root['elements'][ $index ], function ( array &$element ) {
 				$element[ self::LOCKED_KEY ] = true;
+
+				if ( ! empty( $element[ Widget_Markers::SLOT_KEY ] ) ) {
+					unset( $element[ Template_Rules::EDITOR_SETTINGS_KEY ][ Template_Rules::EDITOR_TITLE_KEY ] );
+				}
 			} );
 		}
 
