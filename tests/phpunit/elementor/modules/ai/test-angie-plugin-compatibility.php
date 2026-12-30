@@ -37,6 +37,7 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 		delete_option( Module::AI_ASSISTANT_SITE_OPTION );
 		delete_transient( Angie_Plugin_Compatibility::DEACTIVATED_NOTICE_TRANSIENT );
 		remove_all_actions( 'load-plugins.php' );
+		remove_all_actions( 'wp_ajax_activate-plugin' );
 		remove_all_filters( 'rest_request_before_callbacks' );
 		remove_all_actions( 'activate_' . Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE );
 		remove_all_actions( 'activate_other/other.php' );
@@ -276,6 +277,7 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 		// Arrange
 		$this->act_as_admin();
 		remove_all_actions( 'load-plugins.php' );
+		remove_all_actions( 'wp_ajax_activate-plugin' );
 		remove_all_filters( 'rest_request_before_callbacks' );
 		$compatibility = $this->create_redirect_spy();
 		$compatibility->register();
@@ -293,6 +295,58 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 		$this->assertTrue( (bool) get_transient( Angie_Plugin_Compatibility::DEACTIVATED_NOTICE_TRANSIENT ) );
 		$this->assertInstanceOf( \WP_Error::class, $rest_result );
 		$this->assertSame( 'angie_plugin_activation_blocked', $rest_result->get_error_code() );
+		$this->assertSame( Angie_Plugin_Compatibility::EARLY_PRIORITY, has_action( 'wp_ajax_activate-plugin', [ $compatibility, 'block_angie_ajax_activation' ] ) );
+		$this->assertSame( Angie_Plugin_Compatibility::EARLY_PRIORITY, has_action( 'init', [ $compatibility, 'deactivate_angie_if_active' ] ) );
+		$this->assertFalse( has_action( 'plugins_loaded', [ $compatibility, 'deactivate_angie_if_active' ] ) );
+	}
+
+	/**
+	 * @dataProvider core_version_provider
+	 */
+	public function test_is_supported_core_version__supports_4_5_prereleases_and_stable( string $version, bool $expected ) {
+		// Act
+		$result = Angie_Plugin_Compatibility::is_supported_core_version( $version );
+
+		// Assert
+		$this->assertSame( $expected, $result );
+	}
+
+	public function core_version_provider(): array {
+		return [
+			'older release' => [ '4.4.9', false ],
+			'4.5.0 dev' => [ '4.5.0-dev', true ],
+			'4.5.0 dev1' => [ '4.5.0-dev1', true ],
+			'4.5.0 beta1' => [ '4.5.0-beta1', true ],
+			'4.5.0 rc1' => [ '4.5.0-rc1', true ],
+			'4.5.0 stable' => [ '4.5.0', true ],
+			'newer release' => [ '4.6.0', true ],
+		];
+	}
+
+	public function test_block_angie_ajax_activation__blocks_angie_plugin() {
+		// Arrange
+		$_POST['plugin'] = Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE;
+		$compatibility = $this->create_redirect_spy();
+
+		// Act
+		$compatibility->block_angie_ajax_activation();
+
+		// Assert
+		$this->assertTrue( $compatibility->ajax_error_sent );
+		$this->assertTrue( (bool) get_transient( Angie_Plugin_Compatibility::DEACTIVATED_NOTICE_TRANSIENT ) );
+	}
+
+	public function test_block_angie_ajax_activation__ignores_other_plugins() {
+		// Arrange
+		$_POST['plugin'] = 'other/other.php';
+		$compatibility = $this->create_redirect_spy();
+
+		// Act
+		$compatibility->block_angie_ajax_activation();
+
+		// Assert
+		$this->assertFalse( $compatibility->ajax_error_sent );
+		$this->assertFalse( get_transient( Angie_Plugin_Compatibility::DEACTIVATED_NOTICE_TRANSIENT ) );
 	}
 
 	private function create_redirect_spy(): Angie_Plugin_Compatibility {
@@ -301,12 +355,18 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 
 			public bool $redirected_to_plugins = false;
 
+			public bool $ajax_error_sent = false;
+
 			protected function redirect_to_elementor_home(): void {
 				$this->redirected = true;
 			}
 
 			protected function redirect_to_plugins_page(): void {
 				$this->redirected_to_plugins = true;
+			}
+
+			protected function send_ajax_activation_error(): void {
+				$this->ajax_error_sent = true;
 			}
 		};
 	}

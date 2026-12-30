@@ -53,7 +53,7 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
-		if ( version_compare( ELEMENTOR_VERSION, Angie_Plugin_Compatibility::MIN_CORE_VERSION, '>=' ) ) {
+		if ( Angie_Plugin_Compatibility::is_supported_core_version() ) {
 			( new Angie_Plugin_Compatibility() )->register();
 		}
 

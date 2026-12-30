@@ -11,7 +11,7 @@ class Angie_Plugin_Compatibility {
 
 	const ANGIE_PLUGIN_FILE = 'angie/angie.php';
 
-	const MIN_CORE_VERSION = '4.5.0';
+	const MIN_CORE_VERSION = '4.5.0-dev';
 
 	const ANGIE_REST_ROUTE = '/wp/v2/plugins/angie/angie';
 
@@ -25,12 +25,17 @@ class Angie_Plugin_Compatibility {
 
 	const EARLY_PRIORITY = 1;
 
+	public static function is_supported_core_version( string $version = ELEMENTOR_VERSION ): bool {
+		return version_compare( $version, self::MIN_CORE_VERSION, '>=' );
+	}
+
 	public function register(): void {
 		add_action( 'load-plugins.php', [ $this, 'block_angie_activation_request' ], self::EARLY_PRIORITY );
+		add_action( 'wp_ajax_activate-plugin', [ $this, 'block_angie_ajax_activation' ], self::EARLY_PRIORITY );
 		add_filter( 'rest_request_before_callbacks', [ $this, 'block_angie_rest_activation' ], self::EARLY_PRIORITY, 3 );
 		add_action( 'activate_plugin', [ $this, 'prevent_angie_activation_hook' ], self::EARLY_PRIORITY, 1 );
 		add_action( 'activated_plugin', [ $this, 'deactivate_angie_after_activation' ], self::EARLY_PRIORITY, 2 );
-		add_action( 'plugins_loaded', [ $this, 'deactivate_angie_if_active' ], self::EARLY_PRIORITY );
+		add_action( 'init', [ $this, 'deactivate_angie_if_active' ], self::EARLY_PRIORITY );
 		add_action( 'admin_init', [ $this, 'deactivate_angie_if_active' ], self::EARLY_PRIORITY );
 		add_action( 'admin_menu', [ $this, 'redirect_angie_routes' ], self::EARLY_PRIORITY );
 		add_action( 'admin_notices', [ $this, 'render_deactivated_notice' ] );
@@ -69,6 +74,18 @@ class Angie_Plugin_Compatibility {
 				) );
 			}
 		}
+	}
+
+	public function block_angie_ajax_activation(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$plugin = isset( $_POST['plugin'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin'] ) ) : '';
+
+		if ( self::ANGIE_PLUGIN_FILE !== $plugin ) {
+			return;
+		}
+
+		$this->queue_deactivated_notice();
+		$this->send_ajax_activation_error();
 	}
 
 	public function render_deactivated_notice(): void {
@@ -167,6 +184,12 @@ class Angie_Plugin_Compatibility {
 	protected function redirect_to_plugins_page(): void {
 		wp_safe_redirect( self_admin_url( 'plugins.php' ) );
 		exit;
+	}
+
+	protected function send_ajax_activation_error(): void {
+		wp_send_json_error( [
+			'errorMessage' => esc_html__( 'The standalone Angie plugin cannot be activated while Elementor AI is active.', 'elementor' ),
+		] );
 	}
 
 	private function deactivate_angie( bool $network_wide = false ): void {
