@@ -98,7 +98,7 @@ test.describe( 'Menu placement restrictions @atomic-widgets', () => {
 
 	test.beforeEach( async ( { browser, apiRequests }, info ) => {
 		testInfo = info;
-		await wpCli( 'wp elementor experiments activate e_atomic_elements,e_nav_menu' );
+		await wpCli( 'wp elementor experiments activate e_atomic_elements' );
 
 		context = await browser.newContext();
 		const page = await context.newPage();
