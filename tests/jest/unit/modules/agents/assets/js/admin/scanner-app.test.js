@@ -507,6 +507,19 @@ describe( 'Agent Ready scanner', () => {
 		expect( within( commerceStage ).queryByText( '0 / 0' ) ).toBeNull();
 	} );
 
+	it( 'shows an empty Commerce bar for a stored store report without commerce checks', () => {
+		// Arrange
+		const lastReport = { ...getLastReport(), isCommerce: true, commerce: { detected: true } };
+
+		// Act
+		renderScanner( { lastReport, isStore: true, ...activatedProps } );
+
+		// Assert
+		const commerceStage = within( screen.getByText( 'Commerce' ).parentElement );
+		expect( commerceStage.queryByText( /\d+ \/ \d+/ ) ).toBeNull();
+		expect( commerceStage.queryByText( /Strong|Getting there|Needs work/ ) ).toBeNull();
+	} );
+
 	it( 'hides the Commerce stage for a report of a site that is not a store', () => {
 		// Arrange
 		const report = getLastReport();
@@ -1374,6 +1387,26 @@ describe( 'Poppy rows', () => {
 		const button = within( getRowByTitle( 'Personal agent file (Poppy)' ) ).getByRole( 'button', { name: 'Create for me' } );
 		expect( button.disabled ).toBe( true );
 		expect( getActionReason( button ) ).toBe( NOT_ACTIVATED_REASON );
+	} );
+} );
+
+describe( 'Error status rows', () => {
+	it( 'renders a check with an error status as a failed required row with a fix', () => {
+		// Arrange
+		const TITLE = 'Broken check';
+		const lastReport = {
+			...getLastReport(),
+			checks: [ { id: 'broken-check', label: TITLE, layer: 'accessibility', tier: 'required', status: 'error', earned: 0, possible: 4, scorable: true, fix: 'Repair it.' } ],
+		};
+
+		// Act
+		renderScanner( { lastReport, ...activatedProps } );
+
+		// Assert
+		const row = within( getRowByTitle( TITLE ) );
+		expect( row.getByText( 'Fail' ) ).toBeTruthy();
+		expect( row.getByText( 'Required' ) ).toBeTruthy();
+		expect( row.getByRole( 'button', { name: 'Manual fix' } ) ).toBeTruthy();
 	} );
 } );
 

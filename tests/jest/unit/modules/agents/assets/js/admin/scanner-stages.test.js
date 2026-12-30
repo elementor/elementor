@@ -272,3 +272,34 @@ describe( 'unmeasured store commerce rows', () => {
 		expect( result.notApplicableChecks ).toEqual( [] );
 	} );
 } );
+
+describe( 'listed issues', () => {
+	it( 'lists a check with an error status as an issue', () => {
+		// Arrange
+		const report = getReport( [ getScored( 'broken', 'Read', 0, 1, { status: 'error' } ) ] );
+
+		// Act
+		const { checks, passingChecks } = toScanResult( report );
+
+		// Assert
+		expect( checks.map( ( { id, status } ) => [ id, status ] ) ).toEqual( [ [ 'broken', 'error' ] ] );
+		expect( passingChecks ).toEqual( [] );
+	} );
+
+	it( 'keeps commerce issues in report order after the issues that gain points', () => {
+		// Arrange
+		const report = getReport( [
+			getPayments( 'ucp-support', 'neutral' ),
+			getPayments( 'mpp-support', 'error' ),
+			getScored( 'read-gap', 'Read', 0, 1 ),
+			getPricingInfo( { status: 'partial', earned: 1 } ),
+			getPayments( 'acp-support', 'fail' ),
+		], STORE );
+
+		// Act
+		const { checks } = toScanResult( report );
+
+		// Assert
+		expect( checks.map( ( { id } ) => id ) ).toEqual( [ 'read-gap', 'ucp-support', 'mpp-support', 'pricing-info', 'acp-support' ] );
+	} );
+} );
