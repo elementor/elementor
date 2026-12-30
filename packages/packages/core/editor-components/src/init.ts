@@ -31,6 +31,7 @@ import { initComponentLocations, initEditorComponentsExtended } from './extended
 import { useTogglePanelProps } from './hooks/use-toggle-panel-props';
 import { PopulateStore } from './populate-store';
 import { initCircularNestingPrevention } from './prevent-circular-nesting';
+import { initComponentLinkNestingPrevention, syncComponentNestingFlags } from './prevent-component-link-nesting';
 import { loadComponentsAssets } from './store/actions/load-components-assets';
 import { removeComponentStyles } from './store/actions/remove-component-styles';
 import { slice } from './store/store';
@@ -70,8 +71,10 @@ export function init() {
 		void loadComponentsAssets( ( config?.elements as V1ElementData[] ) ?? [] );
 	} );
 
-	embeddedDocumentsManager.onDocumentLoad( ( _documentId, data ) => {
-		void loadComponentsAssets( data.elements ?? [] );
+	embeddedDocumentsManager.onDocumentLoad( ( documentId, data ) => {
+		const elements = data.elements ?? [];
+		syncComponentNestingFlags( documentId, elements );
+		void loadComponentsAssets( elements );
 	} );
 
 	injectIntoLogic( {
@@ -90,6 +93,7 @@ export function init() {
 	settingsTransformersRegistry.register( 'override', componentOverrideTransformer );
 
 	initCircularNestingPrevention();
+	initComponentLinkNestingPrevention();
 
 	initLoadComponentDataAfterInstanceAdded();
 
