@@ -1,5 +1,5 @@
 export { useActivateBreakpoint } from './hooks/use-activate-breakpoint';
-export { useActiveBreakpoint } from './hooks/use-active-breakpoint';
+export { getActiveBreakpoint, useActiveBreakpoint } from './hooks/use-active-breakpoint';
 export { useBreakpoints } from './hooks/use-breakpoints';
 export { useBreakpointsMap } from './hooks/use-breakpoints-map';
 export { getBreakpoints } from './sync/get-breakpoints';
