@@ -13,16 +13,17 @@ export const AngieControlHeaderAction = ( { elementId, controlType, bind, path }
 		return null;
 	}
 
-	const prompt = ANGIE_PROMPTS.controlHeader( {
+	const params = {
 		elementId: targetElementId,
 		controlType,
 		bind,
 		path,
-	} );
+	};
+	const prompt = ANGIE_PROMPTS.controlHeader( params );
 
 	if ( ! prompt ) {
 		return null;
 	}
 
-	return <AngieGenerateButton prompt={ prompt } />;
+	return <AngieGenerateButton prompt={ () => ANGIE_PROMPTS.controlHeader( params ) ?? prompt } />;
 };
