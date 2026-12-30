@@ -264,17 +264,14 @@ export default class WpAdminPage extends BasePage {
 	 */
 	async waitForPanel(): Promise<void> {
 		await this.page.waitForSelector( '.elementor-panel-loading', { state: 'detached', timeout: timeouts.heavyAction } );
-		await this.page.waitForSelector( '#elementor-loading', { state: 'hidden', timeout: timeouts.heavyAction } );
-		// The DOM signals above hide before the editor bootstrap assigns `window.elementor` and
-		// registers the `document` container, so a test that immediately does
-		// `elementor.getContainer( 'document' )` can get back `undefined` rather than a
-		// `ReferenceError`. Polling the container itself, not just the method, closes that race
-		// deterministically for the common case of adding elements right after the panel loads.
+		// `#elementor-loading` can stay visible after the editor is interactive, so readiness
+		// is gated on bootstrap hooks and the v2 chrome instead of that overlay alone.
 		await this.page.waitForFunction(
 			() => Boolean( ( window as unknown as { elementor?: { getContainer?: ( id: string ) => unknown } } ).elementor?.getContainer?.( 'document' ) ),
 			null,
 			{ timeout: timeouts.heavyAction },
 		);
+		await this.page.locator( '#elementor-editor-wrapper-v2' ).waitFor( { state: 'visible', timeout: timeouts.heavyAction } );
 	}
 
 	/**

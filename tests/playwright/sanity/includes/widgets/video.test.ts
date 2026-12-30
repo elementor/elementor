@@ -102,7 +102,6 @@ test.describe( 'Video tests inside a container @video', () => {
 
 		// Assert 2 - in the Frontend.
 		await editor.publishAndViewPage();
-		await editor.waitForPanelToLoad();
 		await videoWidget.verifyVideoOverlayImageSrc( { imageTitle, isPublished: true } );
 	} );
 

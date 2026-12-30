@@ -1,6 +1,7 @@
+import { expect } from '@playwright/test';
+import { timeouts } from '../../config/timeouts';
 import EditorSelectors from '../../selectors/editor-selectors';
 import Content from '../elementor-panel-tabs/content';
-import { expect } from '@playwright/test';
 
 export default class VideoWidget extends Content {
 	/**
@@ -30,9 +31,8 @@ export default class VideoWidget extends Content {
 	async verifyVideoOverlayImageSrc( args: { imageTitle: string, isPublished: boolean } ): Promise<void> {
 		const imageLocator = ( args.isPublished )
 			? this.page.locator( EditorSelectors.video.image )
-			: await this.editor.getPreviewFrame().waitForSelector( EditorSelectors.video.image );
-		const imageSrc = await imageLocator.getAttribute( 'style' );
-		expect( imageSrc ).toContain( args.imageTitle );
+			: this.editor.getPreviewFrame().locator( EditorSelectors.video.image );
+		await expect( imageLocator ).toHaveAttribute( 'style', new RegExp( args.imageTitle ), { timeout: timeouts.longAction } );
 	}
 
 	/**
