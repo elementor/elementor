@@ -4,6 +4,7 @@ import { type CustomCssHeaderProps, type StyleTabHeaderProps } from '@elementor/
 import { getElementLabel } from '@elementor/editor-elements';
 import { type InteractionsHeaderProps } from '@elementor/editor-interactions';
 import { type AngieAgentContext, type AngiePrompt } from '@elementor/editor-mcp';
+import { getActiveBreakpoint } from '@elementor/editor-responsive';
 import { type VariableFormHeaderProps } from '@elementor/editor-variables';
 
 /*
@@ -108,6 +109,33 @@ const IMAGE_APPROVAL = "Show the image and wait for the user's approval before i
 const joinInstructions = ( ...lines: Array< string | false | undefined > ): string =>
 	lines.filter( ( line ): line is string => Boolean( line ) ).join( '\n' );
 
+const DEFAULT_BREAKPOINT = 'desktop';
+
+/**
+ * The editor can be on a smaller breakpoint than desktop. Without this the agent writes styles to desktop,
+ * which applies to every screen size. Desktop needs no hint, so it is skipped.
+ *
+ * @param context          - The hidden agent context to add the active breakpoint to.
+ * @param buildInstruction - Optional builder for the breakpoint instruction.
+ */
+const withActiveBreakpoint = (
+	context: AngieAgentContext,
+	buildInstruction: ( breakpoint: string ) => string = ( breakpoint ) =>
+		`The editor is on the "${ breakpoint }" breakpoint. Unless the user names another screen size, write style changes to this breakpoint only: pass breakpoint "${ breakpoint }" to configure-element.`
+): AngieAgentContext => {
+	const activeBreakpoint = getActiveBreakpoint();
+
+	if ( ! activeBreakpoint || DEFAULT_BREAKPOINT === activeBreakpoint ) {
+		return context;
+	}
+
+	return {
+		...context,
+		activeBreakpoint,
+		instructions: joinInstructions( context.instructions, buildInstruction( activeBreakpoint ) ),
+	};
+};
+
 type AngiePromptBuilders = {
 	backgroundImage: ( elementId: string ) => AngiePrompt;
 	classManager: () => AngiePrompt;
@@ -129,14 +157,17 @@ type AngiePromptBuilders = {
 
 export const ANGIE_PROMPTS: AngiePromptBuilders = {
 	backgroundImage: ( elementId: string ) =>
-		atomic( `Create or change the background image of ${ describeElement( elementId ) }.`, {
-			entryPoint: 'atomic-background-image',
-			elementId,
-			instructions: joinInstructions(
-				'Change only the background image of this element. Keep its other background settings unless the user asks otherwise.',
-				IMAGE_APPROVAL
-			),
-		} ),
+		atomic(
+			`Create or change the background image of ${ describeElement( elementId ) }.`,
+			withActiveBreakpoint( {
+				entryPoint: 'atomic-background-image',
+				elementId,
+				instructions: joinInstructions(
+					'Change only the background image of this element. Keep its other background settings unless the user asks otherwise.',
+					IMAGE_APPROVAL
+				),
+			} )
+		),
 	classManager: () =>
 		atomic( 'Help me with my global classes.', {
 			entryPoint: 'atomic-class-manager',
@@ -146,15 +177,22 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 	classSelector: ( elementId: string, classLabel: string ) => {
 		const safeLabel = sanitizeAngiePromptQuotedLabel( classLabel );
 
-		return atomic( `Edit the "${ safeLabel }" class on ${ describeElement( elementId ) }.`, {
-			entryPoint: 'atomic-class-selector',
-			elementId,
-			classLabel: safeLabel,
-			instructions: joinInstructions(
-				readAndKeep( 'class styles' ),
-				'This is a global class: changing it changes every element that uses it. Make the change without asking first, then tell the user how many elements it affected, and offer to apply it to this element only instead.'
-			),
-		} );
+		return atomic(
+			`Edit the "${ safeLabel }" class on ${ describeElement( elementId ) }.`,
+			withActiveBreakpoint(
+				{
+					entryPoint: 'atomic-class-selector',
+					elementId,
+					classLabel: safeLabel,
+					instructions: joinInstructions(
+						readAndKeep( 'class styles' ),
+						'This is a global class: changing it changes every element that uses it. Make the change without asking first, then tell the user how many elements it affected, and offer to apply it to this element only instead.'
+					),
+				},
+				( breakpoint ) =>
+					`The editor is on the "${ breakpoint }" breakpoint. Unless the user names another screen size, write style changes to this breakpoint only: wrap them in @media(--${ breakpoint }) { ... }.`
+			)
+		);
 	},
 	componentInstance: ( { componentId, elementId }: ComponentInstanceHeaderProps ) =>
 		atomic( 'Edit this component.', {
@@ -190,14 +228,17 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 		return null;
 	},
 	customCss: ( { elementId }: CustomCssHeaderProps ) =>
-		atomic( `Edit the custom CSS of ${ describeElement( elementId ) }.`, {
-			entryPoint: 'atomic-custom-css',
-			elementId,
-			instructions: joinInstructions(
-				readAndKeep( 'custom CSS' ),
-				'Change only the custom CSS of this element.'
-			),
-		} ),
+		atomic(
+			`Edit the custom CSS of ${ describeElement( elementId ) }.`,
+			withActiveBreakpoint( {
+				entryPoint: 'atomic-custom-css',
+				elementId,
+				instructions: joinInstructions(
+					readAndKeep( 'custom CSS' ),
+					'Change only the custom CSS of this element.'
+				),
+			} )
+		),
 	defaultStylesManager: ( tag?: string ) => {
 		const safeTag = tag ? sanitizeAngiePromptQuotedLabel( tag ) : '';
 
@@ -246,14 +287,17 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 			instructions: 'The user opened this from the site content list. Work on this document only.',
 		} ),
 	styleTab: ( { elementId }: StyleTabHeaderProps ) =>
-		atomic( `Edit the styles of ${ describeElement( elementId ) }.`, {
-			entryPoint: 'atomic-style-tab',
-			elementId,
-			instructions: joinInstructions(
-				readAndKeep( 'styles' ),
-				'Change only the local styles of this element. Do not change global classes or variables unless the user asks.'
-			),
-		} ),
+		atomic(
+			`Edit the styles of ${ describeElement( elementId ) }.`,
+			withActiveBreakpoint( {
+				entryPoint: 'atomic-style-tab',
+				elementId,
+				instructions: joinInstructions(
+					readAndKeep( 'styles' ),
+					'Change only the local styles of this element. Do not change global classes or variables unless the user asks.'
+				),
+			} )
+		),
 	text: ( elementId: string ) =>
 		atomic( `Edit the text in ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-text',

@@ -26,6 +26,12 @@ export const inputSchema = {
 			'Raw CSS declarations as a flat property→value map. Converted to native styles server-side; any declaration that cannot be converted is stored as the element custom CSS. A null value resets that property to its default.'
 		)
 		.default( {} ),
+	breakpoint: z
+		.string()
+		.optional()
+		.describe(
+			'Breakpoint id the "style" declarations are written to, e.g. "tablet" or "mobile". Omit it to write to desktop, which applies to all screen sizes unless a smaller breakpoint overrides it. When the request names a screen size, or the context names the active breakpoint, pass it.'
+		),
 	elementType: z.string().describe( 'The type of the element to retrieve the schema' ),
 	elementId: z.string().describe( 'The unique id of the element to configure' ),
 };
