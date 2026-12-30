@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import Alert from '@elementor/ui/Alert';
+import Box from '@elementor/ui/Box';
 import Button from '@elementor/ui/Button';
 import Chip from '@elementor/ui/Chip';
 import Divider from '@elementor/ui/Divider';
@@ -6,12 +8,13 @@ import MenuItem from '@elementor/ui/MenuItem';
 import Select from '@elementor/ui/Select';
 import Stack from '@elementor/ui/Stack';
 import Typography from '@elementor/ui/Typography';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 import { wpAdminInputResetSx } from '../../components/wp-admin-sx';
 import {
 	getStageLabels,
+	isNeutralCheck,
 	PRIORITY_RECOMMENDED,
 	PRIORITY_REQUIRED,
 	SCANNER_LAYOUT,
@@ -23,7 +26,7 @@ import {
 } from '../scanner-constants';
 import { getToggleModuleKey } from '../scanner-check-settings';
 import { ChecksSummary } from './checks-summary';
-import { FixTable, FixTableRows } from './fix-table';
+import { FixTable, FixTableRows, TableCard } from './fix-table';
 
 const TYPE_ALL = 'all';
 const PRIORITY_ALL = 'all';
@@ -31,6 +34,10 @@ const FILTER_STAGES = [ STAGE_REACH, STAGE_IDENTIFY, STAGE_ACT ];
 const SECTION_GAP = '20px';
 const SHOW_ALL_FIXES_GAP = `${ SCANNER_LAYOUT.fixesShowAllGap }px`;
 const VISIBLE_FIX_COUNT = 5;
+// Keeps a scrolled-to alert clear of the fixed wp-admin top bars.
+const ALERT_SCROLL_MARGIN = '96px';
+
+const isUncountedNewStandard = ( check ) => Boolean( check.isNewStandard ) && isNeutralCheck( check );
 
 const getFilterStages = ( checks ) => (
 	checks.some( ( check ) => STAGE_COMMERCE === check.stage ) ? [ ...FILTER_STAGES, STAGE_COMMERCE ] : FILTER_STAGES
@@ -108,7 +115,74 @@ FixesFilters.propTypes = {
 	isDisabled: PropTypes.bool,
 };
 
-export const FixesSection = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl, isActivated, isLoading } ) => {
+// Stays mounted without a message, so it can tell a new message from one that was already there.
+const PoppyAlert = ( { severity, message = '', shouldScroll = false } ) => {
+	const alertRef = useRef( null );
+	const previousMessageRef = useRef( message );
+
+	useEffect( () => {
+		if ( shouldScroll && message && message !== previousMessageRef.current ) {
+			alertRef.current?.scrollIntoView?.( { block: 'nearest' } );
+		}
+
+		previousMessageRef.current = message;
+	}, [ message, shouldScroll ] );
+
+	if ( ! message ) {
+		return null;
+	}
+
+	return <Alert ref={ alertRef } severity={ severity } sx={ { scrollMarginBlock: ALERT_SCROLL_MARGIN } }>{ message }</Alert>;
+};
+
+PoppyAlert.propTypes = {
+	severity: PropTypes.oneOf( [ 'error', 'warning' ] ).isRequired,
+	message: PropTypes.string,
+	shouldScroll: PropTypes.bool,
+};
+
+const NotApplicableChecks = ( { checks, ...rowProps } ) => {
+	const [ isOpen, setIsOpen ] = useState( false );
+	const listId = useId();
+
+	if ( ! checks.length ) {
+		return null;
+	}
+
+	return (
+		<Stack gap={ 1 }>
+			<Box>
+				<Button
+					variant="text"
+					color="secondary"
+					size="small"
+					aria-expanded={ isOpen }
+					aria-controls={ listId }
+					onClick={ () => setIsOpen( ( current ) => ! current ) }
+				>
+					{ sprintf(
+						/* Translators: %d: Number of checks that don't apply to this site. */
+						_n( '%d not applicable', '%d not applicable', checks.length, 'elementor' ),
+						checks.length,
+					) }
+				</Button>
+			</Box>
+			<Box id={ listId }>
+				{ isOpen && (
+					<TableCard>
+						<FixTableRows checks={ checks } { ...rowProps } />
+					</TableCard>
+				) }
+			</Box>
+		</Stack>
+	);
+};
+
+NotApplicableChecks.propTypes = {
+	checks: PropTypes.arrayOf( PropTypes.object ).isRequired,
+};
+
+export const FixesSection = ( { checks, notApplicableChecks = [], flow, agentAccessUrl, seoPluginSearchUrl, isActivated, isLoading } ) => {
 	const [ requestedType, setSelectedType ] = useState( TYPE_ALL );
 	const [ priority, setPriority ] = useState( PRIORITY_ALL );
 	const [ isShowAllFixes, setIsShowAllFixes ] = useState( false );
@@ -121,14 +195,28 @@ export const FixesSection = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl
 
 		return matchesPriority && matchesType;
 	} );
+	// Not applicable checks have no priority, so a specific priority leaves none of them.
+	const filteredNotApplicableChecks = PRIORITY_ALL === priority
+		? notApplicableChecks.filter( ( check ) => TYPE_ALL === selectedType || check.stage === selectedType )
+		: [];
 	const shownChecks = isShowAllFixes ? filteredChecks : filteredChecks.slice( 0, VISIBLE_FIX_COUNT );
-	const hiddenFixCount = Math.max( 0, filteredChecks.length - VISIBLE_FIX_COUNT );
+	const hiddenChecks = filteredChecks.slice( VISIBLE_FIX_COUNT );
+	const hiddenFixCount = hiddenChecks.filter( ( check ) => ! isUncountedNewStandard( check ) ).length;
+	const showAllLabel = hiddenFixCount > 0
+		? sprintf(
+			/* Translators: %d: Number of fixes not shown in the list. */
+			__( 'Show all fixes (+%d)', 'elementor' ),
+			hiddenFixCount,
+		)
+		: __( 'Show all', 'elementor' );
 	const isFixListVisible = isActivated || isExpanded;
 	const activationFixes = checks.filter( ( check ) => isFixedByActivation( check, flow ) ).length;
 
 	return (
 		<Stack gap={ SECTION_GAP }>
 			<Typography component="h3" color="text.primary" sx={ sectionHeadingSx }>{ __( 'Fix these next', 'elementor' ) }</Typography>
+			<PoppyAlert severity="error" message={ flow.hasPoppyRow ? flow.poppyFixError : '' } shouldScroll={ flow.hasPoppyFixAction } />
+			<PoppyAlert severity="warning" message={ flow.hasPoppyRow ? flow.poppyFixMessage : '' } shouldScroll={ flow.hasPoppyFixAction } />
 			<FixesFilters
 				priority={ priority }
 				stage={ selectedType }
@@ -153,26 +241,28 @@ export const FixesSection = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl
 				{ isActivated && (
 					<FixTable checks={ shownChecks } flow={ flow } agentAccessUrl={ agentAccessUrl } seoPluginSearchUrl={ seoPluginSearchUrl } isLoading={ isLoading } />
 				) }
-				{ isFixListVisible && hiddenFixCount > 0 && (
+				{ isFixListVisible && hiddenChecks.length > 0 && (
 					<Stack direction="row" justifyContent="flex-end">
 						<Button variant="text" color="info" size="medium" onClick={ () => setIsShowAllFixes( ( current ) => ! current ) }>
-							{ isShowAllFixes
-								? __( 'Show less', 'elementor' )
-								: sprintf(
-									/* Translators: %d: Number of fixes not shown in the list. */
-									__( 'Show all fixes (+%d)', 'elementor' ),
-									hiddenFixCount,
-								) }
+							{ isShowAllFixes ? __( 'Show less', 'elementor' ) : showAllLabel }
 						</Button>
 					</Stack>
 				) }
 			</Stack>
+			<NotApplicableChecks
+				checks={ filteredNotApplicableChecks }
+				flow={ flow }
+				agentAccessUrl={ agentAccessUrl }
+				seoPluginSearchUrl={ seoPluginSearchUrl }
+				isLoading={ isLoading }
+			/>
 		</Stack>
 	);
 };
 
 FixesSection.propTypes = {
 	checks: PropTypes.arrayOf( PropTypes.object ).isRequired,
+	notApplicableChecks: PropTypes.arrayOf( PropTypes.object ),
 	flow: PropTypes.object.isRequired,
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
