@@ -32,30 +32,6 @@
 		},
 		"settings": {}
 	},
-	"elementor/core/rotating-headline": {
-		"parts": {
-			"root": { "type": "e-flexbox" },
-			"before": { "type": "e-paragraph" },
-			"words": { "type": "e-div-block" },
-			"word": { "type": "e-paragraph", "repeated": true },
-			"after": { "type": "e-paragraph" }
-		},
-		"presets": {
-			"layout": [ "inline", "inline_longest", "own_line", "own_line_longest" ],
-			"align": [ "start", "center", "end" ],
-			"size": [ "medium", "large", "display", "huge" ],
-			"highlight": [ "color", "underline", "marker", "pill", "plain" ],
-			"animation": [ "slide_up", "slide_down", "fade", "blur", "flip", "type" ]
-		},
-		"settings": {
-			"level": "string",
-			"interval": "size",
-			"speed": "size",
-			"loop": "boolean",
-			"cursor": "boolean",
-			"pause_on_hover": "boolean"
-		}
-	},
 	"elementor/core/animated-stat": {
 		"parts": {
 			"root": { "type": "e-div-block" },

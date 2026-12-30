@@ -101,7 +101,6 @@ export const FRONTEND_ENTRIES = {
 	'atomic-widgets-action-link-handler': 'modules/atomic-widgets/assets/js/frontend/action-link-handlers.js',
 	'atomic-widgets-form-handler': 'modules/atomic-widgets/assets/js/frontend/form-handlers.js',
 	'card-handler': 'modules/composite-widgets/widgets/card/card-handler.js',
-	'rotating-headline-handler': 'modules/composite-widgets/widgets/rotating-headline/rotating-headline-handler.js',
 	'animated-stat-handler': 'modules/composite-widgets/widgets/animated-stat/animated-stat-handler.js',
 	'agents-webmcp-tools': 'modules/agents/assets/js/frontend/webmcp-tools.js',
 };

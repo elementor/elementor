@@ -12,12 +12,6 @@ import { buildCompositeDropModel } from './build-composite-drop-model';
 
 export const ELEMENT_TILES_SOURCE_ID = 'composite-widgets';
 export const CONTENT_GROUP_ID = 'basic';
-export const INTERACTIVE_GROUP_ID = 'interactive';
-
-// The definition's category is the legacy panel's, so the atomic panel group is mapped here, like core widgets.
-const GROUP_BY_WIDGET: Record< string, string > = {
-	'elementor/core/rotating-headline': INTERACTIVE_GROUP_ID,
-};
 
 let unsubscribe: ( () => void ) | null = null;
 
@@ -56,7 +50,7 @@ export function toTile( definition: CompositeWidgetDefinition ): RegisteredEleme
 		title: definition.title,
 		icon: definition.icon,
 		keywords: definition.keywords,
-		groupId: GROUP_BY_WIDGET[ definition.id ] ?? CONTENT_GROUP_ID,
+		groupId: CONTENT_GROUP_ID,
 		favoritable: false,
 		custom,
 	};
