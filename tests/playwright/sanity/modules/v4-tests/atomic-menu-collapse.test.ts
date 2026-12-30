@@ -89,7 +89,7 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 	const getItems = ( nav: Locator ): Locator => nav.locator( ':scope > ul' );
 
 	test.beforeEach( async ( { browser, apiRequests }, testInfo ) => {
-		await wpCli( 'wp elementor experiments activate e_atomic_elements,e_nav_menu' );
+		await wpCli( 'wp elementor experiments activate e_atomic_elements' );
 
 		context = await browser.newContext();
 		const page = await context.newPage();
@@ -230,9 +230,9 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			await expect( titles.filter( { hasText: /^Toggle open content$/ } ) ).toHaveCount( 1 );
 		} );
 
-		test( 'With the experiment off none of the menu types are registered', async () => {
+		test( 'With Atomic Widgets off none of the menu types are registered', async () => {
 			// Arrange
-			await wpCli( 'wp elementor experiments deactivate e_nav_menu' );
+			await wpCli( 'wp elementor experiments deactivate e_atomic_elements' );
 			editor = await wpAdmin.openNewPage();
 
 			// Act
