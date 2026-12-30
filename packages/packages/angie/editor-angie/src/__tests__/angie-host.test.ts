@@ -318,26 +318,29 @@ describe( 'editor angie host', () => {
 		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
 			prompt: 'Write a heading',
 			context: { source: 'elementor-editor-core' },
+			contextAttachment: undefined,
 			options: { newChat: true },
 		} );
 	} );
 
-	it( 'sends the hidden agent context with the prompt and keeps the editor source', async () => {
+	it( 'sends the hidden agent context as an attachment to this message only, not as lasting context', async () => {
 		// Arrange
 		registerAngiePanelOpener( jest.fn() );
 		mountIframe();
 		mockGetAngieIframe.mockReturnValueOnce( null );
+		const contextAttachment = { label: 'Editor: atomic-text', content: 'elementId: abc123' };
 
 		// Act
 		await openAngie( {
 			prompt: 'Edit the text in this Heading.',
-			sdk: { context: { entryPoint: 'atomic-text', elementId: 'abc123' } },
+			sdk: { contextAttachment },
 		} );
 
 		// Assert
 		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
 			prompt: 'Edit the text in this Heading.',
-			context: { source: 'elementor-editor-core', entryPoint: 'atomic-text', elementId: 'abc123' },
+			context: { source: 'elementor-editor-core' },
+			contextAttachment,
 			options: undefined,
 		} );
 	} );
@@ -358,6 +361,7 @@ describe( 'editor angie host', () => {
 		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
 			prompt: 'Edit the text in this Heading.',
 			context: { source: 'elementor-editor-core', entryPoint: 'atomic-text' },
+			contextAttachment: undefined,
 			options: undefined,
 		} );
 	} );

@@ -7,7 +7,10 @@ export type OpenAngieCommonProperties = {
 };
 
 export type OpenAngieSdkProperties = {
+	/** Lasting state: Angie keeps it and sends it with every later message, also after a new chat. */
 	context?: AngieTriggerRequest[ 'context' ];
+	/** Goes with the next message only. Cleared on send and on new chat, and not shown in the chat. */
+	contextAttachment?: AngieTriggerRequest[ 'contextAttachment' ];
 	options?: AngieTriggerRequest[ 'options' ];
 };
 
@@ -20,8 +23,8 @@ export type OpenAngiePluginProperties = {
 };
 
 /**
- * Agent-only context for one entry point. The SDK sends it with the next message, hidden from the
- * chat input, so the user-facing prompt can stay short and free of IDs and tool names.
+ * Agent-only context for one entry point. The SDK sends it as an attachment to the next message only,
+ * hidden from the chat, so the user-facing prompt can stay short and free of IDs and tool names.
  */
 export type AngieAgentContext = {
 	entryPoint: string;
