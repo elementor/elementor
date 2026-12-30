@@ -12,6 +12,7 @@ describe( 'profile menu html', () => {
 		expect( html ).toContain( 'user@example.com' );
 		expect( html ).toContain( 'Credits usage' );
 		expect( html ).toContain( '25%' );
+		expect( html ).toContain( 'role="tooltip">25 / 100<' );
 		expect( html ).toContain( '>One<' );
 	} );
 
@@ -30,13 +31,13 @@ describe( 'profile menu html', () => {
 		expect( getUsagePercent( 5, 0 ) ).toBe( 0 );
 	} );
 
-	it( 'should show a small non-zero usage as counts instead of a percentage', () => {
+	it( 'should always render the usage bar label as a percentage and put counts in the tooltip', () => {
 		// Act.
 		const html = buildProfileMenuHtml( { credits: { used: 3579, quota: 1450000, plan: 'one' } } );
 
 		// Assert.
-		expect( html ).toContain( '3,579 / 1,450,000' );
-		expect( html ).not.toContain( '<1' );
+		expect( html ).toContain( '<span class="percent">0%</span>' );
+		expect( html ).toContain( 'role="tooltip">3,579 / 1,450,000<' );
 	} );
 
 	it( 'should show an empty state when there is no user or credits data yet', () => {
