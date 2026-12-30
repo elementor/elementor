@@ -52,6 +52,22 @@ describe( 'WebMCP browser tools', () => {
 		expect( registerTool.mock.calls[ 0 ][ 0 ].annotations ).toEqual( { readOnlyHint: true } );
 	} );
 
+	it( 'registers a tool with the annotations it was localized with', () => {
+		// Arrange
+		const registerTool = jest.fn();
+		const annotations = { readOnlyHint: true, untrustedContentHint: true };
+		const toolConfig = {
+			runUrl: RUN_URL,
+			tools: [ { name: 'search_products', description: 'Products', inputSchema: { type: 'object' }, annotations } ],
+		};
+
+		// Act
+		registerTools( { registerTool }, toolConfig );
+
+		// Assert
+		expect( registerTool.mock.calls[ 0 ][ 0 ].annotations ).toEqual( annotations );
+	} );
+
 	it( 'keeps registering tools when one registration fails', () => {
 		// Arrange
 		const registerTool = jest.fn()

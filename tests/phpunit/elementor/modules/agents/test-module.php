@@ -996,6 +996,25 @@ class Test_Module extends Elementor_Test_Base {
 		update_option( Agent_Ready_Settings::OPTION, $settings );
 	}
 
+	public function test_on_post_change__fires_invalidation_action_when_only_browser_tools_is_enabled() {
+		// Arrange
+		$this->set_enabled_modules( [ Agent_Ready_Settings::MODULE_BROWSER_TOOLS ] );
+		$post_id = $this->factory()->post->create( [ 'post_type' => 'product', 'post_status' => 'publish' ] );
+
+		$invalidated_for = null;
+		add_action( 'elementor/agents/llms_txt/cache_invalidated', static function ( $id ) use ( &$invalidated_for ) {
+			$invalidated_for = $id;
+		} );
+
+		// Act
+		$this->module->on_post_change( $post_id, get_post( $post_id ) );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/llms_txt/cache_invalidated' );
+
+		$this->assertSame( $post_id, $invalidated_for );
+	}
+
 	public function test_on_settings_update__purges_edge_when_last_active_module_is_disabled() {
 		// Arrange
 		$this->set_enabled_modules( [ Agent_Ready_Settings::MODULE_LLMS_TXT ] );

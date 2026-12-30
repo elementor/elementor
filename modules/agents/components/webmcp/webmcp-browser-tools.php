@@ -3,7 +3,9 @@
 namespace Elementor\Modules\Agents\Components\Webmcp;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Classes\Commerce_Signal;
 use Elementor\Modules\Agents\Classes\Feature_Component;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Webmcp_Manifest;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Abstract_Webmcp_Tool;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -65,6 +67,11 @@ class Webmcp_Browser_Tools extends Feature_Component {
 		foreach ( [ 'add_option_', 'update_option_' ] as $option_action_prefix ) {
 			add_action( $option_action_prefix . Agent_Ready_Settings::OPTION, [ $this, 'flush_relevant_tools_cache' ] );
 			add_action( $option_action_prefix . Agent_Ready_Settings::OPTION, [ $this, 'sync_business_info_with_settings' ] );
+			add_action( $option_action_prefix . Commerce_Signal::COMING_SOON_OPTION, [ $this, 'flush_relevant_tools_cache' ] );
+		}
+
+		foreach ( [ 'activated_plugin', 'deactivated_plugin' ] as $plugin_action ) {
+			add_action( $plugin_action, [ $this, 'flush_relevant_tools_cache' ] );
 		}
 
 		add_action( 'admin_init', [ $this, 'warm_business_info' ] );
@@ -183,6 +190,8 @@ class Webmcp_Browser_Tools extends Feature_Component {
 
 	public function flush_relevant_tools_cache(): void {
 		delete_transient( self::RELEVANT_TOOLS_TRANSIENT );
+
+		( new Webmcp_Manifest() )->flush_cache();
 	}
 
 	public function warm_business_info(): void {
@@ -219,6 +228,7 @@ class Webmcp_Browser_Tools extends Feature_Component {
 				'name' => $name,
 				'description' => $ability->get_description(),
 				'inputSchema' => $this->get_descriptor_schema( $ability ),
+				'annotations' => $this->core_tools[ $ability->get_name() ]->get_annotations(),
 			];
 		}
 
@@ -233,6 +243,10 @@ class Webmcp_Browser_Tools extends Feature_Component {
 		$tools = [];
 
 		foreach ( $this->core_tools as $ability_name => $tool ) {
+			if ( ! $tool->is_listed_for_admin() ) {
+				continue;
+			}
+
 			$tools[] = [
 				'name' => self::to_tool_name( $ability_name ),
 				'label' => $tool->get_label(),
