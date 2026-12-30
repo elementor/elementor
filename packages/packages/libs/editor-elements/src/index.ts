@@ -95,6 +95,7 @@ export {
 	getAnchoredAncestorId,
 	getAnchoredDescendantId,
 	getLinkInLinkRestriction,
+	getMenuDescendantId,
 	isElementAnchored,
 	type LinkInLinkRestriction,
 } from './link-restriction';
