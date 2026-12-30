@@ -62,22 +62,38 @@ describe( 'profile menu html', () => {
 		expect( html ).not.toContain( 'class="usage"' );
 	} );
 
-	it( 'should render the Upgrade CTA only when quota is fully consumed', () => {
+	it( 'should render the Upgrade CTA for free plan when upgradeUrl is provided', () => {
 		// Arrange.
 		const upgradeUrl = 'https://my.elementor.com/upgrade-angie/';
 
 		// Act.
-		const exhaustedHtml = buildProfileMenuHtml( {
-			credits: { used: 100, quota: 100, plan: 'one', upgradeUrl },
-		} );
-		const partialHtml = buildProfileMenuHtml( {
-			credits: { used: 50, quota: 100, plan: 'one', upgradeUrl },
+		const html = buildProfileMenuHtml( {
+			user: { id: '1', email: 'free@example.com' },
+			credits: { plan: 'free', upgradeUrl },
 		} );
 
 		// Assert.
-		expect( exhaustedHtml ).toContain( `href="${ upgradeUrl }"` );
-		expect( exhaustedHtml ).toContain( '>Upgrade<' );
-		expect( partialHtml ).not.toContain( '>Upgrade<' );
+		expect( html ).toContain( `href="${ upgradeUrl }"` );
+		expect( html ).toContain( '>Upgrade<' );
+		expect( html ).not.toContain( 'Credits usage' );
+	} );
+
+	it( 'should render the Upgrade CTA when upgradeUrl is provided', () => {
+		// Arrange.
+		const upgradeUrl = 'https://my.elementor.com/upgrade-angie/';
+
+		// Act.
+		const withUrlHtml = buildProfileMenuHtml( {
+			credits: { used: 50, quota: 100, plan: 'one', upgradeUrl },
+		} );
+		const withoutUrlHtml = buildProfileMenuHtml( {
+			credits: { used: 50, quota: 100, plan: 'one' },
+		} );
+
+		// Assert.
+		expect( withUrlHtml ).toContain( `href="${ upgradeUrl }"` );
+		expect( withUrlHtml ).toContain( '>Upgrade<' );
+		expect( withoutUrlHtml ).not.toContain( '>Upgrade<' );
 	} );
 
 	it( 'should render the Buy credits CTA when topupUrl is provided', () => {

@@ -48,6 +48,12 @@ class Module extends BaseModule {
 
 	const ABILITIES_READER_SCRIPT_HANDLE = 'e-abilities-reader';
 
+	const DEV_TOOLS_ENV_OPTION = 'elementor-dev-tools-env';
+
+	const DEV_TOOLS_STG_ENV = 'stg.elementor.red';
+
+	const ANGIE_STG_IFRAME_ORIGIN = 'https://angie.stg.ai.elementor.red';
+
 	public function get_name() {
 		return 'ai';
 	}
@@ -242,6 +248,18 @@ class Module extends BaseModule {
 		return self::AI_ASSISTANT_DISABLED === get_option( self::AI_ASSISTANT_SITE_OPTION, self::AI_ASSISTANT_ENABLED );
 	}
 
+	public static function is_dev_tools_stg_env(): bool {
+		return self::DEV_TOOLS_STG_ENV === get_option( self::DEV_TOOLS_ENV_OPTION );
+	}
+
+	public static function get_angie_iframe_origin(): ?string {
+		if ( self::is_dev_tools_stg_env() ) {
+			return self::ANGIE_STG_IFRAME_ORIGIN;
+		}
+
+		return null;
+	}
+
 	public function print_ai_config(): void {
 		if ( ! self::is_ai_in_panels_active() ) {
 			return;
@@ -264,6 +282,7 @@ class Module extends BaseModule {
 			'isDebug' => Utils::is_elementor_debug(),
 			'isConnected' => $angie_connect_config['isConnected'],
 			'connectUrl' => $angie_connect_config['connectUrl'],
+			'iframeOrigin' => self::get_angie_iframe_origin(),
 		] );
 	}
 

@@ -1,14 +1,15 @@
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AngieConnectPanel, AngieConsentPanel } from '@elementor/ai-consent';
+import { AngieConnectPanel, AngieConsentPanel, AngieErrorPanel } from '@elementor/ai-consent';
 import { ThemeProvider } from '@elementor/ui';
 
 import { releaseReservedSidebarSpace, reserveSidebarSpace } from './scanner/open-angie';
 
+// Editor mirrors this setup/error sidebar flow in packages/packages/angie/editor-angie-panel/src/components/angie-panel.tsx.
 export const CONSENT_SIDEBAR_CONTAINER_ID = 'e-admin-angie-consent-sidebar';
 
 const CONSENT_SIDEBAR_STYLES_ID = 'e-admin-angie-consent-sidebar-styles';
-const CONSENT_SIDEBAR_Z_INDEX = 99999;
+const CONSENT_SIDEBAR_Z_INDEX = 100000;
 const CONSENT_SIDEBAR_STYLES = `
 body #${ CONSENT_SIDEBAR_CONTAINER_ID } {
 	position: fixed;
@@ -149,6 +150,49 @@ export const openConsentSidebar = ( { initialStep = 'consent', onConsented, onCl
 	};
 
 	renderSidebar();
+};
+
+export const openErrorSidebar = ( { onRetry, onClose } = {} ) => {
+	if ( isConsentSidebarOpen() ) {
+		closeConsentSidebar( { releaseSpace: false } );
+	}
+
+	injectConsentSidebarStyles();
+	reserveSidebarSpace();
+
+	const container = document.createElement( 'div' );
+	container.id = CONSENT_SIDEBAR_CONTAINER_ID;
+	document.body.append( container );
+
+	const root = createRoot( container );
+	container._root = root;
+
+	const handleRetry = async () => {
+		try {
+			await onRetry?.();
+			closeConsentSidebar( { releaseSpace: false } );
+		} catch {
+			// Keep the error sidebar open while the session check still fails.
+		}
+	};
+
+	const handleClose = () => {
+		closeConsentSidebar( { releaseSpace: true } );
+		onClose?.();
+	};
+
+	const panel = createElement( AngieErrorPanel, {
+		onClose: handleClose,
+		onRetry: handleRetry,
+	} );
+
+	root.render(
+		createElement(
+			ThemeProvider,
+			{ colorScheme: 'light', palette: 'unstable' },
+			panel,
+		),
+	);
 };
 
 export const canRestoreSdkSidebarOnLoad = () => getSetupComplete();

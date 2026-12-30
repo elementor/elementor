@@ -1,9 +1,16 @@
-import { restoreSdkSidebar, toggleSdkSidebar } from './scanner/open-angie';
+import {
+	closeSdkSidebar,
+	registerAdminSessionErrorHandler,
+	restoreSdkSidebar,
+	retryAdminSession,
+	toggleSdkSidebar,
+} from './scanner/open-angie';
 import {
 	canRestoreSdkSidebarOnLoad,
 	closeConsentSidebar,
 	isConsentSidebarOpen,
 	openConsentSidebar,
+	openErrorSidebar,
 } from './angie-consent-sidebar';
 
 const ADMIN_BAR_ANGIE_TOGGLE_SELECTOR = '#wp-admin-bar-elementor-angie-toggle > .ab-item';
@@ -12,6 +19,13 @@ const logAngieError = ( error ) => {
 	// eslint-disable-next-line no-console
 	console.error( 'Toggling AI failed:', error );
 };
+
+registerAdminSessionErrorHandler( () => {
+	openErrorSidebar( {
+		onClose: closeSdkSidebar,
+		onRetry: retryAdminSession,
+	} );
+} );
 
 const getSetupSidebarInitialStep = () => {
 	const config = window.elementorAdminAngieToggleConfig;
@@ -58,6 +72,12 @@ export const bindAdminBarAngieToggle = () => {
 
 	toggle.addEventListener( 'click', ( event ) => {
 		event.preventDefault();
+
+		if ( isConsentSidebarOpen() ) {
+			closeConsentSidebar( { releaseSpace: true } );
+			closeSdkSidebar();
+			return;
+		}
 
 		if ( maybeShowSetupSidebar( () => toggleSdkSidebar().catch( logAngieError ) ) ) {
 			return;

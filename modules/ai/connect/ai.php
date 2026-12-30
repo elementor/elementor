@@ -10,12 +10,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Ai extends Library {
 	const API_URL = 'https://my.elementor.com/api/v2/ai/';
 
+	const SESSION_EXCHANGE_ENDPOINT = 'session/connect-exchange';
+
+	const SESSION_EXCHANGE_API_URL = 'https://my.elementor.com/api/v1/builder/';
+
 	public function get_title() {
 		return esc_html__( 'AI', 'elementor' );
 	}
 
 	protected function get_api_url() {
 		return static::API_URL . '/';
+	}
+
+	protected function get_generated_urls( $endpoint ) {
+		if ( self::SESSION_EXCHANGE_ENDPOINT === $endpoint ) {
+			return [ trailingslashit( static::SESSION_EXCHANGE_API_URL ) . $endpoint ];
+		}
+
+		return parent::get_generated_urls( $endpoint );
 	}
 
 	/**
@@ -44,7 +56,7 @@ class Ai extends Library {
 	public function get_angie_session_token( string $app_id ) {
 		return $this->ai_request(
 			'POST',
-			'session/connect-exchange',
+			self::SESSION_EXCHANGE_ENDPOINT,
 			[ 'appId' => $app_id ],
 			[ 'disconnect_on_401' => false ]
 		);

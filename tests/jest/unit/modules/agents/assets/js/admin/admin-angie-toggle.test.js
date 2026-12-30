@@ -1,5 +1,6 @@
 let capturedConsentPanelProps = null;
 let capturedConnectPanelProps = null;
+let capturedErrorPanelProps = null;
 
 jest.mock( '@elementor/ai-consent', () => ( {
 	AngieConnectPanel: ( props ) => {
@@ -10,26 +11,48 @@ jest.mock( '@elementor/ai-consent', () => ( {
 		capturedConsentPanelProps = props;
 		return null;
 	},
+	AngieErrorPanel: ( props ) => {
+		capturedErrorPanelProps = props;
+		return null;
+	},
+} ), { virtual: true } );
+
+jest.mock( '@elementor/icons', () => ( {
+	AngieIcon: () => null,
 } ), { virtual: true } );
 
 jest.mock( '@elementor/ui', () => ( {
+	Box: ( { children } ) => children,
+	Button: ( { children } ) => children,
+	Stack: ( { children } ) => children,
 	ThemeProvider: ( { children } ) => children,
+	Typography: ( { children } ) => children,
 } ), { virtual: true } );
 
 jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => ( {
+	closeSdkSidebar: jest.fn(),
+	registerAdminSessionErrorHandler: jest.fn(),
 	releaseReservedSidebarSpace: jest.fn(),
 	reserveSidebarSpace: jest.fn(),
 	restoreSdkSidebar: jest.fn().mockResolvedValue( undefined ),
+	retryAdminSession: jest.fn().mockResolvedValue( undefined ),
 	toggleSdkSidebar: jest.fn().mockResolvedValue( undefined ),
 } ) );
 
 import { act } from 'react';
-import { maybeShowConsentSidebar } from 'elementor/modules/agents/assets/js/admin/admin-angie-toggle';
 import {
+	bindAdminBarAngieToggle,
+	maybeShowConsentSidebar,
+} from 'elementor/modules/agents/assets/js/admin/admin-angie-toggle';
+import {
+	closeSdkSidebar,
+	registerAdminSessionErrorHandler,
 	releaseReservedSidebarSpace,
 	reserveSidebarSpace,
 	toggleSdkSidebar,
 } from 'elementor/modules/agents/assets/js/admin/scanner/open-angie';
+
+const sessionErrorHandler = registerAdminSessionErrorHandler.mock.calls[ 0 ][ 0 ];
 
 describe( 'maybeShowConsentSidebar', () => {
 	beforeAll( () => {
@@ -39,6 +62,7 @@ describe( 'maybeShowConsentSidebar', () => {
 	beforeEach( () => {
 		capturedConsentPanelProps = null;
 		capturedConnectPanelProps = null;
+		capturedErrorPanelProps = null;
 		document.body.innerHTML = '';
 		delete window.elementorAdminAngieToggleConfig;
 		jest.clearAllMocks();
@@ -177,5 +201,42 @@ describe( 'maybeShowConsentSidebar', () => {
 		expect( document.getElementById( 'e-admin-angie-consent-sidebar' ) ).toBeNull();
 		expect( releaseReservedSidebarSpace ).toHaveBeenCalledTimes( 1 );
 		expect( onConsented ).not.toHaveBeenCalled();
+	} );
+
+	it( 'closes both the error sidebar and underlying SDK sidebar when error panel is closed', () => {
+		// Arrange
+		act( () => {
+			sessionErrorHandler();
+		} );
+
+		// Act
+		act( () => {
+			capturedErrorPanelProps.onClose();
+		} );
+
+		// Assert
+		expect( document.getElementById( 'e-admin-angie-consent-sidebar' ) ).toBeNull();
+		expect( releaseReservedSidebarSpace ).toHaveBeenCalledTimes( 1 );
+		expect( closeSdkSidebar ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'closes the error sidebar and underlying SDK sidebar when the admin bar toggle is clicked', () => {
+		// Arrange
+		window.elementorAdminAngieToggleConfig = { hasConsent: true, isConnected: true };
+		document.body.innerHTML = '<div id="wp-admin-bar-elementor-angie-toggle"><a class="ab-item" href="#">AI</a></div>';
+		bindAdminBarAngieToggle();
+		act( () => {
+			sessionErrorHandler();
+		} );
+
+		// Act
+		act( () => {
+			document.querySelector( '#wp-admin-bar-elementor-angie-toggle > .ab-item' ).click();
+		} );
+
+		// Assert
+		expect( document.getElementById( 'e-admin-angie-consent-sidebar' ) ).toBeNull();
+		expect( closeSdkSidebar ).toHaveBeenCalledTimes( 1 );
+		expect( toggleSdkSidebar ).not.toHaveBeenCalled();
 	} );
 } );

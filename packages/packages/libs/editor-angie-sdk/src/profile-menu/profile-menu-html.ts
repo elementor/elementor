@@ -24,8 +24,6 @@ const hasQuotaUsage = (
 			typeof credits.quota === 'number'
 	);
 
-const isQuotaExhausted = ( used: number, quota: number ) => quota > 0 && used >= quota;
-
 export const getUsagePercent = ( used: number, quota: number ) => {
 	if ( quota <= 0 ) {
 		return 0;
@@ -114,10 +112,9 @@ export const buildProfileMenuHtml = ( { user, credits }: AngieSessionInfo ) => {
 				percent > 0 ? 1 : 0
 		  ) }%"></i></div><span class="percent">${ formatUsageLabel( credits.used, credits.quota ) }</span></div>`
 		: '';
-	const upgradeCta =
-		showUsage && isQuotaExhausted( credits.used, credits.quota ) && isSafeHttpUrl( credits.upgradeUrl )
-			? renderCtaLink( credits.upgradeUrl, 'Upgrade', 'upgrade' )
-			: '';
+	const upgradeCta = isSafeHttpUrl( credits?.upgradeUrl )
+		? renderCtaLink( credits.upgradeUrl, 'Upgrade', 'upgrade' )
+		: '';
 	const topupCta = isSafeHttpUrl( credits?.topupUrl )
 		? renderCtaLink( credits.topupUrl, 'Buy credits', 'topup' )
 		: '';

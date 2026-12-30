@@ -22,6 +22,7 @@ const mockSdk = {
 
 jest.mock( '@elementor/editor-angie-sdk', () => ( {
 	fetchAngieSessionToken: jest.fn(),
+	registerProfileMenuAbility: jest.fn( () => Promise.resolve() ),
 } ), { virtual: true } );
 
 jest.mock( '@elementor-external/angie-sdk', () => ( {
@@ -228,6 +229,21 @@ describe( 'openAngieWithPrompt', () => {
 			suggestions: { items: getAdminInitialPrompts() },
 		} );
 		delete window.elementorAdminAngieConfig;
+	} );
+
+	it( 'passes iframe origin to loadSidebarV2 when configured for staging', async () => {
+		// Arrange
+		const stgOrigin = 'https://angie.stg.ai.elementor.red';
+		window.elementorAdminAngieToggleConfig = { iframeOrigin: stgOrigin };
+
+		// Act
+		await openAngieWithPrompt( PROMPT );
+
+		// Assert
+		expect( mockSdk.loadSidebarV2 ).toHaveBeenCalledWith( expect.objectContaining( {
+			iframe: { origin: stgOrigin },
+		} ) );
+		delete window.elementorAdminAngieToggleConfig;
 	} );
 
 	it( 'toggles the already booted SDK sidebar from the admin bar', async () => {

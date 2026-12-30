@@ -25,11 +25,16 @@ const CONTAINER_POLL_ATTEMPTS = 10;
 const CONTAINER_POLL_INTERVAL_MS = 10;
 
 let closeHandler: ( () => void ) | null = null;
+let sessionErrorHandler: ( ( error: unknown ) => void ) | null = null;
 let sdk: AngieMcpSdk | null = null;
 let bootPromise: Promise< AngieMcpSdk > | null = null;
 
 export const registerAngieCloseHandler = ( handler: () => void ) => {
 	closeHandler = handler;
+};
+
+export const registerAngieSessionErrorHandler = ( handler: ( ( error: unknown ) => void ) | null ) => {
+	sessionErrorHandler = handler;
 };
 
 const waitForAngieContainer = async () => {
@@ -55,32 +60,46 @@ const waitForAngieContainer = async () => {
 	);
 };
 
-export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
-	host: {
-		appId: EDITOR_ANGIE_APP_ID,
-		instanceId: SHARED_ANGIE_INSTANCE_ID,
-	},
-	container: {
-		id: EDITOR_ANGIE_CONTAINER_ID,
-		layout: LAYOUT_SIDEBAR,
-		skipDefaultCss: true,
-		persistOpenState: false,
-		chatToggleButton: {
-			enabled: false,
-			selector: '',
+// Mirrored by `bootSdk` in modules/agents/assets/js/admin/scanner/open-angie.js (admin pages).
+// Keep loadSidebarV2 options (e.g. iframe origin, callbacks, widgetConfig) in sync between both hosts.
+export const getLoadSidebarOptions = (): LoadSidebarV2Options => {
+	const iframeOrigin = window.elementorEditorAngie?.iframeOrigin;
+
+	return {
+		host: {
+			appId: EDITOR_ANGIE_APP_ID,
+			instanceId: SHARED_ANGIE_INSTANCE_ID,
 		},
-	},
-	widgetConfig: {
-		...getSharedAngieWidgetConfig(),
-		suggestions: {
-			items: getEditorInitialPrompts(),
+		container: {
+			id: EDITOR_ANGIE_CONTAINER_ID,
+			layout: LAYOUT_SIDEBAR,
+			skipDefaultCss: true,
+			persistOpenState: false,
+			chatToggleButton: {
+				enabled: false,
+				selector: '',
+			},
 		},
-	},
-	callbacks: {
-		getSessionToken: fetchSessionToken,
-		onClose: () => closeHandler?.(),
-	},
-} );
+		...( iframeOrigin ? { iframe: { origin: iframeOrigin } } : {} ),
+		widgetConfig: {
+			...getSharedAngieWidgetConfig(),
+			suggestions: {
+				items: getEditorInitialPrompts(),
+			},
+		},
+		callbacks: {
+			getSessionToken: async () => {
+				try {
+					return ( await fetchSessionToken() ) ?? '';
+				} catch ( error ) {
+					sessionErrorHandler?.( error );
+					throw error;
+				}
+			},
+			onClose: () => closeHandler?.(),
+		},
+	};
+};
 
 export const openAngieIframe = () => {
 	const iframe = getAngieIframe();
@@ -94,6 +113,7 @@ export const openAngieIframe = () => {
 
 export const resetAngieSdkForTests = () => {
 	closeHandler = null;
+	sessionErrorHandler = null;
 	sdk = null;
 	bootPromise = null;
 };

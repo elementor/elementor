@@ -13,6 +13,8 @@ const mockConsumePendingConsentRequest = jest.fn();
 const mockClearPendingConsentRequest = jest.fn();
 const mockOpenAngie = jest.fn();
 const mockOpenAngieIframe = jest.fn();
+const mockFetchSessionToken = jest.fn().mockResolvedValue( 'session-token' );
+const mockRegisterAngieSessionErrorHandler = jest.fn();
 const mockSaveAngieConsent = jest.fn();
 
 jest.mock( '@elementor/editor-angie', () => ( {
@@ -21,9 +23,12 @@ jest.mock( '@elementor/editor-angie', () => ( {
 	clearPendingConsentRequest: () => mockClearPendingConsentRequest(),
 	consumePendingConsentRequest: () => mockConsumePendingConsentRequest(),
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
+	fetchSessionToken: () => mockFetchSessionToken(),
 	getAngieState: () => mockGetAngieState(),
 	openAngie: ( ...args: unknown[] ) => mockOpenAngie( ...args ),
 	openAngieIframe: () => mockOpenAngieIframe(),
+	registerAngieSessionErrorHandler: ( handler: ( ( error: unknown ) => void ) | null ) =>
+		mockRegisterAngieSessionErrorHandler( handler ),
 } ) );
 
 jest.mock( '@elementor/ai-consent', () => ( {
@@ -32,6 +37,14 @@ jest.mock( '@elementor/ai-consent', () => ( {
 			<span>Angie connect panel</span>
 			<button type="button" onClick={ onConnected }>
 				Connect
+			</button>
+		</div>
+	),
+	AngieErrorPanel: ( { onRetry }: { onRetry: () => void } ) => (
+		<div>
+			<span>Something went wrong</span>
+			<button type="button" onClick={ onRetry }>
+				Try again
 			</button>
 		</div>
 	),
@@ -401,5 +414,50 @@ describe( 'AngiePanel setup-step close', () => {
 
 		// Assert
 		expect( mockClearPendingConsentRequest ).not.toHaveBeenCalled();
+	} );
+
+	it( 'shows the error panel when booting Angie fails and retries on click', async () => {
+		// Arrange
+		const consoleErrorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		mockGetAngieState.mockReturnValue( 'sdk' );
+		window.elementorEditorAngie = { isConnected: true, hasConsent: true };
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
+		mockBootAngieSdk.mockRejectedValueOnce( new Error( 'session failed' ) ).mockResolvedValueOnce( {} );
+
+		// Act
+		renderWithTheme( <AngiePanel /> );
+
+		// Assert
+		expect( await screen.findByText( 'Something went wrong' ) ).toBeInTheDocument();
+		expect( document.getElementById( 'elementor-editor-angie' ) ).toHaveStyle( { display: 'none' } );
+
+		// Act — retry
+		fireEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+
+		// Assert
+		await waitFor( () => {
+			expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 2 );
+		} );
+		expect( screen.queryByText( 'Something went wrong' ) ).not.toBeInTheDocument();
+		consoleErrorSpy.mockRestore();
+	} );
+
+	it( 'shows the error panel when the session token callback fails', async () => {
+		// Arrange
+		mockGetAngieState.mockReturnValue( 'sdk' );
+		window.elementorEditorAngie = { isConnected: true, hasConsent: true };
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
+		mockBootAngieSdk.mockResolvedValue( {} );
+		renderWithTheme( <AngiePanel /> );
+
+		const registeredHandler = mockRegisterAngieSessionErrorHandler.mock.calls[ 0 ][ 0 ] as (
+			error: unknown
+		) => void;
+
+		// Act
+		registeredHandler( new Error( 'token error' ) );
+
+		// Assert
+		expect( await screen.findByText( 'Something went wrong' ) ).toBeInTheDocument();
 	} );
 } );

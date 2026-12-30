@@ -578,4 +578,27 @@ describe( 'editor angie host', () => {
 		// Assert
 		expect( onClose ).toHaveBeenCalledTimes( 1 );
 	} );
+
+	it( 'passes iframe origin to loadSidebarV2 when configured for staging', () => {
+		// Arrange
+		const stgOrigin = 'https://angie.stg.ai.elementor.red';
+		window.elementorEditorAngie = { iframeOrigin: stgOrigin };
+
+		// Act
+		const options = getLoadSidebarOptions();
+
+		// Assert
+		expect( options.iframe ).toEqual( { origin: stgOrigin } );
+	} );
+
+	it( 'omits iframe option when iframeOrigin is not set', () => {
+		// Arrange
+		window.elementorEditorAngie = { iframeOrigin: null };
+
+		// Act
+		const options = getLoadSidebarOptions();
+
+		// Assert
+		expect( options.iframe ).toBeUndefined();
+	} );
 } );

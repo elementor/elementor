@@ -1,4 +1,4 @@
-import { fetchAngieSessionToken } from '@elementor/editor-angie-sdk';
+import { fetchAngieSessionToken, registerProfileMenuAbility } from '@elementor/editor-angie-sdk';
 import { AngieMcpSdk } from '@elementor-external/angie-sdk';
 import apiFetch from '@wordpress/api-fetch';
 
@@ -41,3 +41,6 @@ export const fetchAdminSessionToken = () => fetchAngieSessionToken(
 	ADMIN_PAGES_ANGIE_APP_ID,
 	( path, data ) => apiFetch( { path: `/${ path }`, method: 'POST', data } ),
 );
+
+export const registerAdminProfileMenuAbility = ( sdk ) =>
+	registerProfileMenuAbility( sdk, { refreshSessionInfo: fetchAdminSessionToken } );

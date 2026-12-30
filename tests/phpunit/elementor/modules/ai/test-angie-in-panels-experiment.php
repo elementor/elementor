@@ -698,6 +698,30 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		);
 	}
 
+	public function test_get_angie_iframe_origin_returns_stg_url_when_dev_tools_points_to_stg() {
+		// Arrange
+		update_option( Module::DEV_TOOLS_ENV_OPTION, Module::DEV_TOOLS_STG_ENV );
+
+		// Act
+		$origin = Module::get_angie_iframe_origin();
+
+		// Assert
+		$this->assertSame( Module::ANGIE_STG_IFRAME_ORIGIN, $origin );
+		delete_option( Module::DEV_TOOLS_ENV_OPTION );
+	}
+
+	public function test_get_angie_iframe_origin_returns_null_when_dev_tools_not_pointing_to_stg() {
+		// Arrange
+		update_option( Module::DEV_TOOLS_ENV_OPTION, 'elementor.com' );
+
+		// Act
+		$origin = Module::get_angie_iframe_origin();
+
+		// Assert
+		$this->assertNull( $origin );
+		delete_option( Module::DEV_TOOLS_ENV_OPTION );
+	}
+
 	private function mock_ai_connect_app( bool $is_connected, string $connect_url ): void {
 		$this->ai_app_mock = $this->getMockBuilder( \Elementor\Modules\Ai\Connect\Ai::class )
 			->disableOriginalConstructor()

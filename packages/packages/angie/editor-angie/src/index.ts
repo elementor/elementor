@@ -1,4 +1,11 @@
-export { bootAngieSdk, EDITOR_ANGIE_CONTAINER_ID, openAngieIframe, registerAngieCloseHandler } from './boot-angie-sdk';
+export {
+	bootAngieSdk,
+	EDITOR_ANGIE_CONTAINER_ID,
+	openAngieIframe,
+	registerAngieCloseHandler,
+	registerAngieSessionErrorHandler,
+} from './boot-angie-sdk';
+export { fetchSessionToken } from './session-token';
 export { helpCenterAbility } from './help-center-ability';
 export { init } from './init';
 export { type AngieState, getAngieState, isAngieEnabled } from './is-angie-enabled';
