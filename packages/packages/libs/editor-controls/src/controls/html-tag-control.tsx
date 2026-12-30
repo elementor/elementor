@@ -1,8 +1,9 @@
 import * as React from 'react';
+import { useState } from 'react';
 import { getElementLabel } from '@elementor/editor-elements';
 import { stringPropTypeUtil, type StringPropValue } from '@elementor/editor-props';
-import { MenuListItem } from '@elementor/editor-ui';
-import { Select, type SelectChangeEvent, styled, Typography } from '@elementor/ui';
+import { CollapseIcon, MenuListItem } from '@elementor/editor-ui';
+import { Select, type SelectChangeEvent, Stack, styled, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useBoundProp } from '../bound-prop-context';
@@ -34,6 +35,12 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 	} = props;
 
 	const { value, setValue, disabled, placeholder } = useBoundProp( stringPropTypeUtil );
+	const [ isExpanded, setIsExpanded ] = useState( false );
+	const { mainOptions, moreOptions } = splitOptions( options );
+	// A chosen text tag would be hidden in the collapsed list.
+	const isMoreAlwaysShown = isTextTag( value );
+	const hasShowMoreRow = moreOptions.length > 0 && ! isMoreAlwaysShown;
+	const isMoreShown = isExpanded || isMoreAlwaysShown;
 	const handleChange = ( event: SelectChangeEvent< StringPropValue[ 'value' ] > ) => {
 		const newValue = event.target.value || null;
 
@@ -44,10 +51,17 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 	const elementLabel = getElementLabel( elementId ) ?? 'element';
 	const infoTipProps = {
 		title: __( 'HTML Tag', 'elementor' ),
-		/* translators: %s is the element name. */
-		description: __(
-			`The tag is locked to 'a' tag because this %s has a link. To pick a different tag, remove the link first.`,
-			'elementor'
+		description: ( 'button' === value
+			? /* translators: %s is the element name. */
+			  __(
+					`The tag is locked to 'button' tag because this %s has an action. To pick a different tag, remove the action first.`,
+					'elementor'
+			  )
+			: /* translators: %s is the element name. */
+			  __(
+					`The tag is locked to 'a' tag because this %s has a link. To pick a different tag, remove the link first.`,
+					'elementor'
+			  )
 		).replace( '%s', elementLabel ),
 		isEnabled: !! disabled,
 	};
@@ -73,6 +87,12 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 
 	const findOptionByValue = ( searchValue: string | null ) => options.find( ( opt ) => opt.value === searchValue );
 
+	const renderOption = ( { label, ...itemProps }: SelectOption ) => (
+		<MenuListItem key={ itemProps.value } { ...itemProps } value={ itemProps.value ?? '' }>
+			{ label }
+		</MenuListItem>
+	);
+
 	return (
 		<ControlActions>
 			<ConditionalControlInfotip { ...infoTipProps }>
@@ -83,16 +103,70 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 					renderValue={ renderValue }
 					value={ value ?? '' }
 					onChange={ handleChange }
+					onClose={ () => setIsExpanded( false ) }
 					disabled={ disabled }
 					fullWidth
 				>
-					{ options.map( ( { label, ...itemProps } ) => (
-						<MenuListItem key={ itemProps.value } { ...itemProps } value={ itemProps.value ?? '' }>
-							{ label }
-						</MenuListItem>
-					) ) }
+					{ mainOptions.map( renderOption ) }
+					{ hasShowMoreRow && (
+						<ShowMoreRow
+							key={ SHOW_MORE_ROW_KEY }
+							isExpanded={ isExpanded }
+							onToggle={ () => setIsExpanded( ( wasExpanded ) => ! wasExpanded ) }
+						/>
+					) }
+					{ isMoreShown && moreOptions.map( renderOption ) }
 				</StyledSelect>
 			</ConditionalControlInfotip>
 		</ControlActions>
 	);
 } );
+
+const SHOW_MORE_ROW_KEY = 'show-more';
+
+const TEXT_TAGS = [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span' ];
+
+const isTextTag = ( tag: string | null | undefined ) => !! tag && TEXT_TAGS.includes( tag );
+
+/**
+ * The text tags (headings, paragraph, inline) go under "Show more" when layout tags come before them,
+ * so a container's list starts with its layout tags. A list of text tags only (heading, paragraph) stays whole.
+ * @param options
+ */
+function splitOptions( options: SelectOption[] ): { mainOptions: SelectOption[]; moreOptions: SelectOption[] } {
+	const mainOptions = options.filter( ( option ) => ! isTextTag( option.value ) );
+	const moreOptions = options.filter( ( option ) => isTextTag( option.value ) );
+
+	if ( ! mainOptions.length || ! moreOptions.length ) {
+		return { mainOptions: options, moreOptions: [] };
+	}
+
+	return { mainOptions, moreOptions };
+}
+
+type ShowMoreRowProps = {
+	isExpanded: boolean;
+	onToggle: () => void;
+};
+
+/*
+ * A menu row without a value: the Select neither picks it nor closes on it, so clicking it, or pressing Enter
+ * on it, only shows or hides the rest of the list.
+ */
+function ShowMoreRow( { isExpanded, onToggle, ...props }: ShowMoreRowProps ) {
+	const label = isExpanded ? __( 'Show less', 'elementor' ) : __( 'Show more', 'elementor' );
+
+	return (
+		<MenuListItem
+			{ ...props }
+			onClick={ onToggle }
+			aria-expanded={ isExpanded }
+			primaryTypographyProps={ { variant: 'caption', color: 'text.tertiary' } }
+		>
+			<Stack component="span" direction="row" alignItems="center" justifyContent="space-between" gap={ 1 }>
+				{ label }
+				<CollapseIcon open={ isExpanded } fontSize="tiny" />
+			</Stack>
+		</MenuListItem>
+	);
+}
