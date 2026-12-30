@@ -88,7 +88,7 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 	};
 
 	test.beforeEach( async ( { browser, apiRequests }, testInfo ) => {
-		await wpCli( 'wp elementor experiments activate e_atomic_elements,e_nav_menu' );
+		await wpCli( 'wp elementor experiments activate e_atomic_elements' );
 
 		context = await browser.newContext();
 		const page = await context.newPage();
@@ -565,5 +565,95 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 			htmlOverflow: document.documentElement.style.overflow,
 			topVar: ( document.querySelector( 'nav.e-menu' ) as HTMLElement ).style.getPropertyValue( '--e-menu-items-top' ),
 		} ) ) ).toEqual( { htmlOverflow: '', topVar: '' } );
+	} );
+
+	test( 'Collapsed sticky overlay menu closes and unlocks page scroll after tapping a section link', async () => {
+		// Arrange
+		const menuId = await addMenu();
+		const menuItemIds = await getMenuRoot( menuId )
+			.locator( '[data-element_type="e-menu-item"]' )
+			.evaluateAll( ( nodes ) => nodes.map( ( node ) => node.getAttribute( 'data-id' ) as string ) );
+
+		await editor.applyElementSettings( menuItemIds[ 0 ], {
+			link: {
+				$$type: 'link',
+				value: { destination: { $$type: 'url', value: '#' } },
+			},
+		} );
+		await editor.applyElementSettings( menuItemIds[ 2 ], {
+			link: {
+				$$type: 'link',
+				value: { destination: { $$type: 'url', value: '#about' } },
+			},
+		} );
+
+		await editor.publishAndViewPage();
+		await editor.waitForFrontendFonts();
+		await editor.page.setViewportSize( { width: 390, height: 844 } );
+
+		await editor.page.evaluate( () => {
+			const nav = document.querySelector( 'nav.e-menu' ) as HTMLElement;
+			const header = nav.parentElement as HTMLElement;
+			const root = document.querySelector( '.elementor' ) as HTMLElement;
+
+			header.style.position = 'sticky';
+			header.style.top = '0';
+			header.style.zIndex = '100';
+
+			[ 'intro', 'about', 'contact' ].forEach( ( id ) => {
+				const section = document.createElement( 'section' );
+				section.id = id;
+				section.style.height = '900px';
+				root.appendChild( section );
+			} );
+		} );
+
+		const nav = editor.page.locator( 'nav.e-menu' ).first();
+		const toggle = nav.locator( ':scope > button[type="button"]' );
+		const items = nav.locator( ':scope > ul' );
+
+		// Act — open overlay menu
+		await toggle.click();
+		await expect( items ).toBeVisible();
+		await expect( nav ).toHaveAttribute( 'data-e-open', 'true' );
+
+		const overflowWhenOpen = await editor.page.evaluate( () => document.documentElement.style.overflow );
+
+		expect( overflowWhenOpen ).toBe( 'hidden' );
+
+		// Act — bare # link keeps menu open and locked
+		await nav.locator( 'a[href="#"]' ).click();
+
+		// Assert
+		await expect( items ).toBeVisible();
+		expect( await editor.page.evaluate( () => document.documentElement.style.overflow ) ).toBe( 'hidden' );
+
+		// Act — tap section anchor link
+		await nav.locator( 'a[href="#about"]' ).click();
+
+		// Assert — menu closes, scroll lock clears, focus is not returned to toggle, page jumps to section
+		await expect( items ).toBeHidden();
+		await expect( nav ).not.toHaveAttribute( 'data-e-open', 'true' );
+		await expect( toggle ).not.toBeFocused();
+
+		const afterAnchor = await editor.page.evaluate( () => ( {
+			htmlOverflow: document.documentElement.style.overflow,
+			topVar: ( document.querySelector( 'nav.e-menu' ) as HTMLElement ).style.getPropertyValue( '--e-menu-items-top' ),
+		} ) );
+
+		expect( afterAnchor.htmlOverflow ).toBe( '' );
+		expect( afterAnchor.topVar ).toBe( '' );
+		await expect.poll( () => editor.page.evaluate( () => Math.round( window.scrollY ) ) )
+			.toBeGreaterThan( 0 );
+
+		const scrollYAfterAnchor = await editor.page.evaluate( () => Math.round( window.scrollY ) );
+
+		// Act — scroll further down to verify page is unlocked
+		await editor.page.mouse.move( 195, 422 );
+		await editor.page.mouse.wheel( 0, 400 );
+
+		// Assert
+		await expect.poll( () => editor.page.evaluate( () => Math.round( window.scrollY ) ) )
+			.toBeGreaterThan( scrollYAfterAnchor );
 	} );
 } );

@@ -70,7 +70,7 @@ describe( 'addElementRenderContext', () => {
 				elementId === 'root'
 					? {
 							handlerSettings: {
-								handler: 'test/timer',
+								handler: 'test/widgets/timer',
 								schema: { duration: NUMBER_PROP_TYPE, message: STRING_PROP_TYPE },
 								props: { message: { $$type: 'string', value: 'Done' } },
 							},
@@ -86,8 +86,19 @@ describe( 'addElementRenderContext', () => {
 		expect( settings ).toEqual( {
 			tag: 'div',
 			classes: [ 'context-class' ],
-			handler_settings: { handler: 'test/timer', values: { duration: 2, message: 'Done' } },
+			handler_settings: { handler: 'test/widgets/timer', values: { duration: 2, message: 'Done' } },
 		} );
+	} );
+
+	it( "should add the element's part name when it belongs to a widget with a handler", async () => {
+		// Arrange.
+		unregisters.push( registerElementRenderContextResolver( () => ( { handlerPart: 'card' } ) ) );
+
+		// Act.
+		const settings = await withContext( { tag: 'div' }, 'card' );
+
+		// Assert.
+		expect( settings ).toEqual( { tag: 'div', handler_part: 'card' } );
 	} );
 
 	it( 'should return the same settings when nothing resolves', async () => {
