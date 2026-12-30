@@ -81,14 +81,14 @@ class Well_Known_Router {
 			return;
 		}
 
-		if ( ! $this->settings->is_agent_discovery_enabled() ) {
-			return;
-		}
-
 		$slug = substr( $path, strlen( self::WELL_KNOWN_PREFIX ) );
 		$slug = rtrim( strtok( $slug, '?' ), '/' );
 
 		if ( '' === $slug ) {
+			return;
+		}
+
+		if ( ! $this->settings->is_agent_discovery_enabled() && Poppy_Json::SLUG !== $slug ) {
 			return;
 		}
 
