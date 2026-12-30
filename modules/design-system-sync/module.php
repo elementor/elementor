@@ -87,11 +87,7 @@ class Module extends BaseModule {
 		Invalidation_Notifier::all( 'design_system_sync' );
 	}
 
-	public function invalidate_sync_stylesheet_cache( $context = null ) {
-		if ( Global_Classes_Repository::CONTEXT_PREVIEW === $context ) {
-			return;
-		}
-
+	public function invalidate_sync_stylesheet_cache() {
 		( new Stylesheet_Manager() )->invalidate();
 
 		Invalidation_Notifier::all( 'design_system_sync' );
