@@ -59,6 +59,8 @@ class Catalog {
 			&& $this->has_non_empty_strings( $widget, self::REQUIRED_WIDGET_TEXTS )
 			&& $this->has_strings( $widget, self::WIDGET_TEXTS )
 			&& $this->is_list_of_strings( $widget['keywords'] ?? null )
+			&& $this->is_list_of_strings( $widget['categories'] ?? null )
+			&& ! empty( $widget['categories'] )
 			&& $this->is_list_of_strings( $widget['images'] ?? null )
 			&& ! empty( $widget['images'] )
 			&& is_array( $widget['versions'] ?? null );
