@@ -63,9 +63,16 @@ export const initManageClassesTool = ( reg: MCPRegistryEntry ) => {
 		],
 		isDestructive: true,
 		handler: async ( params ) => {
+			const editorClasses = getEditorClassForUpdate( params );
+			const input = {
+				operations: [ params ],
+				dry_run: true,
+				...( editorClasses ? { editor_classes: editorClasses } : {} ),
+			};
+
 			const { data } = await httpService().post< HttpResponse< ManageClassesResponse > >( MCP_PROXY_URL, {
 				tool: TOOL_NAME,
-				input: { operations: [ params ], dry_run: true },
+				input,
 			} );
 
 			const result = data.data.results?.[ 0 ];
@@ -112,4 +119,31 @@ const applyInEditor = ( action: 'create' | 'update' | 'delete', result: ManageCl
 			remove?.( id );
 			break;
 	}
+};
+
+const getEditorClassForUpdate = ( params: { action: 'create' | 'update' | 'delete'; id?: string; label?: string } ) => {
+	if ( params.action !== 'update' ) {
+		return null;
+	}
+
+	const classes = globalClassesStylesProvider.actions.all?.() ?? [];
+	const target = classes.find( ( cls ) => {
+		if ( params.id ) {
+			return cls.id === params.id;
+		}
+
+		return params.label ? cls.label === params.label : false;
+	} );
+
+	if ( ! target ) {
+		return null;
+	}
+
+	return {
+		[ target.id ]: {
+			id: target.id,
+			label: target.label,
+			variants: target.variants,
+		},
+	};
 };

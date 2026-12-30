@@ -11,6 +11,7 @@ jest.mock( '@elementor/http-client', () => ( {
 jest.mock( '../../global-classes-styles-provider', () => ( {
 	globalClassesStylesProvider: {
 		actions: {
+			all: jest.fn( () => [] ),
 			create: jest.fn(),
 			update: jest.fn(),
 			delete: jest.fn(),
@@ -60,6 +61,7 @@ describe( 'manage-classes-tool', () => {
 	beforeEach( () => {
 		httpMock = { post: jest.fn() };
 		( httpService as jest.Mock ).mockReturnValue( httpMock );
+		( globalClassesStylesProvider.actions.all as jest.Mock ).mockReset().mockReturnValue( [] );
 		( globalClassesStylesProvider.actions.create as jest.Mock ).mockClear();
 		( globalClassesStylesProvider.actions.update as jest.Mock ).mockClear();
 		( globalClassesStylesProvider.actions.delete as jest.Mock ).mockClear();
@@ -179,5 +181,85 @@ describe( 'manage-classes-tool', () => {
 			'Global class not found'
 		);
 		expect( globalClassesStylesProvider.actions.update ).not.toHaveBeenCalled();
+	} );
+
+	it( 'sends editor_classes with current editor variants when updating an existing class', async () => {
+		// Arrange.
+		const editorVariants = [
+			{
+				meta: { breakpoint: 'desktop', state: null },
+				props: { 'font-size': { $$type: 'size', value: { size: 60, unit: 'px' } } },
+			},
+		];
+		( globalClassesStylesProvider.actions.all as jest.Mock ).mockReturnValue( [
+			{ id: 'g-abc1234', label: 'qa-card', type: 'class', variants: editorVariants },
+		] );
+		httpMock.post.mockResolvedValue(
+			mockProxyResult( {
+				status: 'ok',
+				action: 'update',
+				id: 'g-abc1234',
+				label: 'qa-card',
+				type: 'class',
+				variants: editorVariants,
+			} )
+		);
+		const { registeredTool } = createMockRegistry();
+
+		// Act.
+		await registeredTool.handler( { action: 'update', id: 'g-abc1234', css: 'border-radius: 10px;' } );
+
+		// Assert.
+		expect( httpMock.post ).toHaveBeenCalledWith( MCP_PROXY_URL, {
+			tool: 'manage-classes',
+			input: {
+				operations: [ { action: 'update', id: 'g-abc1234', css: 'border-radius: 10px;' } ],
+				dry_run: true,
+				editor_classes: {
+					'g-abc1234': {
+						id: 'g-abc1234',
+						label: 'qa-card',
+						variants: editorVariants,
+					},
+				},
+			},
+		} );
+	} );
+
+	it( 'resolves editor_classes by label when id is omitted on update', async () => {
+		// Arrange.
+		( globalClassesStylesProvider.actions.all as jest.Mock ).mockReturnValue( [
+			{ id: 'g-abc1234', label: 'qa-card', type: 'class', variants: VARIANTS },
+		] );
+		httpMock.post.mockResolvedValue(
+			mockProxyResult( {
+				status: 'ok',
+				action: 'update',
+				id: 'g-abc1234',
+				label: 'qa-card',
+				type: 'class',
+				variants: VARIANTS,
+			} )
+		);
+		const { registeredTool } = createMockRegistry();
+
+		// Act.
+		await registeredTool.handler( { action: 'update', label: 'qa-card', css: 'border-radius: 10px;' } );
+
+		// Assert.
+		expect( httpMock.post ).toHaveBeenCalledWith( MCP_PROXY_URL, {
+			tool: 'manage-classes',
+			input: {
+				operations: [ { action: 'update', label: 'qa-card', css: 'border-radius: 10px;' } ],
+				dry_run: true,
+				editor_classes: {
+					'g-abc1234': {
+						id: 'g-abc1234',
+						label: 'qa-card',
+						variants: VARIANTS,
+					},
+				},
+			},
+		} );
 	} );
 } );
