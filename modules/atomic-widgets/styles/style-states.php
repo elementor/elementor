@@ -8,6 +8,7 @@ class Style_States {
 	const FOCUS = 'focus';
 	const FOCUS_VISIBLE = 'focus-visible';
 	const CHECKED = 'checked';
+	const EMPTY = 'empty';
 
 	const SELECTED = 'e--selected';
 	const DISABLED = 'e--disabled';
@@ -37,6 +38,7 @@ class Style_States {
 			self::FOCUS,
 			self::FOCUS_VISIBLE,
 			self::CHECKED,
+			self::EMPTY,
 		];
 	}
 

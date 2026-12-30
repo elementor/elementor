@@ -5,5 +5,5 @@ import { AngieGenerateButton } from '../angie-generate-button';
 import { ANGIE_PROMPTS } from '../prompts';
 
 export const AngieCustomCssHeaderAction = ( props: CustomCssHeaderProps ) => (
-	<AngieGenerateButton prompt={ ANGIE_PROMPTS.customCss( props ) } />
+	<AngieGenerateButton prompt={ () => ANGIE_PROMPTS.customCss( props ) } />
 );

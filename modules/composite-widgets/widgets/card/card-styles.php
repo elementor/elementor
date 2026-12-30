@@ -2,17 +2,14 @@
 
 namespace Elementor\Modules\CompositeWidgets\Widgets\Card;
 
-use Elementor\Modules\AtomicWidgets\PropTypes\Background_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Box_Shadow_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Dimensions_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Flex_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Key_Value_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Selection_Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Shadow_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Move_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Scale_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Transform_Functions_Prop_Type;
@@ -23,8 +20,8 @@ use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset_Option;
-use Elementor\Modules\CompositeWidgets\Definitions\Builders\Quick_Edit;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Style_Section;
+use Elementor\Modules\CompositeWidgets\Definitions\Utils\Style_Utils;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -38,8 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * hovered, which styles can't express, so it uses the `e--root-hovered` state that the card's handler sets on the image.
  */
 class Card_Styles {
-	const DESKTOP = 'desktop';
-	const MOBILE = 'mobile';
+	use Style_Utils;
 
 	const STACKED_WIDTH_PX = 420;
 	const SIDE_WIDTH_PX = 760;
@@ -337,61 +333,10 @@ class Card_Styles {
 	}
 
 	private static function transform_variant( string $state, array $transform_function ): Style_Variant {
-		return Style_Variant::make()
-			->set_breakpoint( self::DESKTOP )
-			->set_state( $state )
-			->add_prop( 'transform', Transform_Prop_Type::generate( [
+		return self::state( $state, [
+			'transform' => Transform_Prop_Type::generate( [
 				'transform-functions' => Transform_Functions_Prop_Type::generate( [ $transform_function ] ),
-			] ) );
-	}
-
-	private static function quick_edit( string $style_prop, string $label, array $targets ): Quick_Edit {
-		return Quick_Edit::make( $style_prop )->label( $label )->targets( $targets );
-	}
-
-	private static function style( array $props, array $mobile_props = [] ): Style_Definition {
-		$style = Style_Definition::make()->add_variant(
-			Style_Variant::make()->set_breakpoint( self::DESKTOP )->add_props( $props )
-		);
-
-		if ( ! empty( $mobile_props ) ) {
-			$style->add_variant( Style_Variant::make()->set_breakpoint( self::MOBILE )->add_props( $mobile_props ) );
-		}
-
-		return $style;
-	}
-
-	private static function string( string $value ): array {
-		return String_Prop_Type::generate( $value );
-	}
-
-	private static function background( string $color ): array {
-		return Background_Prop_Type::generate( [ 'color' => Color_Prop_Type::generate( $color ) ] );
-	}
-
-	private static function px( int $size ): array {
-		return self::size( $size, 'px' );
-	}
-
-	private static function percent( int $size ): array {
-		return self::size( $size, '%' );
-	}
-
-	private static function auto(): array {
-		return self::size( '', 'auto' );
-	}
-
-	private static function custom_size( string $value ): array {
-		return self::size( $value, 'custom' );
-	}
-
-	/**
-	 * @param int|float|string $size
-	 */
-	private static function size( $size, string $unit ): array {
-		return Size_Prop_Type::generate( [
-			'size' => $size,
-			'unit' => $unit,
+			] ),
 		] );
 	}
 }
