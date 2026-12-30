@@ -246,7 +246,7 @@ describe( 'unmeasured store commerce rows', () => {
 		expect( row ).toMatchObject( { fixPrompt: WORKER_GUIDANCE, explanation: { howToFix: WORKER_GUIDANCE } } );
 	} );
 
-	it( 'keeps not applicable checks out of the issues when a payments check has a result', () => {
+	it( 'lists a not applicable payments check nowhere when another payments check has a result', () => {
 		// Arrange
 		const report = getReport( [ getPayments( 'ucp-support', 'partial' ), getPayments( 'acp-support', 'na' ) ], STORE );
 
@@ -255,7 +255,8 @@ describe( 'unmeasured store commerce rows', () => {
 
 		// Assert
 		expect( getIds( result.checks ) ).toEqual( [ 'ucp-support' ] );
-		expect( getIds( result.notApplicableChecks ) ).toEqual( [ 'acp-support' ] );
+		expect( result.passingChecks ).toEqual( [] );
+		expect( result.notApplicableChecks ).toEqual( [] );
 	} );
 
 	it( 'does not list not applicable payments checks of a non-store as issues', () => {
@@ -266,7 +267,8 @@ describe( 'unmeasured store commerce rows', () => {
 		const result = toScanResult( report );
 
 		// Assert
+		expect( result.stages.map( ( { id } ) => id ) ).not.toContain( STAGE_COMMERCE );
 		expect( result.checks ).toEqual( [] );
-		expect( getIds( result.notApplicableChecks ) ).toEqual( [ 'ucp-support', 'acp-support' ] );
+		expect( result.notApplicableChecks ).toEqual( [] );
 	} );
 } );

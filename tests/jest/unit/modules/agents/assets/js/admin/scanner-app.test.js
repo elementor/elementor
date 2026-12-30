@@ -1377,35 +1377,6 @@ describe( 'Poppy rows', () => {
 	} );
 } );
 
-describe( 'Not applicable commerce rows', () => {
-	const ACP_TITLE = 'ACP';
-
-	const getCommerceReport = () => {
-		const report = getLastReport();
-
-		return {
-			...report,
-			checks: [ ...report.checks, { id: 'acp-support', label: 'ACP', layer: 'payments', task: 'Commerce', status: 'na' } ],
-		};
-	};
-
-	it( 'lists them behind the toggle with no actions', () => {
-		// Arrange
-		renderScanner( { lastReport: getCommerceReport(), isStore: true, ...activatedProps } );
-		expect( screen.queryByText( ACP_TITLE ) ).toBeNull();
-
-		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: '1 not applicable' } ) );
-		fireEvent.click( getRowByTitle( ACP_TITLE ) );
-
-		// Assert
-		expect( within( getRowByTitle( ACP_TITLE ) ).queryAllByRole( 'button' ) ).toEqual( [] );
-		expect( within( getRowByTitle( ACP_TITLE ) ).queryByText( 'New standard' ) ).toBeNull();
-		expect( screen.getByText( 'This check does not apply to your site.' ) ).toBeTruthy();
-		expect( screen.queryByText( 'How to fix it manually' ) ).toBeNull();
-	} );
-} );
-
 describe( 'Unmeasured store commerce rows', () => {
 	const ACP_TITLE = 'Agentic Commerce Protocol (ACP) is not enabled';
 
@@ -1428,7 +1399,6 @@ describe( 'Unmeasured store commerce rows', () => {
 		expect( within( row ).getByText( 'Fail' ) ).toBeTruthy();
 		expect( within( row ).getByRole( 'button', { name: 'Manual fix' } ) ).toBeTruthy();
 		expect( screen.getByText( 'How to fix it manually' ) ).toBeTruthy();
-		expect( screen.queryByRole( 'button', { name: /not applicable/ } ) ).toBeNull();
 	} );
 } );
 

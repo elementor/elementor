@@ -3,11 +3,8 @@ import { classifyCheckFix } from './scanner-check-fixes';
 import { getCommerceWhatItMeans } from './scanner-commerce-fixes';
 import {
 	CHECK_STATUS_FAIL,
-	CHECK_STATUS_NEUTRAL,
-	CHECK_STATUS_NOT_APPLICABLE,
 	CHECK_STATUS_PASS,
 	FAILING_CHECK_STATUSES,
-	FIX_WITH_INFO,
 	getPriorityFromTier,
 	isNeutralCheck,
 	normalizeCheckId,
@@ -81,23 +78,6 @@ const toPassingCheck = ( check, { getStage, getScoreShare } ) => ( {
 	evidence: check.message ?? '',
 	stage: getStage( check ),
 	points: getScoreShare( check, toNumber( check.earned ) ),
-} );
-
-const isNotApplicableCommerceCheck = ( check, { getStage, isUnmeasured } ) => STAGE_COMMERCE === getStage( check ) &&
-	CHECK_STATUS_NOT_APPLICABLE === getCheckStatus( check ) &&
-	! isUnmeasured( check );
-
-const toNotApplicableCommerceCheck = ( check ) => ( {
-	id: check.id,
-	title: check.label || check.id,
-	technicalName: check.label,
-	stage: STAGE_COMMERCE,
-	points: 0,
-	priority: null,
-	status: CHECK_STATUS_NEUTRAL,
-	evidence: check.message || getNotApplicableReason(),
-	explanation: { whatItMeans: check.description || getCommerceWhatItMeans( check.id ), howToFix: '' },
-	fixWith: FIX_WITH_INFO,
 } );
 
 const toNewStandardCheck = ( check ) => {
@@ -196,10 +176,7 @@ export const toScanResult = ( report, retryAt = null ) => {
 				.map( ( check ) => toPassingCheck( check, scoring ) ),
 			...newStandards.passing,
 		],
-		notApplicableChecks: [
-			...checks.filter( ( check ) => isNotApplicableCommerceCheck( check, scoring ) ).map( toNotApplicableCommerceCheck ),
-			...newStandards.notApplicable,
-		],
+		notApplicableChecks: newStandards.notApplicable,
 		history: toHistory( report?.scoringHistory ),
 		outsideScan: { status: OUTSIDE_SCAN_STATUS_OK, reason: null },
 		activation: { scoreAfter: null },
