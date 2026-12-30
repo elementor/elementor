@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertCircleIcon } from '@elementor/icons';
 import Chip from '@elementor/ui/Chip';
 import Stack from '@elementor/ui/Stack';
@@ -32,11 +32,29 @@ export const BotAccessPanel = ( { settings } ) => {
 	} = settings;
 
 	const [ pendingRemovalToken, setPendingRemovalToken ] = useState( null );
+	const isRemovalSubmittingRef = useRef( false );
 
 	const isDisabled = ! isEnabled || isSaving;
 	const managedTokens = new Set( bots.map( ( bot ) => bot.token ) );
 	const availableBots = catalog.filter( ( bot ) => ! managedTokens.has( bot.token ) );
 	const pendingRemovalBot = catalog.find( ( bot ) => bot.token === pendingRemovalToken );
+
+	const closeRemovalDialog = () => {
+		if ( isRemovalSubmittingRef.current ) {
+			return;
+		}
+
+		setPendingRemovalToken( null );
+	};
+
+	const confirmRemoval = () => {
+		isRemovalSubmittingRef.current = true;
+
+		return removeBot( pendingRemovalBot.token )
+			.finally( () => {
+				isRemovalSubmittingRef.current = false;
+			} );
+	};
 
 	return (
 		<Stack spacing={ SECTIONS_SPACING } px={ 6 } py={ 3 }>
@@ -104,8 +122,8 @@ export const BotAccessPanel = ( { settings } ) => {
 						pendingRemovalBot.name,
 					) }
 					confirmLabel={ __( 'Remove', 'elementor' ) }
-					onConfirm={ () => removeBot( pendingRemovalBot.token ) }
-					onClose={ () => setPendingRemovalToken( null ) }
+					onConfirm={ confirmRemoval }
+					onClose={ closeRemovalDialog }
 				/>
 			) }
 		</Stack>

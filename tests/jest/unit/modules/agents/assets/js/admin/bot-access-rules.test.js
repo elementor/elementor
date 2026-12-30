@@ -31,6 +31,16 @@ describe( 'bot access rules', () => {
 		expect( isColumnAllBlocked( bots, 'aiInput' ) ).toBe( true );
 	} );
 
+	it( 'does not treat an empty list as an all-blocked column', () => {
+		// Arrange
+		const bots = [];
+
+		// Act & Assert
+		expect( isColumnAllBlocked( bots, 'search' ) ).toBe( false );
+		expect( isColumnAllBlocked( bots, 'aiInput' ) ).toBe( false );
+		expect( isColumnAllBlocked( bots, 'aiTrain' ) ).toBe( false );
+	} );
+
 	it( 'sets a whole column without touching other permissions', () => {
 		// Arrange
 		const bots = [ createBot( 'GPTBot', true, true, false ), createBot( 'ClaudeBot', false, true, true ) ];

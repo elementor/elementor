@@ -1,4 +1,4 @@
-/* eslint-disable react/prop-types, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
+/* eslint-disable react/prop-types, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-static-element-interactions */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { BotAccessPanel } from 'elementor/modules/agents/assets/js/admin/components/bot-access/bot-access-panel';
@@ -38,7 +38,18 @@ jest.mock( '@elementor/ui/Chip', () => ( { label } ) => <span>{ label }</span> )
 jest.mock( '@elementor/ui/CloseButton', () => ( { onClick, 'aria-label': label } ) => (
 	<button type="button" onClick={ onClick } aria-label={ label } />
 ) );
-jest.mock( '@elementor/ui/Dialog', () => ( { children } ) => <div role="dialog">{ children }</div> );
+jest.mock( '@elementor/ui/Dialog', () => ( { children, onClose } ) => (
+	<div
+		role="dialog"
+		onKeyDown={ ( event ) => {
+			if ( 'Escape' === event.key ) {
+				onClose?.();
+			}
+		} }
+	>
+		{ children }
+	</div>
+) );
 jest.mock( '@elementor/ui/DialogActions', () => ( { children } ) => <div>{ children }</div> );
 jest.mock( '@elementor/ui/DialogContent', () => ( { children } ) => <div>{ children }</div> );
 jest.mock( '@elementor/ui/DialogHeader', () => ( { children, onClose } ) => (
@@ -181,6 +192,19 @@ describe( 'BotAccessPanel', () => {
 		expect( screen.getByRole( 'button', { name: 'Block all Search' } ).disabled ).toBe( true );
 	} );
 
+	it( 'keeps block-all card actions when the bot list is empty', () => {
+		// Arrange & Act
+		render( <PanelWithSettings config={ createConfig( { bots: [] } ) } /> );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Block all Search' } ).disabled ).toBe( true );
+		expect( screen.getByRole( 'button', { name: 'Block all AI input' } ).disabled ).toBe( true );
+		expect( screen.getByRole( 'button', { name: 'Block all AI training' } ).disabled ).toBe( true );
+		expect( screen.queryByRole( 'button', { name: 'Enable all Search' } ) ).toBeNull();
+		expect( screen.queryByRole( 'button', { name: 'Enable all AI input' } ) ).toBeNull();
+		expect( screen.queryByRole( 'button', { name: 'Enable all AI training' } ) ).toBeNull();
+	} );
+
 	it( 'asks for confirmation before removing a bot and allows re-adding it', async () => {
 		// Arrange
 		render( <PanelWithSettings config={ createConfig() } /> );
@@ -242,6 +266,36 @@ describe( 'BotAccessPanel', () => {
 		} );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Remove' } ) );
 		expect( saveAgentReadySettings ).toHaveBeenCalledTimes( 1 );
+
+		resolveSave();
+		await waitFor( () => {
+			expect( screen.queryByRole( 'dialog' ) ).toBeNull();
+			expect( screen.queryByRole( 'switch', { name: 'Search for GPTBot' } ) ).toBeNull();
+		} );
+	} );
+
+	it( 'ignores dismiss while removal is pending and still removes after save', async () => {
+		// Arrange
+		let resolveSave;
+		saveAgentReadySettings.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			resolveSave = resolve;
+		} ) );
+		render( <PanelWithSettings config={ createConfig() } /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Remove GPTBot' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Remove' } ) );
+
+		await waitFor( () => {
+			expect( screen.getByRole( 'button', { name: 'Remove' } ).disabled ).toBe( true );
+		} );
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Close dialog' } ) );
+		fireEvent.keyDown( screen.getByRole( 'dialog' ), { key: 'Escape' } );
+
+		// Assert
+		expect( screen.getByRole( 'dialog' ) ).toBeTruthy();
+		expect( screen.getByRole( 'switch', { name: 'Search for GPTBot' } ) ).toBeTruthy();
 
 		resolveSave();
 		await waitFor( () => {

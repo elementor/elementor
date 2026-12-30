@@ -4,7 +4,7 @@ const withAllPermissions = ( value ) => Object.fromEntries( BOT_PERMISSIONS.map(
 
 export const isRowAllBlocked = ( bot ) => BOT_PERMISSIONS.every( ( permission ) => ! bot[ permission ] );
 
-export const isColumnAllBlocked = ( bots, permission ) => bots.every( ( bot ) => ! bot[ permission ] );
+export const isColumnAllBlocked = ( bots, permission ) => !! bots.length && bots.every( ( bot ) => ! bot[ permission ] );
 
 export const setColumn = ( bots, permission, value ) => bots.map( ( bot ) => ( { ...bot, [ permission ]: value } ) );
 
