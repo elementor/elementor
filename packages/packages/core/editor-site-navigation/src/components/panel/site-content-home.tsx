@@ -9,6 +9,7 @@ import { type ContentPanelSectionId } from '../../contexts/content-panel-coordin
 import { usePostsBaselineTotal } from '../../hooks/use-posts-baseline-total';
 import { getSiteContentPanelSectionDescriptors } from '../../site-content-panel-sections';
 import { onKeyboardClick } from '../../utils/keyboard-click';
+import { trackSiteContent } from '../../utils/tracking';
 
 type HomeItem = {
 	id: ContentPanelSectionId;
@@ -63,13 +64,19 @@ type HomeRowProps = HomeItem & {
 };
 
 function HomeRow( { title, description, icon, id, isRtl, onSelect }: HomeRowProps ) {
+	const { data: itemsCount } = usePostsBaselineTotal( id, true, 'any' );
+	const handleSelect = () => {
+		trackSiteContent( 'sectionOpened', { section: id, items_count: itemsCount } );
+		onSelect();
+	};
+
 	return (
 		<Box
 			role="button"
 			tabIndex={ 0 }
 			aria-label={ title }
-			onClick={ onSelect }
-			onKeyDown={ onKeyboardClick( onSelect ) }
+			onClick={ handleSelect }
+			onKeyDown={ onKeyboardClick( handleSelect ) }
 			sx={ {
 				display: 'flex',
 				alignItems: 'center',

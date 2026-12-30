@@ -1,7 +1,6 @@
-import { startDragElementFromPanel } from '@elementor/editor-canvas';
+import { endDragElementFromPanel, startDragElementFromPanel } from '@elementor/editor-canvas';
 
-import { isPanelDragging } from '../../drag-state';
-import { endTileDrag, isDraggableTile, startTileDrag } from '../drag-element';
+import { isDraggableTile, startTileDrag } from '../drag-element';
 
 jest.mock( '@elementor/editor-canvas', () => ( {
 	endDragElementFromPanel: jest.fn(),
@@ -17,17 +16,9 @@ const tile = {
 };
 
 describe( 'drag-element', () => {
-	const handlers: Record< string, () => void > = {};
-	const channel = {
-		on: ( event: string, callback: () => void ) => {
-			handlers[ event ] = callback;
-		},
-		off: jest.fn(),
-	};
-
 	beforeEach( () => {
 		( window as unknown as { elementor: unknown } ).elementor = {
-			channels: { editor: {}, panelElements: channel },
+			channels: { editor: {}, panelElements: {} },
 			modules: { elements: { models: { Element: jest.fn() } } },
 			userCan: () => true,
 		};
@@ -35,7 +26,7 @@ describe( 'drag-element', () => {
 
 	it( 'should drag the click-insert model with its custom data', () => {
 		// Arrange.
-		const event = {} as React.DragEvent;
+		const event = { currentTarget: document.createElement( 'button' ) } as unknown as React.DragEvent;
 
 		// Act.
 		startTileDrag( tile, event );
@@ -44,31 +35,24 @@ describe( 'drag-element', () => {
 		expect( startDragElementFromPanel ).toHaveBeenCalledWith(
 			{ elType: 'widget', widgetType: 'e-heading', title: 'Heading' },
 			event,
-			tile.custom
+			tile.custom,
+			undefined
 		);
-		expect( isPanelDragging() ).toBe( true );
 	} );
 
-	it( 'should reset the drag flag after the drag ends on the tile', () => {
+	it( 'should end the drag once when the tile is removed from the page before dragend', () => {
 		// Arrange.
-		startTileDrag( tile, {} as React.DragEvent );
+		const tileElement = document.createElement( 'button' );
+		document.body.appendChild( tileElement );
+		startTileDrag( tile, { currentTarget: tileElement } as unknown as React.DragEvent );
+		tileElement.remove();
 
 		// Act.
-		endTileDrag();
+		tileElement.dispatchEvent( new Event( 'dragend' ) );
+		tileElement.dispatchEvent( new Event( 'dragend' ) );
 
 		// Assert.
-		expect( isPanelDragging() ).toBe( false );
-	} );
-
-	it( 'should reset the drag flag when the channel reports the drag end', () => {
-		// Arrange.
-		startTileDrag( tile, {} as React.DragEvent );
-
-		// Act.
-		handlers[ 'element:drag:end' ]();
-
-		// Assert.
-		expect( isPanelDragging() ).toBe( false );
+		expect( endDragElementFromPanel ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'should not be draggable before the editor is ready, when locked, or when not editable', () => {

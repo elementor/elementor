@@ -27,11 +27,13 @@ const ExplanationContent = ( { check } ) => (
 				<Typography variant="body2" color="text.secondary">{ check.evidence }</Typography>
 			</Stack>
 		) }
-		<Stack spacing={ 0.5 }>
-			<Typography variant="body2" color="text.primary">{ __( 'What it means', 'elementor' ) }</Typography>
-			<Typography variant="body2" color="text.secondary">{ check.explanation.whatItMeans }</Typography>
-		</Stack>
-		{ ! isPromptBasedFix( check ) && (
+		{ check.explanation.whatItMeans && (
+			<Stack spacing={ 0.5 }>
+				<Typography variant="body2" color="text.primary">{ __( 'What it means', 'elementor' ) }</Typography>
+				<Typography variant="body2" color="text.secondary">{ check.explanation.whatItMeans }</Typography>
+			</Stack>
+		) }
+		{ ! isPromptBasedFix( check ) && check.explanation.howToFix && (
 			<Stack spacing={ 0.5 }>
 				<Typography variant="body2" color="text.primary">
 					{ isInformationalCheck( check ) ? __( 'Good to know', 'elementor' ) : __( 'How to fix it manually', 'elementor' ) }

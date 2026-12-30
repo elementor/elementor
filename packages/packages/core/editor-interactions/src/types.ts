@@ -61,6 +61,7 @@ export type TriggerFieldProps = FieldProps< string > & {
 };
 export type CodeEffectFieldProps = FieldProps< PropValue > & {
 	interaction: InteractionItemValue;
+	elementId?: string;
 	onEventChange?: ( value: string ) => void;
 };
 export type DirectionFieldProps = FieldProps< string > & {
@@ -88,11 +89,11 @@ export type InteractionItemValue = InteractionItemPropValue[ 'value' ];
 
 export type SizeStringValue = `${ number }${ Unit }` | number;
 
-export type CodeEffectParamControl = 'size' | 'text' | 'select' | 'color' | 'switch';
+export type CodeEffectParamControl = 'size' | 'text' | 'select' | 'color' | 'switch' | 'number';
 
 export type CodeEffectParamValue = TransformablePropValue<
-	'size' | 'string' | 'color' | 'boolean',
-	string | boolean | SizePropValue[ 'value' ]
+	'size' | 'string' | 'color' | 'boolean' | 'number',
+	string | boolean | number | SizePropValue[ 'value' ]
 >;
 
 type CodeEffectNumberProp = TransformablePropValue< 'number', number >;
@@ -119,7 +120,7 @@ export type CodeEffectOption = {
 	$$type: 'code-effect-option';
 	value: {
 		name: CodeEffectStringProp;
-		code: TransformablePropValue< 'code', string >;
+		code: TransformablePropValue< 'code', string > | TransformablePropValue< 'code-ref', string >;
 		fx_version?: CodeEffectNumberProp;
 		params?: TransformablePropValue< 'code-effect-params', CodeEffectParam[] >;
 	};

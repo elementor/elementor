@@ -1,32 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
-import { __ } from '@wordpress/i18n';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { FEATURE_POPPY } from '../analytics/agent-ready-events';
 import { trackFeatureToggled, trackPoppyPreviewOpened } from '../analytics/track-agent-ready-event';
 import { fetchPoppyStatus, saveAgentReadySettings } from '../api';
 import {
 	AGENT_DISCOVERY_SETTINGS_KEY,
-	POPPY_REASON_CHECK_FAILED,
-	POPPY_REASON_DISCOVERY_OFF,
 	POPPY_SETTINGS_KEY,
 	POPPY_STATE_NOT_APPLICABLE,
-	POPPY_STATE_UNKNOWN,
 } from '../constants';
+import { getCheckFailedStatus } from './get-check-failed-status';
 import { getSaveErrorMessage } from './get-save-error-message';
 
-const getCheckFailedStatus = () => ( {
-	state: POPPY_STATE_UNKNOWN,
-	reason: POPPY_REASON_CHECK_FAILED,
-	message: __( 'Elementor couldn’t check the file right now. Try again in a moment.', 'elementor' ),
-} );
-
-const getDiscoveryOffStatus = () => ( {
-	state: POPPY_STATE_NOT_APPLICABLE,
-	reason: POPPY_REASON_DISCOVERY_OFF,
-	message: __( 'Turn on Agent discovery to publish this file.', 'elementor' ),
-} );
-
-export const usePoppySettings = ( initialState, isDiscoveryEnabled ) => {
+export const usePoppySettings = ( initialState ) => {
 	const shouldCheckOnLoad = initialState.enabled && POPPY_STATE_NOT_APPLICABLE !== initialState.status.state;
 	const [ isEnabled, setIsEnabled ] = useState( initialState.enabled );
 	const [ isChecking, setIsChecking ] = useState( shouldCheckOnLoad );
@@ -35,17 +20,32 @@ export const usePoppySettings = ( initialState, isDiscoveryEnabled ) => {
 	const [ isPreviewOpen, setIsPreviewOpen ] = useState( false );
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ saveError, setSaveError ] = useState( '' );
+	const requestIdRef = useRef( 0 );
 
 	const refreshStatus = useCallback( () => {
+		requestIdRef.current += 1;
+		const requestId = requestIdRef.current;
+		const isLatestRequest = () => requestId === requestIdRef.current;
+
 		setIsChecking( true );
 
 		return fetchPoppyStatus()
 			.then( ( result ) => {
-				setStatus( result.status );
-				setPreviewDocument( result.document );
+				if ( isLatestRequest() ) {
+					setStatus( result.status );
+					setPreviewDocument( result.document );
+				}
 			} )
-			.catch( () => setStatus( getCheckFailedStatus() ) )
-			.finally( () => setIsChecking( false ) );
+			.catch( () => {
+				if ( isLatestRequest() ) {
+					setStatus( getCheckFailedStatus() );
+				}
+			} )
+			.finally( () => {
+				if ( isLatestRequest() ) {
+					setIsChecking( false );
+				}
+			} );
 	}, [] );
 
 	useEffect( () => {
@@ -53,6 +53,12 @@ export const usePoppySettings = ( initialState, isDiscoveryEnabled ) => {
 			refreshStatus();
 		}
 	}, [ refreshStatus, shouldCheckOnLoad ] );
+
+	const syncWithDiscovery = ( isDiscoveryEnabled ) => {
+		setIsEnabled( isDiscoveryEnabled );
+
+		return refreshStatus();
+	};
 
 	const toggleEnabled = () => {
 		const previousIsEnabled = isEnabled;
@@ -97,7 +103,8 @@ export const usePoppySettings = ( initialState, isDiscoveryEnabled ) => {
 		refreshStatus,
 		saveError,
 		siteIdentityUrl: initialState.siteIdentityUrl,
-		status: isDiscoveryEnabled ? status : getDiscoveryOffStatus(),
+		status,
+		syncWithDiscovery,
 		toggleEnabled,
 	};
 };

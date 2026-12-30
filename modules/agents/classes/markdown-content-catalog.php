@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\Agents\Classes;
 
+use Elementor\Core\Utils\Woocommerce_Coming_Soon;
 use Elementor\Modules\Agents\Markdown_Manual_Content;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -202,7 +203,9 @@ class Markdown_Content_Catalog {
 	}
 
 	private function is_listable( \WP_Post $post ): bool {
-		return is_post_publicly_viewable( $post ) && ! Post_Noindex::is_noindex( $post->ID );
+		return is_post_publicly_viewable( $post )
+			&& ! Post_Noindex::is_noindex( $post->ID )
+			&& ! Woocommerce_Coming_Soon::is_hidden_from_current_user( $post );
 	}
 
 	/**
