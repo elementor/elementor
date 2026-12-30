@@ -9,7 +9,7 @@ jest.mock( '@elementor/editor-mcp', () => ( {
 	sendPromptToAngie: jest.fn(),
 } ) );
 
-const PROMPT = 'Test prompt';
+const PROMPT = { prompt: 'Test prompt', agentContext: { entryPoint: 'test' } };
 
 describe( 'AngieGenerateButton', () => {
 	const originalElementorV2 = window.elementorV2;

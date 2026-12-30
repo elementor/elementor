@@ -28,8 +28,11 @@ class Fields_Rules {
 	private Parse_Errors $errors;
 	private array $definition = [];
 
-	/** @var array<string, array{path: string, schema: array, is_slot: bool}> */
+	/** @var array<string, array{path: string, schema: array, is_slot: bool, is_removed?: bool}> */
 	private array $parts = [];
+
+	/** @var array<string, true> Parts a field's show/hide button removes. */
+	private array $removable_parts = [];
 	private ?string $root_part = null;
 
 	/** @var string[] */
@@ -55,6 +58,7 @@ class Fields_Rules {
 		$this->root_part = $definition['template'][ Widget_Markers::PART_KEY ] ?? null;
 		$this->repeater_ids = [];
 		$this->repeater_containers = [];
+		$this->removable_parts = [];
 
 		foreach ( $definition['general'] as $index => $entry ) {
 			$path = "general.{$index}";
@@ -70,6 +74,19 @@ class Fields_Rules {
 			}
 
 			$this->validate_section( $entry, $path );
+		}
+
+		$this->validate_removed_parts();
+	}
+
+	/**
+	 * A part that new widgets start without needs a field that can add it.
+	 */
+	private function validate_removed_parts(): void {
+		foreach ( $this->parts as $part => $info ) {
+			if ( ! empty( $info['is_removed'] ) && ! isset( $this->removable_parts[ $part ] ) ) {
+				$this->errors->add( "{$info['path']}." . Widget_Markers::REMOVED_KEY, Definition_Error_Codes::REMOVED_PART_INVALID );
+			}
 		}
 	}
 
@@ -369,7 +386,10 @@ class Fields_Rules {
 
 		if ( $this->is_repeater_item_part( $part ) ) {
 			$this->errors->add( $path, Definition_Error_Codes::REMOVABLE_PART_INVALID );
+			return;
 		}
+
+		$this->removable_parts[ $part ] = true;
 	}
 
 	private function is_repeater_item_part( string $part ): bool {

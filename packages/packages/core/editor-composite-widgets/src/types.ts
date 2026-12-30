@@ -3,6 +3,8 @@ import { type PropsSchema } from '@elementor/editor-props';
 import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 export type CompositeWidgetTemplateNode = Omit< V1ElementData, 'id' | 'elements' | 'widget' > & {
+	// New widgets start without this part, and its removable field adds it back.
+	removed?: boolean;
 	elements?: CompositeWidgetTemplateNode[];
 };
 
@@ -140,6 +142,18 @@ export type CompositeWidgetSettings = {
 	controls: ControlItem[];
 };
 
+export type CompositeWidgetEvent = {
+	name: string;
+	part: string;
+	label: string;
+};
+
+export type CompositeWidgetInitialState = {
+	part: string;
+	state: string;
+	setting: string;
+};
+
 export type CompositeWidgetDefinition = {
 	id: string;
 	version: number;
@@ -153,10 +167,13 @@ export type CompositeWidgetDefinition = {
 	interactions?: CompositeWidgetInteractions;
 	style?: CompositeWidgetStyle;
 	settings?: CompositeWidgetSettings;
+	initial_states?: CompositeWidgetInitialState[];
+	events?: CompositeWidgetEvent[];
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
 	insertable?: boolean;
 	parts_editable?: boolean;
+	has_frontend_handlers?: boolean;
 	stage: 'in_progress' | 'published';
 };
 

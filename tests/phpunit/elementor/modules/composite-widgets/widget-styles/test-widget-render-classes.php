@@ -3,9 +3,13 @@
 namespace Elementor\Testing\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Resolved_Widget_Settings;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Initial_States;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -22,6 +26,8 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 	const MIGRATIONS_DIR = __DIR__ . '/../../../../../../migrations/';
 	const LOCAL_CLASS = 'e-label-local';
 	const WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'icon-button';
+	const ELEMENT_CACHE_TTL_HOURS = '24';
+	const ELEMENT_CACHE_SHORTCODE = 'elementor-element';
 
 	private Widgets_Definitions_Registry $registry;
 
@@ -36,7 +42,11 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		);
 		$this->registry->register( $this->icon_button_fixture() );
 
-		( new Widget_Render_Classes( fn () => $this->registry->all() ) )->register_hooks();
+		$rendered_parts = new Rendered_Widget_Parts();
+		$rendered_parts->register_hooks();
+		$native_widgets = Native_Widgets::make( [] );
+		$initial_states = new Initial_States( $native_widgets, new Resolved_Widget_Settings( $native_widgets ) );
+		( new Widget_Render_Classes( fn () => $this->registry->all(), $rendered_parts, $initial_states ) )->register_hooks();
 	}
 
 	public function tearDown(): void {
@@ -53,11 +63,32 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		$html = $this->render( $root );
 
 		// Assert.
-		$this->assertMatchesRegularExpression( '/class="[^"]*' . Composite_Widget_Id::TEST_CLASS_PREFIX . 'icon-button__root [^"]*' . Composite_Widget_Id::TEST_CLASS_PREFIX . 'icon-button__root--button_style--outline/', $html );
-		$this->assertMatchesRegularExpression(
-			'/class="[^"]*' . Composite_Widget_Id::TEST_CLASS_PREFIX . 'icon-button__label--button_style--outline ' . self::LOCAL_CLASS . '/',
-			$html
-		);
+		$this->assert_parts_print_their_widget_classes( $html );
+	}
+
+	public function test_render__parts_keep_their_widget_classes_when_rendered_from_the_element_cache() {
+		// Arrange.
+		update_option( 'elementor_element_cache_ttl', self::ELEMENT_CACHE_TTL_HOURS );
+		$document = self::factory()->create_post();
+		$root = $this->create_root( [ 'button_style' => 'outline' ] );
+		$placeholder_count = 0;
+
+		add_filter( 'pre_do_shortcode_tag', function ( $output, $tag ) use ( &$placeholder_count ) {
+			if ( self::ELEMENT_CACHE_SHORTCODE === $tag ) {
+				++$placeholder_count;
+			}
+
+			return $output;
+		}, 10, 2 );
+
+		// Act.
+		ob_start();
+		$document->print_elements( [ $root ] );
+		$html = ob_get_clean();
+
+		// Assert.
+		$this->assertGreaterThan( 0, $placeholder_count );
+		$this->assert_parts_print_their_widget_classes( $html );
 	}
 
 	public function test_render__elements_outside_a_widget_keep_their_classes() {
@@ -71,6 +102,14 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		// Assert.
 		$this->assertStringNotContainsString( 'e-w-', $html );
 		$this->assertStringContainsString( self::LOCAL_CLASS, $html );
+	}
+
+	private function assert_parts_print_their_widget_classes( string $html ): void {
+		$this->assertMatchesRegularExpression( '/class="[^"]*' . Composite_Widget_Id::TEST_CLASS_PREFIX . 'icon-button__root [^"]*' . Composite_Widget_Id::TEST_CLASS_PREFIX . 'icon-button__root--button_style--outline/', $html );
+		$this->assertMatchesRegularExpression(
+			'/class="[^"]*' . Composite_Widget_Id::TEST_CLASS_PREFIX . 'icon-button__label--button_style--outline ' . self::LOCAL_CLASS . '/',
+			$html
+		);
 	}
 
 	private function create_root( array $presets ): array {
