@@ -3,7 +3,6 @@ namespace Elementor\Modules\ProInstall;
 
 use Elementor\Core\Common\Modules\Connect\Apps\Library;
 use Elementor\Includes\EditorAssetsAPI;
-use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -109,11 +108,7 @@ class Connect_Page_Renderer {
 			</p>
 		</div>
 		<?php
-		if ( Utils::is_pro_installed_and_not_active() ) {
-			$this->render_activate_box();
-		} else {
-			$this->render_promotion_box();
-		}
+		$this->render_promotion_box();
 	}
 
 	private function get_connected_account() {
@@ -163,23 +158,6 @@ class Connect_Page_Renderer {
 			EditorAssetsAPI::ASSETS_DATA_KEY           => 'connect-page',
 		] );
 		return $api->get_assets_data();
-	}
-
-	private function render_activate_box() {
-		$activate_url = wp_nonce_url( admin_url( 'admin-post.php?action=elementor_do_pro_activate' ), 'elementor_do_pro_activate' );
-
-		?>
-		<div class="<?php echo esc_attr( $this->get_license_box_classes() ); ?>">
-			<h3><?php echo esc_html__( 'You\'ve got Elementor Pro', 'elementor' ); ?></h3>
-
-			<p><?php echo esc_html__( 'Enjoy full access to powerful design tools, advanced widgets, and everything you need to create next-level websites.', 'elementor' ); ?></p>
-			<p class="elementor-box-action">
-				<a id="elementor-connect-activate-pro" class="button button-primary" href="<?php echo esc_url( $activate_url ); ?>">
-					<?php echo esc_html__( 'Activate Elementor Pro', 'elementor' ); ?>
-				</a>
-			</p>
-		</div>
-		<?php
 	}
 
 	private function get_license_box_classes( string $additional_classes = '' ): string {

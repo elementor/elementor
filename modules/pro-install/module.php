@@ -24,8 +24,6 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
-		add_action( 'admin_post_elementor_do_pro_activate', [ $this, 'admin_post_elementor_do_pro_activate' ] );
-
 		add_action( 'elementor/editor-one/menu/excluded_level3_slugs', function ( array $excluded_slugs ): array {
 			$excluded_slugs[] = 'elementor-connect';
 			return $excluded_slugs;
@@ -43,22 +41,6 @@ class Module extends BaseModule {
 
 	private function get_connect_app(): Library {
 		return Plugin::$instance->common->get_component( 'connect' )->get_app( 'library' );
-	}
-
-	public function admin_post_elementor_do_pro_activate() {
-		if ( ! current_user_can( 'activate_plugins' ) ) {
-			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'elementor' ) );
-		}
-
-		check_admin_referer( 'elementor_do_pro_activate' );
-
-		$result = activate_plugin( Utils::get_elementor_pro_file_path() );
-
-		if ( is_wp_error( $result ) ) {
-			wp_die( esc_html( $result->get_error_message() ) );
-		}
-
-		wp_safe_redirect( admin_url( 'admin.php?page=elementor-license' ) );
 	}
 
 	private function get_pro_install_page_assets(): array {
