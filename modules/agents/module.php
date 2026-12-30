@@ -318,6 +318,10 @@ class Module extends BaseModule {
 		$this->markdown_endpoint       = new Markdown_Endpoint( $this->settings, $this->markdown_manual_content );
 
 		$this->generator->set_markdown_url_resolver( function ( \WP_Post $post ) {
+			if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+				return null;
+			}
+
 			$page_for_posts = (int) get_option( 'page_for_posts' );
 
 			if ( $page_for_posts && $page_for_posts === (int) $post->ID ) {
@@ -1167,6 +1171,7 @@ class Module extends BaseModule {
 
 		if ( Agent_Ready_Settings::OPTION === $option ) {
 			$this->clear_caches_for_newly_active_modules( $old_value, $new_value );
+			$this->maybe_invalidate_llms_for_markdown_toggle( $old_value, $new_value );
 			$this->maybe_flush_poppy_issuer_guard_on_toggle( $old_value, $new_value );
 		}
 
@@ -1259,6 +1264,29 @@ class Module extends BaseModule {
 		if ( isset( $this->well_known_router ) ) {
 			$this->well_known_router->flush_all_caches();
 		}
+	}
+
+	/**
+	 * When the Markdown endpoint setting flips, clear llms.txt / llms-full.txt so
+	 * regenerated listings pick up HTML vs `.md` URLs immediately.
+	 *
+	 * @param mixed $old_value
+	 * @param mixed $new_value
+	 */
+	private function maybe_invalidate_llms_for_markdown_toggle( $old_value, $new_value ): void {
+		if ( ! is_array( $old_value ) || ! is_array( $new_value ) ) {
+			return;
+		}
+
+		$was_enabled = ! empty( $old_value[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['enabled'] );
+		$is_enabled  = ! empty( $new_value[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['enabled'] );
+
+		if ( $was_enabled === $is_enabled ) {
+			return;
+		}
+
+		$this->generator->clear_all_post_caches();
+		$this->cache->invalidate();
 	}
 
 	/**

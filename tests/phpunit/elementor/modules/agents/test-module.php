@@ -996,6 +996,12 @@ class Test_Module extends Elementor_Test_Base {
 		update_option( Agent_Ready_Settings::OPTION, $settings );
 	}
 
+	private function set_markdown_content_enabled( bool $enabled ): void {
+		$settings = get_option( Agent_Ready_Settings::OPTION );
+		$settings[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['enabled'] = $enabled;
+		update_option( Agent_Ready_Settings::OPTION, $settings );
+	}
+
 	public function test_on_settings_update__purges_edge_when_last_active_module_is_disabled() {
 		// Arrange
 		$this->set_enabled_modules( [ Agent_Ready_Settings::MODULE_LLMS_TXT ] );
@@ -1239,6 +1245,105 @@ class Test_Module extends Elementor_Test_Base {
 		// Assert
 		remove_all_actions( 'elementor/agents/purge_urls' );
 		$this->assertContains( untrailingslashit( get_permalink( $post_id ) ) . '.md', $purged_urls );
+	}
+
+	public function test_markdown_setting_off__llms_and_discovery_use_html_urls() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->create_published_page_with_slug( 'markdown-setting-off-page' );
+		$html_url = get_permalink( $post_id );
+		$md_url   = untrailingslashit( $html_url ) . '.md';
+		$this->set_markdown_content_enabled( false );
+
+		$endpoint = $this->module->get_component( 'markdown_endpoint' );
+		$headers  = $this->module->get_component( 'link_headers' );
+		$this->go_to( $html_url );
+
+		// Act
+		$llms      = $this->module->get_generated_llms_txt();
+		$llms_full = $this->module->get_generated_llms_full_txt();
+		ob_start();
+		$endpoint->print_head_markdown_link();
+		$head_link = ob_get_clean();
+		$link_header = $headers->build_singular_markdown_link( get_post( $post_id ) );
+
+		// Assert
+		$this->assertStringContainsString( $html_url, $llms );
+		$this->assertStringContainsString( $html_url, $llms_full );
+		$this->assertStringNotContainsString( $md_url, $llms );
+		$this->assertStringNotContainsString( $md_url, $llms_full );
+		$this->assertSame( '', $head_link );
+		$this->assertNull( $link_header );
+	}
+
+	public function test_markdown_setting_on__llms_and_discovery_use_md_urls() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->create_published_page_with_slug( 'markdown-setting-on-page' );
+		$html_url = get_permalink( $post_id );
+		$md_url   = untrailingslashit( $html_url ) . '.md';
+		$this->set_markdown_content_enabled( true );
+
+		$endpoint = $this->module->get_component( 'markdown_endpoint' );
+		$headers  = $this->module->get_component( 'link_headers' );
+		$this->go_to( $html_url );
+
+		// Act
+		$llms      = $this->module->get_generated_llms_txt();
+		$llms_full = $this->module->get_generated_llms_full_txt();
+		ob_start();
+		$endpoint->print_head_markdown_link();
+		$head_link = ob_get_clean();
+		$link_header = $headers->build_singular_markdown_link( get_post( $post_id ) );
+
+		// Assert
+		$this->assertStringContainsString( $md_url, $llms );
+		$this->assertStringContainsString( $md_url, $llms_full );
+		$this->assertStringContainsString( 'type="text/markdown"', $head_link );
+		$this->assertStringContainsString( $md_url, $head_link );
+		$this->assertNotNull( $link_header );
+		$this->assertStringContainsString( $md_url, $link_header );
+	}
+
+	public function test_markdown_setting_toggle__invalidates_llms_cache_and_flips_urls() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->create_published_page_with_slug( 'markdown-setting-toggle-page' );
+		$html_url = get_permalink( $post_id );
+		$md_url   = untrailingslashit( $html_url ) . '.md';
+		$this->set_markdown_content_enabled( true );
+		$with_md = $this->module->get_generated_llms_txt();
+		$this->assertStringContainsString( $md_url, $with_md );
+
+		$cache = new \ReflectionProperty( Module::class, 'cache' );
+		$cache->setAccessible( true );
+		$llms_cache = $cache->getValue( $this->module );
+		$this->assertNotFalse( $llms_cache->get_llms() );
+
+		// Act
+		$this->set_markdown_content_enabled( false );
+
+		// Assert
+		$this->assertFalse( $llms_cache->get_llms() );
+		$this->assertFalse( $llms_cache->get_llms_full() );
+		$without_md = $this->module->get_generated_llms_txt();
+		$this->assertStringContainsString( $html_url, $without_md );
+		$this->assertStringNotContainsString( $md_url, $without_md );
 	}
 
 	public function test_on_settings_update__purge_subscriber_exception_does_not_break_save() {
