@@ -1494,8 +1494,10 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		// Assert.
 		$horizontal_scroll_rule = ':where(.e-menu[data-e-horizontal-scroll="true"]) > &{flex-wrap:nowrap;overflow-x:auto;scroll-padding-inline:8px;}';
+		$overflow_justify_rule = ':where(.e-menu[data-e-horizontal-scroll="true"]) > &[data-e-overflowing="true"]{justify-content:flex-start;}';
 		$this->assertStringStartsWith( '.elementor .e-menu-items-base{', $desktop_block );
 		$this->assertStringContainsString( $horizontal_scroll_rule, $desktop_block );
+		$this->assertStringContainsString( $overflow_justify_rule, $desktop_block );
 
 		$wrap_pos = strpos( $desktop_block, 'flex-wrap:wrap;' );
 		$horizontal_scroll_pos = strpos( $desktop_block, $horizontal_scroll_rule );

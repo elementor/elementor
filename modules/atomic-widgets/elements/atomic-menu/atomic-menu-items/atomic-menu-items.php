@@ -41,6 +41,7 @@ class Atomic_Menu_Items extends Atomic_Menu_Locked_Element {
 		$widths = Atomic_Menu::get_collapse_widths();
 		$desktop_rules = [
 			':where(.e-menu[data-e-horizontal-scroll="true"]) > &{flex-wrap:nowrap;overflow-x:auto;scroll-padding-inline:8px;}',
+			':where(.e-menu[data-e-horizontal-scroll="true"]) > &[data-e-overflowing="true"]{justify-content:flex-start;}',
 		];
 		$breakpoint_variants = [];
 
