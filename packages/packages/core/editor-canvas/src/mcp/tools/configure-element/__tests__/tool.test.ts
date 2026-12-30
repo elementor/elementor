@@ -1,6 +1,11 @@
 import { getContainer, getWidgetsCache } from '@elementor/editor-elements';
 
-import { doUpdateElementProperty, UnsupportedPropertyError } from '../../../utils/do-update-element-property';
+import { convertCssToAtomic } from '../../../utils/convert-css-to-atomic';
+import {
+	doUpdateElementProperty,
+	resolveLocalStyleMeta,
+	UnsupportedPropertyError,
+} from '../../../utils/do-update-element-property';
 import { initConfigureElementTool } from '../tool';
 
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -42,6 +47,7 @@ jest.mock( '../../../utils/convert-css-to-atomic', () => ( {
 jest.mock( '../../../utils/do-update-element-property', () => ( {
 	...jest.requireActual( '../../../utils/do-update-element-property' ),
 	doUpdateElementProperty: jest.fn(),
+	resolveLocalStyleMeta: jest.fn(),
 } ) );
 
 const ELEMENT_ID = 'el-1';
@@ -52,6 +58,7 @@ type Handler = ( params: {
 	elementType: string;
 	propertiesToChange: Record< string, unknown >;
 	style: Record< string, string | null >;
+	breakpoint?: string;
 } ) => Promise< { success: boolean; warnings?: string } >;
 
 const getHandler = (): Handler => {
@@ -321,5 +328,59 @@ describe( 'configure-element handler Submenu layer sync', () => {
 		expect( doUpdateElementProperty ).toHaveBeenCalledWith(
 			expect.objectContaining( { elementId: ELEMENT_ID, propertyName: 'submenu' } )
 		);
+	} );
+} );
+
+describe( 'configure-element handler breakpoint', () => {
+	beforeEach( () => {
+		jest.mocked( getWidgetsCache ).mockReturnValue( {
+			[ ELEMENT_TYPE ]: { atomic_props_schema: { title: { key: 'title' } } },
+		} as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: { get: () => ELEMENT_TYPE },
+		} as never );
+		jest.mocked( doUpdateElementProperty ).mockReset();
+		jest.mocked( convertCssToAtomic ).mockResolvedValue( { props: {}, customCss: 'color: red;' } as never );
+	} );
+
+	it( 'passes the breakpoint to the style write', async () => {
+		// Arrange
+		const handler = getHandler();
+
+		// Act
+		await handler( {
+			elementId: ELEMENT_ID,
+			elementType: ELEMENT_TYPE,
+			propertiesToChange: {},
+			style: { color: 'red' },
+			breakpoint: 'tablet',
+		} );
+
+		// Assert
+		expect( resolveLocalStyleMeta ).toHaveBeenCalledWith( 'tablet' );
+		expect( doUpdateElementProperty ).toHaveBeenCalledWith(
+			expect.objectContaining( { propertyName: '_styles', breakpoint: 'tablet' } )
+		);
+	} );
+
+	it( 'rejects an invalid breakpoint before writing any property or style', async () => {
+		// Arrange
+		jest.mocked( resolveLocalStyleMeta ).mockImplementationOnce( () => {
+			throw new Error( 'Unknown or disabled breakpoint "watch"' );
+		} );
+		const handler = getHandler();
+
+		// Act & Assert
+		await expect(
+			handler( {
+				elementId: ELEMENT_ID,
+				elementType: ELEMENT_TYPE,
+				propertiesToChange: { title: 'new' },
+				style: { color: 'red' },
+				breakpoint: 'watch',
+			} )
+		).rejects.toThrow( /Unknown or disabled breakpoint "watch"/ );
+		expect( resolveLocalStyleMeta ).toHaveBeenCalledWith( 'watch' );
+		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
 	} );
 } );
