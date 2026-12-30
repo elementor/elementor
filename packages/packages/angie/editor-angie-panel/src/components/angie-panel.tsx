@@ -186,9 +186,7 @@ export default function AngiePanel() {
 						</Typography>
 					</Stack>
 				) }
-				{ step === 'error' && (
-					<AngieErrorPanel onClose={ handleClosePanel } onRetry={ handleRetry } />
-				) }
+				{ step === 'error' && <AngieErrorPanel onClose={ handleClosePanel } onRetry={ handleRetry } /> }
 				<div
 					id={ EDITOR_ANGIE_CONTAINER_ID }
 					role="region"
