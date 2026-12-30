@@ -999,7 +999,7 @@ class Manager {
 	/**
 	 * @throws \Exception If template processing fails or data validation errors occur.
 	 */
-	public function template_screenshot_failed( $data ): string {
+	public function template_screenshot_failed( $data ) {
 		$validate_args = $this->ensure_args( [ 'template_id' ], $data );
 
 		if ( is_wp_error( $validate_args ) ) {
