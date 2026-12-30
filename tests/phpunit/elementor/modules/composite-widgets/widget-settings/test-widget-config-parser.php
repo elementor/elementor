@@ -7,7 +7,7 @@ use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Prop_Type;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\DynamicTags\Module as V1_Dynamic_Tags_Module;
@@ -36,7 +36,7 @@ class Test_Widget_Config_Parser extends Elementor_Test_Base {
 		parent::setUp();
 
 		$this->original_dynamic_tags = Plugin::$instance->dynamic_tags;
-		$this->parser = new Widget_Config_Parser( Core_Widgets::make( [ Settings_Widget_Fixture::class, Icon_Button::class ] ) );
+		$this->parser = new Widget_Config_Parser( Native_Widgets::make( [ Settings_Widget_Fixture::class, Icon_Button::class ] ) );
 	}
 
 	public function tearDown(): void {

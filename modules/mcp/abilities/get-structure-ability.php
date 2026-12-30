@@ -3,6 +3,8 @@
 namespace Elementor\Modules\Mcp\Abilities;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
 use Elementor\Modules\AtomicWidgets\Styles\Local_Style_Serializer;
@@ -304,6 +306,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 
 		// Sensitive props (e.g. API keys) are never returned to agents.
 		$props_schema = Prop_Sensitivity::without_sensitive_props( $props_schema );
+		$raw_settings += $this->get_text_defaults( $props_schema );
 
 		[ $serialized, $static_schema ] = $this->split_dynamic_settings( $props_schema, $raw_settings );
 
@@ -312,6 +315,12 @@ class Get_Structure_Ability extends Abstract_Ability {
 		}
 
 		return ! empty( $serialized ) ? $serialized : (object) [];
+	}
+
+	private function get_text_defaults( array $props_schema ): array {
+		$defaults = array_map( fn( $prop_type ) => $prop_type instanceof Prop_Type ? $prop_type->get_default() : null, $props_schema );
+
+		return array_filter( $defaults, fn( $default ) => Escaped_Html_Prop_Type::get_key() === ( $default['$$type'] ?? null ) );
 	}
 
 	private function resolve_rendered_settings( array $props_schema, $raw_settings ): array {

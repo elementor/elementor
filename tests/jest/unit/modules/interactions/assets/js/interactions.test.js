@@ -238,4 +238,71 @@ describe( 'Interactions', () => {
 		expect( animate ).toHaveBeenCalledTimes( 2 );
 		expect( stopObserving ).toHaveBeenCalledTimes( 1 );
 	} );
+
+	it.each( [
+		{ trigger: 'load', effect: 'slide', type: 'in', property: 'transform', finalValue: 'none', expected: '' },
+		{ trigger: 'scrollIn', effect: 'slide', type: 'in', property: 'transform', finalValue: 'none', expected: '' },
+		{ trigger: 'scrollOut', effect: 'slide', type: 'in', property: 'transform', finalValue: 'none', expected: '' },
+		{ trigger: 'load', effect: 'slide', type: 'out', property: 'transform', finalValue: 'translateY(100px)', expected: 'translateY(100px)' },
+		{ trigger: 'load', effect: 'fade', type: 'in', property: 'opacity', finalValue: '1', expected: '' },
+		{ trigger: 'scrollIn', effect: 'fade', type: 'in', property: 'opacity', finalValue: '1', expected: '' },
+		{ trigger: 'scrollOut', effect: 'fade', type: 'in', property: 'opacity', finalValue: '1', expected: '' },
+		{ trigger: 'load', effect: 'fade', type: 'in', property: 'opacity', initialValue: '0.7', finalValue: '1', expected: '0.7' },
+		{ trigger: 'load', effect: 'fade', type: 'out', property: 'opacity', finalValue: '0', expected: '0' },
+	] )( 'leaves the inline $property "$expected" after a $trigger "$effect $type" effect that ended at "$finalValue"', async ( {
+		trigger, effect, type, property, initialValue = '', finalValue, expected,
+	} ) => {
+		// Arrange.
+		const animate = jest.fn( ( target ) => {
+			// Motion resolves first and writes the final value in its next frame.
+			return Promise.resolve().then( () => {
+				requestAnimationFrame( () => {
+					target.style[ property ] = finalValue;
+				} );
+			} );
+		} );
+		const inView = jest.fn( ( target, callback ) => {
+			Promise.resolve().then( () => callback()?.() );
+
+			return jest.fn();
+		} );
+		installMotionMocks( { animate, inView, scroll: jest.fn() } );
+
+		const element = document.createElement( 'div' );
+		element.setAttribute( 'data-interaction-id', 'moved' );
+		element.style[ property ] = initialValue;
+		element.style.transition = 'opacity 1s';
+		document.body.appendChild( element );
+
+		const script = document.createElement( 'script' );
+		script.id = 'elementor-interactions-data';
+		script.type = 'application/json';
+		script.textContent = JSON.stringify( [ {
+			elementId: 'moved',
+			interactions: [ {
+				trigger,
+				breakpoints: { excluded: [] },
+				animation: { effect, type, direction: 'slide' === effect ? 'bottom' : '', timing_config: { duration: 600, delay: 0 } },
+			} ],
+		} ] );
+		document.body.appendChild( script );
+
+		// Act.
+		jest.isolateModules( () => {
+			require( 'elementor/modules/interactions/assets/js/interactions.js' );
+		} );
+
+		await waitForFrames( 4 );
+
+		// Assert.
+		expect( animate ).toHaveBeenLastCalledWith( element, expect.anything(), expect.objectContaining( { duration: 0.6 } ) );
+		expect( element.style[ property ] ).toBe( expected );
+		expect( element.style.transition ).toBe( 'opacity 1s' );
+	} );
+
+	async function waitForFrames( count ) {
+		for ( let i = 0; i < count; i++ ) {
+			await new Promise( ( resolve ) => requestAnimationFrame( resolve ) );
+		}
+	}
 } );

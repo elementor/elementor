@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ArrowRightIcon } from '@elementor/icons';
 import Alert from '@elementor/ui/Alert';
 import Button from '@elementor/ui/Button';
-import Container from '@elementor/ui/Container';
 import Divider from '@elementor/ui/Divider';
 import Stack from '@elementor/ui/Stack';
 import { __ } from '@wordpress/i18n';
@@ -13,6 +12,7 @@ import {
 	AGENT_DISCOVERY_SETTINGS_KEY,
 	BOT_ACCESS_SETTINGS_KEY,
 	BROWSER_TOOLS_SETTINGS_KEY,
+	EXPAND_MODULE_QUERY_PARAM,
 	getModules,
 	LLMS_SETTINGS_KEY,
 	MARKDOWN_SETTINGS_KEY,
@@ -32,6 +32,7 @@ import { useBrowserToolsSettings } from '../hooks/use-browser-tools-settings';
 import { useLlmsSettings } from '../hooks/use-llms-settings';
 import { useMarkdownSettings } from '../hooks/use-markdown-settings';
 import { AgentDiscoveryPanel } from './agent-discovery/agent-discovery-panel';
+import { AgentReadyPageContainer } from './agent-ready-page-container';
 import { AllModulesControl } from './all-modules-control';
 import { BotAccessPanel } from './bot-access/bot-access-panel';
 import { BrowserToolsPanel } from './browser-tools/browser-tools-panel';
@@ -45,6 +46,12 @@ import { ScoreStandardInfotip } from './score-standard-infotip';
 const scoreInfoIcon = <ScoreStandardInfotip />;
 
 const modules = getModules();
+
+const getInitialExpandedModuleId = () => {
+	const requestedModuleId = new URLSearchParams( window.location.search ).get( EXPAND_MODULE_QUERY_PARAM );
+
+	return modules.some( ( module ) => module.id === requestedModuleId ) ? requestedModuleId : modules[ 0 ]?.id ?? null;
+};
 
 const getDisabledReason = ( settings ) => settings.unavailableReason?.message || null;
 
@@ -72,7 +79,12 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 		{ settingsKey: AGENT_DISCOVERY_SETTINGS_KEY, settings: agentDiscoverySettings, isToggleable: true },
 		{ settingsKey: BROWSER_TOOLS_SETTINGS_KEY, settings: browserToolsSettings, isToggleable: ! isBrowserToolsUnavailable },
 	] );
-	const [ expandedModuleId, setExpandedModuleId ] = useState( modules[ 0 ]?.id ?? null );
+	const [ expandedModuleId, setExpandedModuleId ] = useState( getInitialExpandedModuleId );
+	const { poppy } = agentDiscoverySettings;
+	const agentDiscoveryPanelSettings = {
+		...agentDiscoverySettings,
+		poppy: { ...poppy, isSaving: poppy.isSaving || allModules.isSaving },
+	};
 
 	const enabledCount = [
 		llmsSettings.isEnabled,
@@ -158,7 +170,7 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 					onToggle={ agentDiscoverySettings.toggleEnabled }
 					{ ...accordionProps }
 				>
-					<AgentDiscoveryPanel settings={ agentDiscoverySettings } />
+					<AgentDiscoveryPanel settings={ agentDiscoveryPanelSettings } />
 				</ModuleAccordion>
 			);
 		}
@@ -185,7 +197,7 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 	};
 
 	return (
-		<Container disableGutters maxWidth="lg" sx={ { width: '100%', minWidth: 0 } }>
+		<AgentReadyPageContainer>
 			<Stack spacing={ 5 } width="100%" minWidth={ 0 }>
 				<Stack direction="row" alignItems="center" justifyContent="space-between">
 					<PageTitle textAlign="left" />
@@ -222,7 +234,7 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 				<Divider />
 				<AllModulesControl isAnyEnabled={ allModules.isAnyEnabled } isDisabled={ allModules.isDisabled } onToggleAll={ allModules.toggleAll } />
 			</Stack>
-		</Container>
+		</AgentReadyPageContainer>
 	);
 };
 
