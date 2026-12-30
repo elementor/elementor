@@ -7,7 +7,7 @@ import {
 } from '@elementor/editor-elements-panel';
 import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
 import { AtomIcon } from '@elementor/icons';
-import { ToggleButton, ToggleButtonGroup } from '@elementor/ui';
+import { Box, ToggleButton, ToggleButtonGroup, type ToggleButtonProps, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../consts';
@@ -107,20 +107,39 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 				},
 			} }
 		>
-			<ToggleButton
+			<SwitcherOption
 				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				title={ __( 'Atomic', 'elementor' ) }
 				data-guided-tour="atomic-elements-switch"
 				aria-label={ __( 'Atomic elements panel', 'elementor' ) }
 			>
 				<AtomIcon sx={ { fontSize: ICON_SIZE } } />
-			</ToggleButton>
-			<ToggleButton
+			</SwitcherOption>
+			<SwitcherOption
 				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
+				title={ __( 'Classic', 'elementor' ) }
 				data-guided-tour="legacy-elements-switch"
 				aria-label={ __( 'Legacy elements panel', 'elementor' ) }
 			>
 				<i className="eicon-widgets-fill" aria-hidden="true" style={ { fontSize: ICON_SIZE } } />
-			</ToggleButton>
+			</SwitcherOption>
 		</ToggleButtonGroup>
+	);
+}
+
+type SwitcherOptionProps = ToggleButtonProps & {
+	title: string;
+};
+
+// `ToggleButtonGroup` clones its direct children to inject `selected`, `onChange`, `disabled` and the grouped class
+// name, so the tooltip has to live inside the option and pass everything through to the button.
+function SwitcherOption( { title, ...props }: SwitcherOptionProps ) {
+	return (
+		<Tooltip title={ title }>
+			{ /* A disabled button fires no events, so the tooltip listens on a wrapper. @see https://mui.com/material-ui/react-tooltip/#disabled-elements */ }
+			<Box component="span" sx={ { display: 'inline-flex' } }>
+				<ToggleButton { ...props } />
+			</Box>
+		</Tooltip>
 	);
 }

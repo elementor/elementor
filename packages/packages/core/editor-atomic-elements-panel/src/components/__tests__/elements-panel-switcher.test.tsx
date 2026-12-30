@@ -5,7 +5,7 @@ import {
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
 import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../../consts';
 import { ElementsPanelSwitcher } from '../elements-panel-switcher';
@@ -153,6 +153,28 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( screen.queryByText( 'Legacy' ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'group', { name: 'Elements panel' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: selectedName } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+	} );
+
+	it.each( [
+		[ 'Atomic elements panel', 'Atomic' ],
+		[ 'Legacy elements panel', 'Classic' ],
+	] )( 'should show a tooltip while hovering the %s option', async ( name, tooltip ) => {
+		// Arrange.
+		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
+
+		const button = screen.getByRole( 'button', { name } );
+
+		// Act.
+		fireEvent.mouseOver( button );
+
+		// Assert.
+		expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent( tooltip );
+
+		// Act.
+		fireEvent.mouseLeave( button );
+
+		// Assert.
+		await waitFor( () => expect( screen.queryByRole( 'tooltip' ) ).not.toBeInTheDocument() );
 	} );
 
 	it( 'should render the legacy option with the widgets fill eicon', () => {
