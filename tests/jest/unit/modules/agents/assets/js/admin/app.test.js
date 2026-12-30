@@ -13,6 +13,7 @@ jest.mock( '@wordpress/i18n', () => ( {
 jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	activateAgentsReady: jest.fn(),
 	fetchLlmsFile: jest.fn( () => new Promise( () => {} ) ),
+	fetchPoppyStatus: jest.fn( () => Promise.resolve( { status: { state: 'off', reason: null, message: '' }, document: {} } ) ),
 	saveAgentReadySettings: jest.fn( () => Promise.resolve() ),
 	saveLlmsContent: jest.fn( () => Promise.resolve() ),
 	searchMarkdownItems: jest.fn( () => Promise.resolve( [] ) ),
@@ -180,6 +181,10 @@ const renderActiveApp = ( overrides = {} ) => render(
 describe( 'Agents Ready App', () => {
 	beforeEach( () => {
 		activateAgentsReady.mockReset();
+	} );
+
+	afterEach( () => {
+		window.history.pushState( {}, '', '/' );
 	} );
 
 	it( 'renders the welcome activate action and no module toggles before activation', () => {
@@ -426,7 +431,7 @@ describe( 'Agents Ready App', () => {
 			llms_txt: { enabled: false },
 			markdown_content: { enabled: false },
 			bot_access_control: { enabled: false },
-			agent_discovery: { enabled: false },
+			agent_discovery: { enabled: false, poppy_enabled: false },
 			browser_tools: { enabled: false },
 		} );
 		await waitFor( () => {
@@ -491,7 +496,7 @@ describe( 'Agents Ready App', () => {
 		expect( saveAgentReadySettings ).toHaveBeenCalledWith( {
 			markdown_content: { enabled: false },
 			bot_access_control: { enabled: false },
-			agent_discovery: { enabled: false },
+			agent_discovery: { enabled: false, poppy_enabled: false },
 		} );
 		await waitFor( () => {
 			expect( screen.getByRole( 'button', { name: 'Turn on' } ) ).toBeTruthy();
@@ -514,6 +519,35 @@ describe( 'Agents Ready App', () => {
 		} );
 		expect( screen.getByText( '5/5' ) ).toBeTruthy();
 		expect( screen.getByRole( 'button', { name: 'Turn off' } ) ).toBeTruthy();
+	} );
+
+	it( 'locks the Poppy switch while the bulk save is running', () => {
+		// Arrange
+		saveAgentReadySettings.mockReturnValueOnce( new Promise( () => {} ) );
+		window.history.pushState( {}, '', '/?expand_module=agent-discovery' );
+		renderActiveApp();
+		window.history.pushState( {}, '', '/' );
+		clickTurnOff();
+
+		// Act
+		confirmTurnOff();
+
+		// Assert
+		expect( screen.getByRole( 'switch', { name: 'Personal agent access (Poppy)' } ).disabled ).toBe( true );
+	} );
+
+	it( 'locks the bulk toggle while the Poppy save is pending', () => {
+		// Arrange
+		saveAgentReadySettings.mockReturnValueOnce( new Promise( () => {} ) );
+		window.history.pushState( {}, '', '/?expand_module=agent-discovery' );
+		renderActiveApp();
+		window.history.pushState( {}, '', '/' );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'switch', { name: 'Personal agent access (Poppy)' } ) );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Turn off' } ).disabled ).toBe( true );
 	} );
 
 	it( 'locks the module switches while the bulk save is running', async () => {
@@ -557,6 +591,18 @@ describe( 'Agents Ready App', () => {
 		expect( screen.queryByText( 'Help agents find your content' ) ).toBeNull();
 		expect( screen.getByText( 'Help agents get clearer content' ) ).toBeTruthy();
 		expect( screen.getByText( 'Decide how AI agents can use your content' ) ).toBeTruthy();
+	} );
+
+	it( 'opens the discovery module when the expand_module query parameter asks for it', () => {
+		// Arrange
+		window.history.pushState( {}, '', '/?expand_module=agent-discovery' );
+
+		// Act
+		renderActiveApp();
+
+		// Assert
+		expect( screen.queryByText( 'Help agents find what your site offers' ) ).toBeNull();
+		expect( screen.getByText( 'Help AI agents understand and recommend your site' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps the welcome screen when activation fails', async () => {

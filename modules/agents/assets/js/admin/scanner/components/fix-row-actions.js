@@ -110,7 +110,7 @@ CompletedActions.propTypes = {
 	onRescan: PropTypes.func.isRequired,
 };
 
-const CreateForMeButton = ( { check, isSaving, isDisabled, disabledReason, onSetEnabled } ) => {
+export const CreateForMeButton = ( { check, label = __( 'Create for me', 'elementor' ), isSaving, isDisabled, disabledReason, onSetEnabled } ) => {
 	const reasonId = useId();
 	const button = (
 		<Button
@@ -122,7 +122,7 @@ const CreateForMeButton = ( { check, isSaving, isDisabled, disabledReason, onSet
 			onClick={ () => onSetEnabled( check, true ) }
 			sx={ rowActionSx }
 		>
-			{ __( 'Create for me', 'elementor' ) }
+			{ label }
 		</Button>
 	);
 
@@ -150,6 +150,7 @@ const CreateForMeButton = ( { check, isSaving, isDisabled, disabledReason, onSet
 
 CreateForMeButton.propTypes = {
 	check: PropTypes.object.isRequired,
+	label: PropTypes.string,
 	isSaving: PropTypes.bool,
 	isDisabled: PropTypes.bool,
 	disabledReason: PropTypes.string,

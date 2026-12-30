@@ -16,7 +16,7 @@ const getCommerceFixes = () => ( {
 	'ucp-support': {
 		fixWith: FIX_WITH_MANUAL,
 		whatItMeans: __( 'The Universal Commerce Protocol (UCP) lets agents discover your store and start a checkout in a standard way. This is a bonus check and does not lower your score.', 'elementor' ),
-		instruction: __( 'In WooCommerce, go to Settings > Advanced > Features and turn on the UCP (WooCommerce AI) feature. Then make sure /.well-known/ucp on your site returns a profile.', 'elementor' ),
+		instruction: __( 'In WooCommerce 11.4 or later, go to Settings > AI tools and turn on "Allow AI assistants to shop your store". Then make sure /.well-known/ucp on your site returns a profile.', 'elementor' ),
 	},
 	'acp-support': {
 		fixWith: FIX_WITH_MANUAL,

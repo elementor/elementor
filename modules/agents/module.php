@@ -83,6 +83,20 @@ class Module extends BaseModule {
 
 	const THEME_MODS_OPTION_PREFIX = 'theme_mods_';
 
+	const WOOCOMMERCE_LLMS_OPTIONS = [
+		'woocommerce_coming_soon',
+		'woocommerce_store_pages_only',
+		'woocommerce_shop_page_id',
+		'woocommerce_cart_page_id',
+		'woocommerce_checkout_page_id',
+		'woocommerce_coming_soon_page_id',
+		'woocommerce_feature_ucp_enabled',
+		'woocommerce_terms_page_id',
+		'woocommerce_refund_returns_page_id',
+		'wp_page_for_privacy_policy',
+		Commerce_Signal::GUEST_CHECKOUT_OPTION,
+	];
+
 	const PAGE_ID = 'elementor-agents-ready';
 
 	const AGENT_ACCESS_PAGE_ID = 'elementor-agent-access';
@@ -227,21 +241,31 @@ class Module extends BaseModule {
 			add_action( 'template_redirect', [ $this, 'maybe_serve_llms_full_txt' ], 1 );
 		}
 
-		if ( $this->settings->has_any_active( [
+		$has_content_modules = $this->settings->has_any_active( [
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
-		] ) ) {
+		] );
+
+		if ( $has_content_modules || $this->settings->is_poppy_enabled() ) {
+			add_action( 'switch_theme', [ $this, 'on_global_change' ] );
+			add_action( 'activated_plugin', [ $this, 'on_global_change' ] );
+			add_action( 'deactivated_plugin', [ $this, 'on_global_change' ] );
+			add_action( 'elementor/core/files/clear_cache', [ $this, 'on_global_change' ] );
+		}
+
+		if ( $has_content_modules ) {
 			add_action( 'save_post', [ $this, 'on_post_change' ], 10, 2 );
 			add_action( 'trashed_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'untrashed_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'before_delete_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'elementor/document/after_save', [ $this, 'on_elementor_document_save' ] );
 
-			add_action( 'switch_theme', [ $this, 'on_global_change' ] );
-			add_action( 'activated_plugin', [ $this, 'on_global_change' ] );
-			add_action( 'deactivated_plugin', [ $this, 'on_global_change' ] );
-			add_action( 'elementor/core/files/clear_cache', [ $this, 'on_global_change' ] );
+			foreach ( self::WOOCOMMERCE_LLMS_OPTIONS as $option ) {
+				add_action( "add_option_{$option}", [ $this, 'on_global_change' ] );
+				add_action( "update_option_{$option}", [ $this, 'on_global_change' ] );
+				add_action( "delete_option_{$option}", [ $this, 'on_global_change' ] );
+			}
 
 			add_action( 'wp_update_nav_menu', [ $this, 'on_discovery_input_change' ] );
 			add_action( 'created_term', [ $this, 'on_term_change' ], 10, 3 );
@@ -267,7 +291,7 @@ class Module extends BaseModule {
 		$this->add_component( 'well_known_router', $this->well_known_router );
 		$this->edge_purge_urls = new Edge_Purge_Urls( $this->well_known_router );
 
-		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
+		if ( $this->has_published_well_known_files() ) {
 			$this->well_known_router->init();
 		}
 
@@ -925,6 +949,10 @@ class Module extends BaseModule {
 	 * once — theme switch, plugin (de)activation, Elementor cache clear.
 	 */
 	public function on_global_change(): void {
+		if ( $this->settings->is_poppy_enabled() ) {
+			$this->flush_poppy_document();
+		}
+
 		if ( ! $this->settings->has_any_active( [
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
@@ -1045,12 +1073,25 @@ class Module extends BaseModule {
 	 * @param mixed $new_value
 	 */
 	private function maybe_flush_poppy_issuer_guard_on_toggle( $old_value, $new_value ): void {
-		$was_enabled = ! empty( $old_value[ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ][ Agent_Ready_Settings::POPPY_ENABLED_KEY ] );
-		$is_enabled  = ! empty( $new_value[ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ][ Agent_Ready_Settings::POPPY_ENABLED_KEY ] );
+		$is_poppy_turned_on   = ! $this->has_poppy_setting( $old_value ) && $this->has_poppy_setting( $new_value );
+		$is_discovery_toggled = ! empty( $old_value[ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ]['enabled'] )
+			!== ! empty( $new_value[ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ]['enabled'] );
 
-		if ( ! $was_enabled && $is_enabled ) {
+		if ( $is_poppy_turned_on || $is_discovery_toggled ) {
 			$this->flush_poppy_issuer_guard();
 		}
+	}
+
+	/**
+	 * @param mixed $settings
+	 */
+	private function has_poppy_setting( $settings ): bool {
+		return ! empty( $settings[ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ][ Agent_Ready_Settings::POPPY_ENABLED_KEY ] );
+	}
+
+	private function has_published_well_known_files(): bool {
+		return $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY )
+			|| $this->settings->is_poppy_enabled();
 	}
 
 	public function on_site_identity_option_change( string $option ): void {
@@ -1058,11 +1099,15 @@ class Module extends BaseModule {
 
 		if ( $is_site_identity_option && isset( $this->well_known_router ) ) {
 			$this->well_known_router->flush_all_caches();
+
+			if ( $this->settings->is_poppy_enabled() ) {
+				$this->purge_poppy_url();
+			}
 		}
 	}
 
 	public function on_organization_option_change(): void {
-		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
+		if ( ! $this->has_published_well_known_files() ) {
 			return;
 		}
 
@@ -1070,8 +1115,10 @@ class Module extends BaseModule {
 			$this->well_known_router->flush_all_caches();
 		}
 
-		if ( $this->should_notify_edge() ) {
+		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
 			$this->purge_edge_urls();
+		} else {
+			$this->purge_poppy_url();
 		}
 	}
 
@@ -1349,7 +1396,9 @@ class Module extends BaseModule {
 
 	private function should_notify_edge( $previous_settings = null ): bool {
 		return $this->settings->has_any_active( self::EDGE_VISIBLE_MODULES )
-			|| $this->has_enabled_module( $previous_settings );
+			|| $this->settings->is_poppy_enabled()
+			|| $this->has_enabled_module( $previous_settings )
+			|| $this->has_poppy_setting( $previous_settings );
 	}
 
 	private function has_enabled_module( $settings ): bool {
@@ -1380,6 +1429,22 @@ class Module extends BaseModule {
 		 * @param bool     $purge_all Whether every Agent Ready response on the site is stale.
 		 */
 		do_action( 'elementor/agents/purge_urls', $this->edge_purge_urls->get_urls(), true );
+	}
+
+	private function flush_poppy_document(): void {
+		if ( isset( $this->well_known_router ) ) {
+			$this->well_known_router->flush_all_caches();
+		}
+
+		$this->purge_poppy_url();
+	}
+
+	private function purge_poppy_url(): void {
+		if ( ! isset( $this->poppy_status ) ) {
+			return;
+		}
+
+		do_action( 'elementor/agents/purge_urls', [ $this->poppy_status->get_file_url() ], false );
 	}
 
 	private function get_app_config(): array {

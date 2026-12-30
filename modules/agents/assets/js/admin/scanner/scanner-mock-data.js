@@ -171,10 +171,10 @@ const getPassingChecks = () => [
 ];
 
 const getStages = () => [
-	{ id: STAGE_REACH, earned: 2, total: 6 },
-	{ id: STAGE_IDENTIFY, earned: 2, total: 4 },
-	{ id: STAGE_ACT, earned: 0, total: 1 },
-	{ id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true },
+	{ id: STAGE_REACH, earned: 2, possible: 6 },
+	{ id: STAGE_IDENTIFY, earned: 2, possible: 4 },
+	{ id: STAGE_ACT, earned: 0, possible: 1 },
+	{ id: STAGE_COMMERCE, earned: 1, possible: 3 },
 ];
 
 // TODO: Replace fixPrompt with the prompt returned by the scanner endpoint.

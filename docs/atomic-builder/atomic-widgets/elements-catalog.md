@@ -72,7 +72,7 @@ Register types per [authoring-widgets.md](authoring-widgets.md). Override `defin
 | `e-tab` | element | no | — | Single tab trigger |
 | `e-tabs-content-area` | element | yes | `e-tab-content`, `container` | Tab panels wrapper |
 | `e-tab-content` | element | yes | any | Panel body |
-| `e-menu` | element | yes | `e-menu-items`, `e-menu-toggle` | `<nav>`; experiment `e_nav_menu`; collapses into the toggle at the chosen site breakpoint, always (`desktop`, or `widescreen` when the site has it) or never (`none`); a saved breakpoint the site no longer has resolves to the next smaller one, then `none`; default: items + toggle |
+| `e-menu` | element | yes | `e-menu-items`, `e-menu-toggle` | `<nav>`; collapses into the toggle at the chosen site breakpoint, always (`desktop`, or `widescreen` when the site has it) or never (`none`); a saved breakpoint the site no longer has resolves to the next smaller one, then `none`; default: items + toggle |
 | `e-menu-items` | element | yes | `e-menu-entry` | `<ul>` of entries; permanently locked |
 | `e-menu-entry` | element | yes | `e-menu-item`, `e-menu-submenu-trigger`, `e-menu-submenu` | `<li>`; permanently locked; boolean `submenu` setting adds the trigger after the item and the Submenu after the trigger (children dependencies), and stashes both when off |
 | `e-menu-item` | element | yes | any | Link inside an entry; permanently locked |
@@ -85,7 +85,7 @@ Register types per [authoring-widgets.md](authoring-widgets.md). Override `defin
 | `e-form` (promotion) | element | — | — | Free sites: placeholder |
 | `e-collection-loop` | element | — | — | Free sites: Pro promotion |
 | `e-carousel` (promotion) | element | — | — | Free sites: Pro promotion (`Carousel_Promotion`) |
-| `e-menu-submenu-trigger` (placeholder) | element | yes | any | `Atomic_Menu_Submenu_Trigger_Promotion`; registered under `e_nav_menu` with or without Pro, so saved data survives; replaced by Pro's type when present |
+| `e-menu-submenu-trigger` (placeholder) | element | yes | any | `Atomic_Menu_Submenu_Trigger_Promotion`; registered under `e_atomic_elements` with or without Pro, so saved data survives; replaced by Pro's type when present |
 | `e-menu-submenu` (placeholder) | element | yes | any | `Atomic_Menu_Submenu_Promotion`; same registration as the trigger placeholder |
 
 ### SNAPSHOT — Pro carousel (atomic)
@@ -114,7 +114,7 @@ Implementation notes: `elementor-pro/docs/modules/atomic-carousel/module.md`.
 
 ### SNAPSHOT — Pro menu Submenu (atomic)
 
-Registered by `elementor-pro/modules/atomic-menu/module.php` when Core `>= 4.5` has `Atomic_Menu_Entry::SUBMENU_PROP` and `e_nav_menu` is active, with any license state. A license that is neither active nor expired only locks adding new Submenus in the editor.
+Registered by `elementor-pro/modules/atomic-menu/module.php` when Core `>= 4.5` has `Atomic_Menu_Entry::SUBMENU_PROP` and `e_atomic_elements` is active, with any license state. A license that is neither active nor expired only locks adding new Submenus in the editor.
 
 | Type | Kind | Container | Allowed children | Notes |
 |------|------|-----------|------------------|-------|
@@ -125,8 +125,8 @@ Registered by `elementor-pro/modules/atomic-menu/module.php` when Core `>= 4.5` 
 
 Editor contract: the canvas re-renders into the same nodes, so Core's `e-menu` preview handler dispatches `elementor/menu/submenu/replace` on the menu element (once per frame, only when it holds a Submenu) after a descendant renders, styles reach the preview head, or the menu is resized. Pro recomputes the open Submenu's placement.
 
-| Site | `e_nav_menu` | Registers |
-|------|--------------|-----------|
+| Site | `e_atomic_elements` | Registers |
+|------|---------------------|-----------|
 | Free | active | Core placeholders only |
 | Pro with the Submenu module | active | Pro Submenu types (replace the placeholders) |
 | Pro without the Submenu module | active | Core placeholders only |

@@ -473,20 +473,72 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.getByRole( 'button', { name: 'Commerce' } ) ).toBeTruthy();
 	} );
 
-	it( 'shows the Commerce stage only on a store', async () => {
-		// Act
-		await runFirstScan( { isStore: true } );
-
-		// Assert
-		expect( screen.getByText( 'Coming soon' ) ).toBeTruthy();
-	} );
-
-	it( 'hides the Commerce stage when the site is not a store', async () => {
+	it( 'shows the Commerce stage when the scan has one', async () => {
 		// Act
 		await runFirstScan();
 
 		// Assert
+		expect( screen.getByText( 'Commerce' ) ).toBeTruthy();
 		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
+	it( 'shows the Commerce stage without Coming soon in the first-run preview on a store', () => {
+		// Act
+		renderScanner( { isStore: true } );
+
+		// Assert
+		expect( screen.getByText( 'Commerce' ) ).toBeTruthy();
+		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
+	it( 'shows no points for a Commerce stage without possible points', async () => {
+		// Arrange
+		const scan = getMockScanResult();
+		runSiteScan.mockResolvedValue( {
+			...scan,
+			stages: scan.stages.map( ( stage ) => ( STAGE_COMMERCE === stage.id ? { ...stage, earned: 0, possible: 0 } : stage ) ),
+		} );
+
+		// Act
+		await runFirstScan();
+
+		// Assert
+		const commerceStage = screen.getByText( 'Commerce' ).parentElement;
+		expect( within( commerceStage ).queryByText( '0 / 0' ) ).toBeNull();
+	} );
+
+	it( 'shows an empty Commerce bar for a stored store report without commerce checks', () => {
+		// Arrange
+		const lastReport = { ...getLastReport(), isCommerce: true, commerce: { detected: true } };
+
+		// Act
+		renderScanner( { lastReport, isStore: true, ...activatedProps } );
+
+		// Assert
+		const commerceStage = within( screen.getByText( 'Commerce' ).parentElement );
+		expect( commerceStage.queryByText( /\d+ \/ \d+/ ) ).toBeNull();
+		expect( commerceStage.queryByText( /Strong|Getting there|Needs work/ ) ).toBeNull();
+	} );
+
+	it( 'hides the Commerce stage for a report of a site that is not a store', () => {
+		// Arrange
+		const report = getLastReport();
+		const lastReport = {
+			...report,
+			testType: 'commerce',
+			testTypes: [ { id: 'commerce', checkIds: [ 'sitemap', 'json-ld', 'ucp-support' ] } ],
+			checks: [
+				...report.checks,
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', task: 'Commerce', status: 'na', maxScore: 3 },
+				{ id: 'mpp-support', label: 'MPP', layer: 'payments', task: 'Commerce', status: 'pass', maxScore: 3 },
+			],
+		};
+
+		// Act
+		renderScanner( { lastReport, isStore: true, ...activatedProps } );
+
+		// Assert
+		expect( screen.queryByText( 'Commerce' ) ).toBeNull();
 	} );
 
 	it( 'hides the Commerce stage from the first-run preview when the site is not a store', () => {
@@ -494,7 +546,7 @@ describe( 'Agent Ready scanner', () => {
 		renderScanner();
 
 		// Assert
-		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+		expect( screen.queryByText( 'Commerce' ) ).toBeNull();
 	} );
 
 	it( 'hides the Commerce filter when the scan has no commerce findings', async () => {
@@ -927,6 +979,26 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.queryByRole( 'button', { name: 'Turn back on' } ) ).toBeNull();
 	} );
 
+	it( 'blocks turning Agent access and discovery on while the Poppy save is pending', () => {
+		// Arrange
+		saveAgentReadySettings.mockReturnValue( new Promise( () => {} ) );
+		const lastReport = getLastReport();
+		lastReport.checks = [
+			{ id: 'pap-discovery', label: 'Discovery', status: 'neutral', message: 'Not set up' },
+			{ id: 'agent-discovery', label: 'Agent discovery', layer: 'discovery', status: 'fail' },
+		];
+		renderScanner( { isActivated: true, lastReport, ...agentAccessOffConfigs } );
+		const [ poppyButton, discoveryButton ] = [ 'Personal agent file (Poppy)', 'Agent discovery' ]
+			.map( ( title ) => within( screen.getByText( title, { selector: '.scanner-fix-title' } ).closest( '[role="button"]' ) ).getByRole( 'button', { name: 'Create for me' } ) );
+
+		// Act
+		fireEvent.click( poppyButton );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Turn back on' } ).disabled ).toBe( true );
+		expect( discoveryButton.disabled ).toBe( true );
+	} );
+
 	it( 're-enables modules from the off banner when Agent Ready is already activated', async () => {
 		// Arrange
 		renderScanner( { isActivated: true, lastReport: getLastReport(), ...agentAccessOffConfigs } );
@@ -1263,6 +1335,106 @@ describe( 'Agent Ready scanner', () => {
 	} );
 } );
 
+describe( 'Poppy rows', () => {
+	const FAILING_CHECK_COUNT = 5;
+
+	const getPoppyReport = () => {
+		const report = getLastReport();
+
+		return {
+			...report,
+			checks: [
+				...Array.from( { length: FAILING_CHECK_COUNT }, ( _, index ) => ( { id: `custom-${ index }`, label: `Custom ${ index }`, layer: 'accessibility', status: 'fail', earned: 0, possible: 1, scorable: true } ) ),
+				{ id: 'pap-discovery', label: 'Discovery', status: 'neutral', message: 'Not set up' },
+				{ id: 'pap-interfaces', label: 'PAP interfaces', status: 'neutral' },
+				{ id: 'pap-auth-config', label: 'PAP auth', status: 'na' },
+			],
+		};
+	};
+
+	const showAllNotActivatedChecks = () => {
+		renderScanner( { lastReport: getPoppyReport() } );
+		showFixChecks();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show all' } ) );
+	};
+
+	it( 'lists not applicable Poppy checks behind the toggle', () => {
+		// Arrange
+		renderScanner( { lastReport: getPoppyReport() } );
+		expect( screen.queryByText( 'PAP auth' ) ).toBeNull();
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: '1 not applicable' } ) );
+
+		// Assert
+		expect( screen.getByText( 'PAP auth' ) ).toBeTruthy();
+	} );
+
+	it( 'offers no AI action on Poppy rows from the not activated card', () => {
+		// Act
+		showAllNotActivatedChecks();
+
+		// Assert
+		expect( screen.getByText( 'PAP interfaces' ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: /^Explain with AI/ } ) ).toBeNull();
+	} );
+
+	it( 'disables Create for me with a reason before activation', () => {
+		// Act
+		showAllNotActivatedChecks();
+
+		// Assert
+		const button = within( getRowByTitle( 'Personal agent file (Poppy)' ) ).getByRole( 'button', { name: 'Create for me' } );
+		expect( button.disabled ).toBe( true );
+		expect( getActionReason( button ) ).toBe( NOT_ACTIVATED_REASON );
+	} );
+} );
+
+describe( 'Error status rows', () => {
+	it( 'renders a check with an error status as a failed required row with a fix', () => {
+		// Arrange
+		const TITLE = 'Broken check';
+		const lastReport = {
+			...getLastReport(),
+			checks: [ { id: 'broken-check', label: TITLE, layer: 'accessibility', tier: 'required', status: 'error', earned: 0, possible: 4, scorable: true, fix: 'Repair it.' } ],
+		};
+
+		// Act
+		renderScanner( { lastReport, ...activatedProps } );
+
+		// Assert
+		const row = within( getRowByTitle( TITLE ) );
+		expect( row.getByText( 'Fail' ) ).toBeTruthy();
+		expect( row.getByText( 'Required' ) ).toBeTruthy();
+		expect( row.getByRole( 'button', { name: 'Manual fix' } ) ).toBeTruthy();
+	} );
+} );
+
+describe( 'Unmeasured store commerce rows', () => {
+	const ACP_TITLE = 'Agentic Commerce Protocol (ACP) is not enabled';
+
+	it( 'renders a not applicable payments check as a failed row with a manual fix', () => {
+		// Arrange
+		const report = getLastReport();
+		const lastReport = {
+			...report,
+			isCommerce: true,
+			commerce: { detected: true },
+			checks: [ { id: 'acp-support', label: 'ACP', layer: 'payments', task: 'Commerce', status: 'na', maxScore: 3 } ],
+		};
+		renderScanner( { lastReport, isStore: true, ...activatedProps } );
+
+		// Act
+		fireEvent.click( getRowByTitle( ACP_TITLE ) );
+
+		// Assert
+		const row = getRowByTitle( ACP_TITLE );
+		expect( within( row ).getByText( 'Fail' ) ).toBeTruthy();
+		expect( within( row ).getByRole( 'button', { name: 'Manual fix' } ) ).toBeTruthy();
+		expect( screen.getByText( 'How to fix it manually' ) ).toBeTruthy();
+	} );
+} );
+
 describe( 'getScoreTier', () => {
 	it( 'uses the Figma boundaries for low, mid and high scores', () => {
 		// Assert
@@ -1274,27 +1446,35 @@ describe( 'getScoreTier', () => {
 } );
 
 describe( 'stage health', () => {
-	it( 'derives the pass percent from earned and total checks', () => {
+	it( 'derives the pass percent from earned and possible points', () => {
 		// Assert
-		expect( getStagePassPercent( { earned: 0, total: 6 } ) ).toBe( 0 );
-		expect( getStagePassPercent( { earned: 2, total: 6 } ) ).toBe( 33 );
-		expect( getStagePassPercent( { earned: 5, total: 6 } ) ).toBe( 83 );
+		expect( getStagePassPercent( { earned: 0, possible: 6 } ) ).toBe( 0 );
+		expect( getStagePassPercent( { earned: 2, possible: 6 } ) ).toBe( 33 );
+		expect( getStagePassPercent( { earned: 5, possible: 6 } ) ).toBe( 83 );
 	} );
 
-	it( 'has no pass percent or tier for coming soon or empty stages', () => {
+	it( 'has no pass percent or tier for stages without possible points', () => {
 		// Arrange
-		const comingSoon = { earned: 0, total: 0, isComingSoon: true };
+		const emptyStage = { earned: 0, possible: 0 };
 
 		// Assert
-		expect( getStagePassPercent( comingSoon ) ).toBeNull();
-		expect( getStageHealthTier( comingSoon ) ).toBeNull();
-		expect( getStageHealthTier( { earned: 0, total: 0 } ) ).toBeNull();
+		expect( getStagePassPercent( emptyStage ) ).toBeNull();
+		expect( getStageHealthTier( emptyStage ) ).toBeNull();
 	} );
 
-	it( 'maps the pass percent to low, mid and high tiers', () => {
+	it.each( [
+		[ 30, SCORE_TIER_LOW ],
+		[ 31, SCORE_TIER_MID ],
+		[ 79, SCORE_TIER_MID ],
+		[ 80, SCORE_TIER_HIGH ],
+	] )( 'maps %i percent to the stage tier', ( earned, tier ) => {
+		// Arrange
+		const stage = { earned, possible: 100 };
+
+		// Act
+		const result = getStageHealthTier( stage );
+
 		// Assert
-		expect( getStageHealthTier( { earned: 0, total: 6 } ) ).toBe( SCORE_TIER_LOW );
-		expect( getStageHealthTier( { earned: 3, total: 6 } ) ).toBe( SCORE_TIER_MID );
-		expect( getStageHealthTier( { earned: 5, total: 6 } ) ).toBe( SCORE_TIER_HIGH );
+		expect( result ).toBe( tier );
 	} );
 } );
