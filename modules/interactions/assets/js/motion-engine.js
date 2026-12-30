@@ -62,14 +62,30 @@ const CAPABILITY_EXPORTS = {
 	...Object.fromEntries( EASING_NAMES.map( ( name ) => [ name, [ name ] ] ) ),
 };
 
+let cachedMotion;
+let resolvedCapabilities = new Map();
+
 export function resolve( capability ) {
+	if ( cachedMotion !== window?.Motion ) {
+		cachedMotion = window?.Motion;
+		resolvedCapabilities = new Map();
+	}
+
+	if ( resolvedCapabilities.has( capability ) ) {
+		return resolvedCapabilities.get( capability );
+	}
+
 	const exportNames = CAPABILITY_EXPORTS[ capability ];
 
 	if ( ! exportNames || ! exportNames.every( isFunctionExport ) ) {
 		return undefined;
 	}
 
-	return getExport( exportNames[ 0 ] );
+	const resolved = getExport( exportNames[ 0 ] );
+
+	resolvedCapabilities.set( capability, resolved );
+
+	return resolved;
 }
 
 function getExport( exportName ) {
