@@ -70,7 +70,7 @@ export const CHECK_STATUS_PENDING = 'pending';
 export const FAILING_CHECK_STATUSES = [ CHECK_STATUS_FAIL, CHECK_STATUS_PARTIAL ];
 export const RESULTLESS_CHECK_STATUSES = [ CHECK_STATUS_NOT_APPLICABLE, CHECK_STATUS_NEUTRAL, CHECK_STATUS_PENDING ];
 
-const normalizeCheckStatus = ( status ) => ( 'string' === typeof status ? status.toLowerCase() : '' );
+export const normalizeCheckStatus = ( status ) => ( 'string' === typeof status ? status.toLowerCase() : '' );
 
 export const normalizeCheckId = ( checkId ) => ( 'string' === typeof checkId ? checkId.trim().toLowerCase() : '' );
 
@@ -276,7 +276,7 @@ export const STAGE_HEALTH_COLORS = {
 	[ SCORE_TIER_HIGH ]: { fill: 'success.light', text: 'success.main' },
 };
 
-export const STAGE_COMING_SOON_FILL = 'action.disabled';
+export const STAGE_NO_DATA_FILL = 'action.disabled';
 
 export const SCANNER_LAYOUT = {
 	pageGap: 32,

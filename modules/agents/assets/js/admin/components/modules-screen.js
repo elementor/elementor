@@ -12,6 +12,7 @@ import {
 	AGENT_DISCOVERY_SETTINGS_KEY,
 	BOT_ACCESS_SETTINGS_KEY,
 	BROWSER_TOOLS_SETTINGS_KEY,
+	EXPAND_MODULE_QUERY_PARAM,
 	getModules,
 	LLMS_SETTINGS_KEY,
 	MARKDOWN_SETTINGS_KEY,
@@ -46,6 +47,12 @@ const scoreInfoIcon = <ScoreStandardInfotip />;
 
 const modules = getModules();
 
+const getInitialExpandedModuleId = () => {
+	const requestedModuleId = new URLSearchParams( window.location.search ).get( EXPAND_MODULE_QUERY_PARAM );
+
+	return modules.some( ( module ) => module.id === requestedModuleId ) ? requestedModuleId : modules[ 0 ]?.id ?? null;
+};
+
 const getDisabledReason = ( settings ) => settings.unavailableReason?.message || null;
 
 const getStatus = ( isEnabled, hasWarning = false ) => {
@@ -72,7 +79,12 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 		{ settingsKey: AGENT_DISCOVERY_SETTINGS_KEY, settings: agentDiscoverySettings, isToggleable: true },
 		{ settingsKey: BROWSER_TOOLS_SETTINGS_KEY, settings: browserToolsSettings, isToggleable: ! isBrowserToolsUnavailable },
 	] );
-	const [ expandedModuleId, setExpandedModuleId ] = useState( modules[ 0 ]?.id ?? null );
+	const [ expandedModuleId, setExpandedModuleId ] = useState( getInitialExpandedModuleId );
+	const { poppy } = agentDiscoverySettings;
+	const agentDiscoveryPanelSettings = {
+		...agentDiscoverySettings,
+		poppy: { ...poppy, isSaving: poppy.isSaving || allModules.isSaving },
+	};
 
 	const enabledCount = [
 		llmsSettings.isEnabled,
@@ -158,7 +170,7 @@ export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAcc
 					onToggle={ agentDiscoverySettings.toggleEnabled }
 					{ ...accordionProps }
 				>
-					<AgentDiscoveryPanel settings={ agentDiscoverySettings } />
+					<AgentDiscoveryPanel settings={ agentDiscoveryPanelSettings } />
 				</ModuleAccordion>
 			);
 		}

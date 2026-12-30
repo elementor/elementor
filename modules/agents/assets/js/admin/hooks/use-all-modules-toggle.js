@@ -10,7 +10,7 @@ export const useAllModulesToggle = ( modules ) => {
 	const [ saveError, setSaveError ] = useState( '' );
 
 	const toggleableModules = modules.filter( ( module ) => module.isToggleable );
-	const isAnyEnabled = toggleableModules.some( ( module ) => module.settings.isEnabled );
+	const isAnyEnabled = toggleableModules.some( ( module ) => module.settings.isEnabled || module.settings.hasPublishedExtras );
 	const isAnyModuleSaving = modules.some( ( module ) => module.settings.isSaving );
 
 	const toggleAll = () => {
@@ -30,8 +30,12 @@ export const useAllModulesToggle = ( modules ) => {
 		toggleableModules.forEach( ( module ) => module.settings.setIsEnabled( nextIsEnabled ) );
 
 		return saveAgentReadySettings(
-			Object.fromEntries( toggleableModules.map( ( module ) => [ module.settingsKey, { enabled: nextIsEnabled } ] ) ),
+			Object.fromEntries( toggleableModules.map( ( module ) => [
+				module.settingsKey,
+				{ enabled: nextIsEnabled, ...( ! nextIsEnabled && module.settings.turnOffPatch ) },
+			] ) ),
 		)
+			.then( () => toggleableModules.forEach( ( module ) => module.settings.onToggled?.( nextIsEnabled ) ) )
 			.catch( ( reason ) => {
 				previousStates.forEach( ( [ module, isEnabled ] ) => module.settings.setIsEnabled( isEnabled ) );
 				setSaveError( getSaveErrorMessage( reason ) );

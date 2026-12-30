@@ -38,6 +38,9 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: $control-unit;
+	gap: 4px;
+	min-width: $control-unit;
 	height: $control-unit;
+	padding-inline: 6px;
+	white-space: nowrap;
 }

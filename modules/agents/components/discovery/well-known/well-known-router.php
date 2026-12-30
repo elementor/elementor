@@ -81,14 +81,14 @@ class Well_Known_Router {
 			return;
 		}
 
-		if ( ! $this->settings->is_agent_discovery_enabled() ) {
-			return;
-		}
-
 		$slug = substr( $path, strlen( self::WELL_KNOWN_PREFIX ) );
 		$slug = rtrim( strtok( $slug, '?' ), '/' );
 
 		if ( '' === $slug ) {
+			return;
+		}
+
+		if ( ! $this->settings->is_agent_discovery_enabled() && Poppy_Json::SLUG !== $slug ) {
 			return;
 		}
 
@@ -176,6 +176,22 @@ class Well_Known_Router {
 				return $e->is_enabled() && $e->is_applicable();
 			}
 		);
+	}
+
+	/**
+	 * Whether a single registered endpoint is enabled and applicable.
+	 *
+	 * Prefer this over get_active_endpoints() on hot paths (e.g. Link headers)
+	 * so unrelated endpoints are not probed just to advertise one Link.
+	 */
+	public function is_endpoint_active( string $slug ): bool {
+		if ( ! isset( $this->endpoints[ $slug ] ) ) {
+			return false;
+		}
+
+		$endpoint = $this->endpoints[ $slug ];
+
+		return $endpoint->is_enabled() && $endpoint->is_applicable();
 	}
 
 	/**

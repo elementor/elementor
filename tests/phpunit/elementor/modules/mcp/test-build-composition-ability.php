@@ -303,7 +303,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__leaves_out_menu_inside_link_and_keeps_siblings_and_ids_aligned() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -350,7 +349,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__keeps_a_valid_menu_untouched() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -370,7 +368,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__empty_menu_item_warns() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -387,7 +384,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__full_menu_keeps_labels_and_styles_and_defaults_label_tag_to_span() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$entries = '<e-menu-entry><e-menu-item><e-paragraph configuration-id="default-label"/></e-menu-item></e-menu-entry>'
 			. '<e-menu-entry><e-menu-item><e-paragraph configuration-id="tagged-label"/></e-menu-item></e-menu-entry>';
@@ -437,7 +433,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__leaves_out_an_entry_without_an_item_and_keeps_the_others() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -458,7 +453,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__leaves_out_a_menu_without_a_toggle_and_keeps_siblings() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$xml = '<e-flexbox><e-menu configuration-id="menu"><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items></e-menu><e-heading/></e-flexbox>';
 
@@ -482,7 +476,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__reorders_menu_children_written_in_the_wrong_order_and_warns() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$xml = '<e-menu>' . $this->menu_toggle_xml() . '<e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items></e-menu>';
 
@@ -504,7 +497,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->create_real_document();
-		$this->register_menu_element_types();
 
 		$ability = new Build_Composition_Ability();
 		$xml = '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>'
@@ -531,7 +523,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->create_real_document();
-		$this->register_menu_element_types();
 
 		$ability = new Build_Composition_Ability();
 		$xml = '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items><e-menu-toggle/></e-menu>';
@@ -555,7 +546,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__leaves_out_a_menu_with_no_children() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -573,7 +563,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__reports_menu_structure_and_nesting_omissions_together() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -600,7 +589,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__keeps_the_submenu_off_when_the_license_locks_submenu_creation( string $license ) {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$this->given_submenu_lock( true );
 		$post_id = $this->create_real_document();
 
@@ -634,7 +622,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__drops_submenu_elements_when_locked_and_reports_the_license() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$this->given_submenu_lock( true );
 		$post_id = $this->create_real_document();
 
@@ -660,7 +647,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__adds_the_default_trigger_and_submenu_when_the_submenu_is_on( string $license ) {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$this->given_submenu_lock( false );
 		$post_id = $this->create_real_document();
 
@@ -691,7 +677,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__removes_nothing_when_the_submenu_is_off() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$this->given_submenu_lock( false );
 		$post_id = $this->create_real_document();
 
@@ -710,7 +695,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__builds_a_menu_from_the_documented_structure_without_a_submenu() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$entries = '<e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>';
 
@@ -736,7 +720,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__builds_a_menu_from_the_documented_structure_with_a_submenu() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$this->given_submenu_lock( false );
 		$post_id = $this->create_real_document();
 		$entries = '<e-menu-entry configuration-id="products">' . $this->menu_item_xml() . '</e-menu-entry><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>';
@@ -777,7 +760,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__stores_a_menu_item_state_block_as_a_state_variant( string $alias, string $stored_state ) {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -815,7 +797,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__skips_a_menu_enum_setting_outside_its_options_and_lists_the_valid_values( string $setting, ?string $valid_values ) {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -835,37 +816,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 
 	private function given_submenu_lock( bool $is_locked ): void {
 		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', $is_locked ? '__return_true' : '__return_false' );
-	}
-
-	private $original_element_types;
-	private $original_menu_experiment_state;
-
-	public function set_up() {
-		parent::set_up();
-
-		$this->original_element_types = $this->get_element_types_property()->getValue( Plugin::$instance->elements_manager );
-		$this->original_menu_experiment_state = Plugin::$instance->experiments->get_features( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU )['default'];
-		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_ACTIVE );
-	}
-
-	public function tear_down() {
-		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, $this->original_element_types );
-		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, $this->original_menu_experiment_state );
-
-		parent::tear_down();
-	}
-
-	private function get_element_types_property(): \ReflectionProperty {
-		$property = new \ReflectionProperty( Plugin::$instance->elements_manager, '_element_types' );
-		$property->setAccessible( true );
-
-		return $property;
-	}
-
-	private function register_menu_element_types() {
-		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, null );
-
-		Plugin::$instance->elements_manager->get_element_types();
 	}
 
 	private function menu_xml( string $entries ): string {
@@ -2207,7 +2157,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__keeps_the_first_toggle_of_a_menu_composed_with_two_and_reports_the_second() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$xml = '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>'
 			. $this->menu_toggle_xml() . $this->menu_toggle_xml() . '</e-menu>';
@@ -2229,7 +2178,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__replace_children_keeps_valid_replacement_items_of_an_existing_menu() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$this->given_document_with_elements( $post_id, [
 			[
@@ -2269,7 +2217,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__replace_children_skips_a_menu_replaced_with_items_only_so_the_toggle_survives() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$menu_id = 'existing-menu';
 		$this->given_document_with_elements( $post_id, [
@@ -2293,7 +2240,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__replace_children_keeps_existing_entries_when_every_new_entry_is_dropped() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$this->given_document_with_elements( $post_id, [
 			$this->menu_with_items_and_toggle_raw( 'existing-menu' ),
@@ -2316,7 +2262,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__replace_children_keeps_the_toggle_states_when_its_only_child_is_invalid() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$this->given_document_with_elements( $post_id, [
 			$this->menu_with_items_and_toggle_raw( 'existing-menu' ),
@@ -2339,7 +2284,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__keeps_one_item_when_a_freshly_composed_entry_has_two_items() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -2359,7 +2303,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__replace_children_keeps_one_item_when_the_replacement_has_two() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$this->given_document_with_elements( $post_id, [
 			$this->menu_with_items_and_toggle_raw( 'existing-menu', 'existing-entry' ),
@@ -2382,7 +2325,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__leaves_out_a_second_item_composed_into_an_entry_that_already_has_one() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$entry_id = 'existing-entry';
 		$this->given_document_with_elements( $post_id, [
@@ -2406,7 +2348,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__does_not_report_a_default_toggle_icon_when_the_menu_is_left_out() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 
 		// Act
@@ -2427,7 +2368,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__saves_the_menu_when_a_submenu_layer_is_left_out() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$this->given_submenu_lock( false );
 		$post_id = $this->create_real_document();
 
@@ -2447,7 +2387,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__drops_an_entry_composed_into_an_existing_submenu() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$menu = $this->menu_with_items_and_toggle_raw( 'existing-menu', 'existing-entry' );
 		$menu['elements'][0]['elements'][0]['elements'][] = [
@@ -2514,7 +2453,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__leaves_out_a_second_toggle_composed_into_an_existing_menu() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$this->given_document_with_elements( $post_id, [
 			[
@@ -2556,7 +2494,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__keeps_a_valid_entry_composed_into_an_existing_menu() {
 		// Arrange
 		$this->act_as_admin();
-		$this->register_menu_element_types();
 		$post_id = $this->create_real_document();
 		$this->given_document_with_elements( $post_id, [
 			[
