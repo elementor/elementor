@@ -2047,6 +2047,7 @@ abstract class Document extends Controls_Stack {
 		if ( null === $should_store_cache_elements ) {
 			$should_store_cache_elements = (
 				! is_admin()
+				&& ! is_feed()
 				&& ! Plugin::$instance->preview->is_preview_mode()
 			);
 		}
