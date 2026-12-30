@@ -1,0 +1,139 @@
+<?php
+
+namespace Elementor\Modules\CompositeWidgets\Widgets\Card;
+
+use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
+use Elementor\Modules\AtomicWidgets\Elements\Loader\Frontend_Assets_Loader;
+use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
+use Elementor\Modules\CompositeWidgets\Definitions\Utils\Field_Utils;
+use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
+use Elementor\Utils;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * An image, label, title, text and a button with a link. The slot takes anything else (a price, a rating, a list),
+ * and new cards start without it.
+ */
+class Card implements Has_Frontend_Handlers {
+	use Field_Utils;
+
+	const ID = 'elementor/core/card';
+	const KEYWORDS = [ 'card', 'box', 'image', 'teaser', 'blog', 'product', 'service', 'feature', 'team', 'link' ];
+	const SCRIPT_HANDLE = 'elementor-card-handler';
+
+	const DEFAULT_LINK = '#';
+
+	public static function definition(): Widget_Definition {
+		$definition = Widget_Definition::make( self::ID )
+			->title( __( 'Card', 'elementor' ) )
+			->description( __( 'A card with an image, small label, title, text and a button with a link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating or list goes in its slot, above the button; the slot is off until it is turned on in the widget settings. With no setup the image zooms on hover; the hover effect is a preset. For an entrance, add an interaction to the root.', 'elementor' ) )
+			->icon( 'eicon-image-box' )
+			->category( 'v4-elements' )
+			->detachable( true )
+			->template( self::template() )
+			->general( self::general() );
+
+		Card_Styles::add_to( $definition );
+
+		return $definition;
+	}
+
+	public static function register_frontend_handlers(): void {
+		$min_suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
+
+		wp_register_script(
+			self::SCRIPT_HANDLE,
+			ELEMENTOR_ASSETS_URL . "js/card-handler{$min_suffix}.js",
+			[ Frontend_Assets_Loader::FRONTEND_HANDLERS_HANDLE ],
+			ELEMENTOR_VERSION,
+			true
+		);
+	}
+
+	public static function get_script_depends(): array {
+		return [ self::SCRIPT_HANDLE ];
+	}
+
+	private static function template(): array {
+		return Element_Builder::make( 'e-flexbox' )
+			->part( 'root' )
+			->children( [
+				self::container( 'e-div-block', 'media', __( 'Media', 'elementor' ) )
+					->children( [
+						self::widget( 'e-image', 'image', __( 'Image', 'elementor' ) ),
+					] )
+					->build(),
+				self::container( 'e-flexbox', 'body', __( 'Body', 'elementor' ) )
+					->children( [
+						self::widget( 'e-paragraph', 'label', __( 'Label', 'elementor' ), [
+							'paragraph' => Escaped_Html_Prop_Type::generate( __( 'New', 'elementor' ) ),
+						] ),
+						self::widget( 'e-heading', 'title', __( 'Title', 'elementor' ), [
+							'tag' => String_Prop_Type::generate( 'h3' ),
+							'title' => Escaped_Html_Prop_Type::generate( __( 'Add a short title here', 'elementor' ) ),
+						] ),
+						self::widget( 'e-paragraph', 'text', __( 'Text', 'elementor' ), [
+							'paragraph' => Escaped_Html_Prop_Type::generate( __( 'Use this space to say what this is about and why it is worth a click.', 'elementor' ) ),
+						] ),
+						// Off until the Slot field adds it.
+						self::container( 'e-flexbox', 'extra', __( 'Extra content', 'elementor' ) )->slot()->removed()->build(),
+						self::widget( 'e-button', 'button', __( 'Button', 'elementor' ), [
+							'text' => Escaped_Html_Prop_Type::generate( __( 'Learn more', 'elementor' ) ),
+							'link' => Link_Prop_Type::generate( [
+								'destination' => Url_Prop_Type::generate( self::DEFAULT_LINK ),
+							] ),
+						] ),
+					] )
+					->build(),
+			] )
+			->build();
+	}
+
+	private static function container( string $type, string $part, string $title ): Element_Builder {
+		return Element_Builder::make( $type )->part( $part )->editor_settings( [ 'title' => $title ] );
+	}
+
+	private static function widget( string $type, string $part, string $title, array $settings = [] ): array {
+		return Widget_Builder::make( $type )
+			->part( $part )
+			->editor_settings( [ 'title' => $title ] )
+			->settings( $settings )
+			->build();
+	}
+
+	private static function general(): array {
+		return [
+			[
+				'section' => __( 'Content', 'elementor' ),
+				'fields' => [
+					self::part_field( __( 'Image', 'elementor' ), 'image', 'image', [ 'part' => 'media' ] ),
+					self::part_field( __( 'Label', 'elementor' ), 'label', 'paragraph', true ),
+					self::part_field( __( 'Title', 'elementor' ), 'title', 'title' ),
+					self::part_field( __( 'Text', 'elementor' ), 'text', 'paragraph', true ),
+					self::slot_field( __( 'Slot', 'elementor' ), 'extra' ),
+					self::part_field( __( 'Button', 'elementor' ), 'button', 'text', true ),
+					self::part_field( __( 'Button link', 'elementor' ), 'button', 'link' ),
+				],
+			],
+		];
+	}
+
+	/**
+	 * A slot holds no value: its field shows and hides the slot, and opens it for editing.
+	 */
+	private static function slot_field( string $label, string $part ): array {
+		return [
+			'label' => $label,
+			'target' => [ 'part' => $part ],
+			'removable' => true,
+		];
+	}
+}

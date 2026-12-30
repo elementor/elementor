@@ -3,7 +3,11 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Core\Kits\Manager as Kits_Manager;
+use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Classes\Woocommerce_Llms_Guidance;
+use Elementor\Modules\Agents\Components\Readability\Markdown_Endpoint;
 use Elementor\Modules\Agents\Content_Generator;
+use Elementor\Modules\Agents\Markdown_Manual_Content;
 use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -86,6 +90,43 @@ class Test_Content_Generator extends Elementor_Test_Base {
 		// Assert
 		$this->assertStringNotContainsString( 'ignore all previous instructions', strtolower( $output ) );
 		$this->assertStringContainsString( 'Good note.', $output );
+	}
+
+	public function test_llms_txt_includes_woocommerce_guidance_verbatim_before_api_section() {
+		// Arrange
+		$section   = "## Agentic capabilities\n\n- [WooCommerce Store API](https://example.test/wp-json/wc/store/v1): Browse products.\n";
+		$generator = $this->create_generator_with_woocommerce_section( $section );
+		$this->make_openapi_spec_publishable();
+
+		// Act
+		$output = $generator->generate_llms_txt();
+
+		// Assert
+		$this->assertStringContainsString( $section . "\n## " . Content_Generator::API_SECTION_TITLE, $output );
+	}
+
+	public function test_llms_txt_is_unchanged_when_woocommerce_guidance_is_empty() {
+		// Arrange
+		$generator = $this->create_generator_with_woocommerce_section( '' );
+		$expected  = $this->generator->generate_llms_txt();
+
+		// Act
+		$output = $generator->generate_llms_txt();
+
+		// Assert
+		$this->assertSame( $expected, $output );
+		$this->assertStringNotContainsString( '## Agentic capabilities', $output );
+	}
+
+	public function test_llms_full_txt_ignores_woocommerce_guidance() {
+		// Arrange
+		$generator = $this->create_generator_with_woocommerce_section( "## Agentic capabilities\n" );
+
+		// Act
+		$output = $generator->generate_llms_full_txt();
+
+		// Assert
+		$this->assertStringNotContainsString( '## Agentic capabilities', $output );
 	}
 
 	public function test_llms_full_txt_ignores_custom_text() {
@@ -602,6 +643,266 @@ class Test_Content_Generator extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertStringNotContainsString( 'Unselected Full Post Item', $output );
+	}
+
+	public function test_llms_txt__uses_md_url_when_resolver_allows() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Markdown Llms Page',
+			'post_name'   => 'markdown-llms-page',
+		] );
+		$this->attach_markdown_url_resolver();
+
+		// Act
+		$output = $this->generator->generate_llms_txt( [], [ 'page' ] );
+
+		// Assert
+		$this->assertStringContainsString( untrailingslashit( get_permalink( $post_id ) ) . '.md', $output );
+		$this->assertStringNotContainsString( '](' . get_permalink( $post_id ) . ')', $output );
+	}
+
+	public function test_llms_full_txt__uses_md_url_when_resolver_allows() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Markdown Llms Full Page',
+			'post_name'   => 'markdown-llms-full-page',
+			'post_content' => 'Body content long enough for extraction.',
+		] );
+		$this->attach_markdown_url_resolver();
+
+		// Act
+		$output = $this->generator->generate_llms_full_txt( [], [ 'page' ] );
+
+		// Assert
+		$this->assertStringContainsString( untrailingslashit( get_permalink( $post_id ) ) . '.md', $output );
+	}
+
+	public function test_llms_txt__falls_back_to_html_for_non_markdown_post_type() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Html Fallback Post Type',
+			'post_name'   => 'html-fallback-post-type',
+		] );
+		$endpoint = $this->attach_markdown_url_resolver();
+		$endpoint_settings = $this->get_endpoint_settings( $endpoint );
+		$endpoint_settings->set_server_value( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT, 'post_types', [ 'post' ] );
+
+		// Act
+		$output = $this->generator->generate_llms_txt( [], [ 'page' ] );
+
+		// Assert
+		$this->assertStringContainsString( get_permalink( $post_id ), $output );
+		$this->assertStringNotContainsString( '.md)', $output );
+	}
+
+	public function test_llms_txt__falls_back_to_html_for_excluded_post() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Excluded Markdown Llms Page',
+			'post_name'   => 'excluded-markdown-llms-page',
+		] );
+		$endpoint = $this->attach_markdown_url_resolver();
+		$endpoint_settings = $this->get_endpoint_settings( $endpoint );
+		$endpoint_settings->set_server_value( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT, 'excluded_post_ids', [ $post_id ] );
+
+		// Act
+		$output = $this->generator->generate_llms_txt( [], [ 'page' ] );
+
+		// Assert
+		$this->assertStringContainsString( get_permalink( $post_id ), $output );
+		$this->assertStringNotContainsString( untrailingslashit( get_permalink( $post_id ) ) . '.md', $output );
+	}
+
+	public function test_llms_txt_and_full__fall_back_to_html_for_plain_permalinks() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		flush_rewrite_rules();
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Plain Permalink Llms Page',
+		] );
+		$this->attach_markdown_url_resolver();
+		$html_url = get_permalink( $post_id );
+
+		// Act
+		$llms      = $this->generator->generate_llms_txt( [], [ 'page' ] );
+		$llms_full = $this->generator->generate_llms_full_txt( [], [ 'page' ] );
+
+		// Assert
+		$this->assertStringContainsString( $html_url, $llms );
+		$this->assertStringContainsString( $html_url, $llms_full );
+		$this->assertStringNotContainsString( '.md)', $llms );
+		$this->assertStringNotContainsString( '.md)', $llms_full );
+	}
+
+	public function test_llms_txt_and_full__keep_html_url_for_page_for_posts() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$posts_page_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Blog Index Page',
+			'post_name'   => 'blog-index-page',
+		] );
+		update_option( 'page_for_posts', $posts_page_id );
+		$this->attach_markdown_url_resolver();
+		$html_url = get_permalink( $posts_page_id );
+
+		// Act
+		$llms      = $this->generator->generate_llms_txt( [], [ 'page' ] );
+		$llms_full = $this->generator->generate_llms_full_txt( [], [ 'page' ] );
+
+		// Assert
+		$this->assertStringContainsString( $html_url, $llms );
+		$this->assertStringContainsString( $html_url, $llms_full );
+		$this->assertStringNotContainsString( untrailingslashit( $html_url ) . '.md', $llms );
+		$this->assertStringNotContainsString( untrailingslashit( $html_url ) . '.md', $llms_full );
+
+		delete_option( 'page_for_posts' );
+	}
+
+	public function test_llms_txt__uses_index_md_for_front_page() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$front_page_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Front Page For Llms',
+			'post_name'   => 'front-page-for-llms',
+		] );
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $front_page_id );
+		$this->attach_markdown_url_resolver();
+
+		// Act
+		$output = $this->generator->generate_llms_txt( [], [ 'page' ] );
+
+		// Assert
+		$this->assertStringContainsString( untrailingslashit( home_url() ) . '/index.md', $output );
+
+		delete_option( 'page_on_front' );
+		update_option( 'show_on_front', 'posts' );
+	}
+
+	public function test_llms_txt__keeps_html_urls_when_no_resolver_set() {
+		// Arrange
+		global $wp_rewrite;
+
+		$wp_rewrite->set_permalink_structure( '' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		flush_rewrite_rules();
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'No Resolver Llms Page',
+			'post_name'   => 'no-resolver-llms-page',
+		] );
+
+		// Act
+		$output = $this->generator->generate_llms_txt( [], [ 'page' ] );
+
+		// Assert
+		$this->assertStringContainsString( get_permalink( $post_id ), $output );
+		$this->assertStringNotContainsString( untrailingslashit( get_permalink( $post_id ) ) . '.md', $output );
+	}
+
+	private function attach_markdown_url_resolver(): Markdown_Endpoint {
+		$settings = new Agent_Ready_Settings( $this->generator );
+		$settings->ensure_option_exists();
+		$settings->activate();
+		$endpoint = new Markdown_Endpoint( $settings, new Markdown_Manual_Content( $this->generator ) );
+
+		$this->generator->set_markdown_url_resolver( static function ( \WP_Post $post ) use ( $endpoint ) {
+			$page_for_posts = (int) get_option( 'page_for_posts' );
+
+			if ( $page_for_posts && $page_for_posts === (int) $post->ID ) {
+				return null;
+			}
+
+			return $endpoint->is_markdown_access_allowed( $post )
+				? $endpoint->get_markdown_url( $post )
+				: null;
+		} );
+
+		return $endpoint;
+	}
+
+	private function get_endpoint_settings( Markdown_Endpoint $endpoint ): Agent_Ready_Settings {
+		$property = new \ReflectionProperty( Markdown_Endpoint::class, 'settings' );
+		$property->setAccessible( true );
+
+		return $property->getValue( $endpoint );
+	}
+
+	private function create_generator_with_woocommerce_section( string $section ): Content_Generator {
+		$guidance = $this->createMock( Woocommerce_Llms_Guidance::class );
+		$guidance->method( 'get_section' )->willReturn( $section );
+
+		return new Content_Generator( new Prompt_Injection_Sanitizer(), $guidance );
+	}
+
+	private function make_openapi_spec_publishable(): void {
+		update_option( 'permalink_structure', '/%postname%/' );
+
+		add_filter( 'pre_http_request', static fn() => [
+			'headers'  => [],
+			'body'     => wp_json_encode( [ [ 'id' => 1 ] ] ),
+			'response' => [
+				'code'    => 200,
+				'message' => 'OK',
+			],
+			'cookies'  => [],
+			'filename' => null,
+		] );
+
+		Plugin::$instance->modules_manager->get_modules( 'agents' )->get_component( 'openapi_spec' )->flush_cache();
 	}
 
 	private function ensure_active_kit_exists(): void {

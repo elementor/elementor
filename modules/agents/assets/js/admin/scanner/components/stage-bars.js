@@ -11,31 +11,26 @@ import {
 	REDUCED_MOTION_SX,
 	SCANNER_LAYOUT,
 	SCANNER_MOTION,
-	STAGE_COMING_SOON_FILL,
-	STAGE_COMMERCE,
 	STAGE_HEALTH_COLORS,
+	STAGE_NO_DATA_FILL,
 } from '../scanner-constants';
-import { getStageHealthTier } from '../scanner-score';
+import { getStageHealthTier, getStagePassPercent } from '../scanner-score';
 
 const BAR_HEIGHT = 4;
 const BAR_RADIUS = '8px';
 const COUNT_ROW_GAP = 1;
 
-const getFillRatio = ( stage ) => ( stage.total > 0 ? stage.earned / stage.total : 0 );
-
 const StageBar = ( { stage, label, question } ) => {
 	const healthTier = getStageHealthTier( stage );
-	const healthColors = healthTier ? STAGE_HEALTH_COLORS[ healthTier ] : null;
+	const healthColor = healthTier ? STAGE_HEALTH_COLORS[ healthTier ] : null;
 	const healthLabel = healthTier ? getStageHealthLabels()[ healthTier ] : '';
-	const fillColor = healthColors?.fill ?? STAGE_COMING_SOON_FILL;
-	const countLabel = stage.isComingSoon
-		? __( 'Coming soon', 'elementor' )
-		: sprintf(
-			/* Translators: 1: Checks passed in this stage, 2: Total checks in this stage. */
-			__( '%1$d / %2$d', 'elementor' ),
-			stage.earned,
-			stage.total,
-		);
+	const fillColor = healthColor ?? STAGE_NO_DATA_FILL;
+	const countLabel = stage.possible > 0 && sprintf(
+		/* Translators: 1: Points earned in this stage, 2: Points possible in this stage. */
+		__( '%1$d / %2$d', 'elementor' ),
+		stage.earned,
+		stage.possible,
+	);
 
 	return (
 		<Stack spacing={ 1 } flex={ 1 } minWidth={ 0 } pt={ 1 } px={ 1 } pb={ 2 }>
@@ -45,15 +40,15 @@ const StageBar = ( { stage, label, question } ) => {
 				<Box
 					position="relative"
 					height="100%"
-					width={ `${ getFillRatio( stage ) * 100 }%` }
+					width={ `${ getStagePassPercent( stage ) ?? 0 }%` }
 					bgcolor={ fillColor }
 					borderRadius={ BAR_RADIUS }
 					sx={ { transition: `width ${ SCANNER_MOTION.ringArriveMs }ms ${ SCANNER_MOTION.easeOutCubic }`, ...REDUCED_MOTION_SX } }
 				/>
 			</Box>
 			<Stack direction="row" alignItems="center" spacing={ COUNT_ROW_GAP }>
-				<Typography variant="caption" color="text.disabled">{ countLabel }</Typography>
-				{ healthLabel && <Typography variant="caption" color={ healthColors.text }>{ healthLabel }</Typography> }
+				{ countLabel && <Typography variant="caption" color="text.disabled">{ countLabel }</Typography> }
+				{ healthLabel && <Typography variant="caption" color={ healthColor }>{ healthLabel }</Typography> }
 			</Stack>
 			{ question && <Typography variant="body2" color="text.tertiary">{ question }</Typography> }
 		</Stack>
@@ -64,22 +59,19 @@ StageBar.propTypes = {
 	stage: PropTypes.shape( {
 		id: PropTypes.string.isRequired,
 		earned: PropTypes.number.isRequired,
-		total: PropTypes.number.isRequired,
-		isComingSoon: PropTypes.bool,
+		possible: PropTypes.number.isRequired,
 	} ).isRequired,
 	label: PropTypes.string.isRequired,
 	question: PropTypes.string,
 };
 
-const getVisibleStages = ( stages, isStore ) => ( isStore ? stages : stages.filter( ( stage ) => STAGE_COMMERCE !== stage.id ) );
-
-export const StageBars = ( { stages, isStore = false } ) => {
+export const StageBars = ( { stages } ) => {
 	const labels = getStageLabels();
 	const questions = getStageQuestions();
 
 	return (
 		<Box display="flex" flexWrap="wrap">
-			{ getVisibleStages( stages, isStore ).map( ( stage ) => (
+			{ stages.map( ( stage ) => (
 				<StageBar key={ stage.id } stage={ stage } label={ labels[ stage.id ] } question={ questions[ stage.id ] } />
 			) ) }
 		</Box>
@@ -88,5 +80,4 @@ export const StageBars = ( { stages, isStore = false } ) => {
 
 StageBars.propTypes = {
 	stages: PropTypes.arrayOf( PropTypes.object ).isRequired,
-	isStore: PropTypes.bool,
 };

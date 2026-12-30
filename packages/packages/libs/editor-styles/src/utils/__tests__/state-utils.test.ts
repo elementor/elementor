@@ -15,10 +15,22 @@ describe( 'state-utils', () => {
 		expect( selector ).toBe( '.menu-item.e--current' );
 	} );
 
-	it.each( [ 'e--current-ancestor', 'e--expanded' ] as const )( 'should treat %s as a class state', ( state ) => {
-		// Act & Assert
-		expect( isClassState( state ) ).toBe( true );
-		expect( isPseudoState( state as never ) ).toBe( false );
-		expect( getSelectorWithState( '.menu-item', state ) ).toBe( `.menu-item.${ state }` );
+	it.each( [ 'e--current-ancestor', 'e--expanded', 'e--leaving', 'e--root-hovered' ] as const )(
+		'should treat %s as a class state',
+		( state ) => {
+			// Act & Assert
+			expect( isClassState( state ) ).toBe( true );
+			expect( isPseudoState( state as never ) ).toBe( false );
+			expect( getSelectorWithState( '.menu-item', state ) ).toBe( `.menu-item.${ state }` );
+		}
+	);
+
+	it( 'should build a pseudo-class selector for the empty state', () => {
+		// Act
+		const selector = getSelectorWithState( '.caption', 'empty' );
+
+		// Assert
+		expect( isPseudoState( 'empty' ) ).toBe( true );
+		expect( selector ).toBe( '.caption:empty' );
 	} );
 } );

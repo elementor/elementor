@@ -18,6 +18,7 @@ import {
 } from '../scanner-constants';
 import { CHECKS_KIND_PASSED, CollapsibleCardHeader } from './checks-summary';
 import { TableCard } from './fix-table';
+import { NewStandardBadge } from './new-standard-actions';
 import { OraLogo } from './ora-logo';
 
 const ROW_ACTIVATION_KEYS = [ 'Enter', ' ' ];
@@ -72,9 +73,12 @@ const PassingRow = ( { check, stageLabel, isLast, isOpen, onToggle } ) => {
 				<Typography variant="overline" color="text.secondary" width={ SCANNER_LAYOUT.passingStageWidth } px={ 2 } flexShrink={ 0 } lineHeight={ 2 }>
 					{ stageLabel }
 				</Typography>
-				<Typography variant="subtitle2" color="text.primary" flex={ 1 } minWidth={ 0 } px={ 2 }>
-					{ check.title }
-				</Typography>
+				<Stack direction="row" alignItems="center" gap={ 0.5 } flex={ 1 } minWidth={ 0 } px={ 2 }>
+					<Typography variant="subtitle2" color="text.primary">
+						{ check.title }
+					</Typography>
+					{ check.isNewStandard && <NewStandardBadge state={ check.state } /> }
+				</Stack>
 				<Stack direction="row" alignItems="center" justifyContent="flex-end" gap={ 1 } px={ 2 } flexShrink={ 0 } boxSizing="border-box">
 					<Box width={ SCANNER_LAYOUT.statusDotSize } height={ SCANNER_LAYOUT.statusDotSize } borderRadius="50%" bgcolor="success.light" />
 					<Typography variant="caption" color="text.primary">{ __( 'Pass', 'elementor' ) }</Typography>
@@ -117,6 +121,8 @@ PassingRow.propTypes = {
 		title: PropTypes.string.isRequired,
 		description: PropTypes.string,
 		evidence: PropTypes.string,
+		isNewStandard: PropTypes.bool,
+		state: PropTypes.string,
 	} ).isRequired,
 	stageLabel: PropTypes.string.isRequired,
 	isLast: PropTypes.bool,

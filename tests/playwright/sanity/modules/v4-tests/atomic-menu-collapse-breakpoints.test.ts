@@ -177,7 +177,7 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 	};
 
 	test.beforeEach( async ( { browser, apiRequests }, testInfo ) => {
-		await wpCli( 'wp elementor experiments activate e_atomic_elements,e_nav_menu,additional_custom_breakpoints' );
+		await wpCli( 'wp elementor experiments activate e_atomic_elements,additional_custom_breakpoints' );
 		await resetSiteBreakpoints( browser, apiRequests, testInfo );
 
 		context = await browser.newContext();

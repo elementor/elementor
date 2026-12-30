@@ -63,14 +63,15 @@ export const getCheckPriorityLabel = ( { tier, priority } ) => {
 export const CHECK_STATUS_PASS = 'pass';
 export const CHECK_STATUS_FAIL = 'fail';
 export const CHECK_STATUS_PARTIAL = 'partial';
+export const CHECK_STATUS_ERROR = 'error';
 export const CHECK_STATUS_NOT_APPLICABLE = 'na';
 export const CHECK_STATUS_NEUTRAL = 'neutral';
 export const CHECK_STATUS_PENDING = 'pending';
 
-export const FAILING_CHECK_STATUSES = [ CHECK_STATUS_FAIL, CHECK_STATUS_PARTIAL ];
+export const FAILING_CHECK_STATUSES = [ CHECK_STATUS_FAIL, CHECK_STATUS_PARTIAL, CHECK_STATUS_ERROR ];
 export const RESULTLESS_CHECK_STATUSES = [ CHECK_STATUS_NOT_APPLICABLE, CHECK_STATUS_NEUTRAL, CHECK_STATUS_PENDING ];
 
-const normalizeCheckStatus = ( status ) => ( 'string' === typeof status ? status.toLowerCase() : '' );
+export const normalizeCheckStatus = ( status ) => ( 'string' === typeof status ? status.toLowerCase() : '' );
 
 export const normalizeCheckId = ( checkId ) => ( 'string' === typeof checkId ? checkId.trim().toLowerCase() : '' );
 
@@ -105,7 +106,7 @@ export const getCheckStatusLabel = ( status ) => {
 		return __( 'Pass', 'elementor' );
 	}
 
-	if ( CHECK_STATUS_FAIL === normalized ) {
+	if ( CHECK_STATUS_FAIL === normalized || CHECK_STATUS_ERROR === normalized ) {
 		return __( 'Fail', 'elementor' );
 	}
 
@@ -169,6 +170,68 @@ export const SCANNER_COLORS = {
 	countBadge: '#fbf2fb',
 	stepBadge: '#f3f4f7',
 	promptBackground: '#f9fafa',
+	scoreHistoryLine: '#eb8efb',
+	scoreHistoryDot: '#ed01ee',
+	scoreHistoryFill: '#ebb0eb',
+	scoreHistoryGuide: 'rgba(0, 0, 0, 0.12)',
+	scoreHistoryGrid: 'rgba(0, 0, 0, 0.04)',
+	scoreHistoryAxisText: '#69727d',
+	scoreHistoryTooltipShadow: 'drop-shadow(0px 4px 12px rgba(0, 0, 0, 0.14))',
+};
+
+export const SCORE_HISTORY_RANGE_1M = '1m';
+export const SCORE_HISTORY_RANGE_3M = '3m';
+export const SCORE_HISTORY_RANGE_ALL = 'all';
+
+export const SCORE_HISTORY_RANGES = [
+	SCORE_HISTORY_RANGE_1M,
+	SCORE_HISTORY_RANGE_3M,
+	SCORE_HISTORY_RANGE_ALL,
+];
+
+export const SCORE_HISTORY_RANGE_MONTHS = {
+	[ SCORE_HISTORY_RANGE_1M ]: 1,
+	[ SCORE_HISTORY_RANGE_3M ]: 3,
+};
+
+export const SCORE_HISTORY_CHART = {
+	height: 207,
+	axisLabelWidth: 25,
+	plotLeft: 25,
+	plotRightGutter: 4,
+	gridRightGutter: 58,
+	yTop: 23.75,
+	yBottom: 167.75,
+	dateLabelY: 192.5,
+	axisFontSize: 12,
+	yTicks: [ 100, 75, 50, 25, 0 ],
+	minPointsForLine: 2,
+	minTickSpacing: 72,
+	lineWidth: 1,
+	areaOpacity: 0.8,
+	areaGradientTopOffset: 35,
+	areaGradientBottomOffset: 6,
+	fallbackWidth: 720,
+	tickLabelHalfWidth: 20,
+	pointDotRadius: 2,
+	hoverDotRadius: 3.25,
+	hoverDotStroke: 1.5,
+	tooltipGap: 4,
+	tooltipArrowWidth: 8,
+	tooltipArrowHeight: 16,
+	tooltipArrowMarginTop: 20,
+	tooltipMinWidth: 148,
+	tooltipScansWidth: 112,
+	tooltipStatusSlot: 24,
+	tooltipStatusDot: 10,
+	tooltipStatusSwatchOffsetTop: 6,
+	tooltipStatusDotGap: 4,
+	tooltipScansCollapsedVisibleCount: 4,
+	tooltipScansToggleMinCount: 5,
+	tooltipScansRowGap: 3,
+	tooltipScansRowHeight: 20,
+	tooltipScansExpandedScrollMaxHeight: 200,
+	tooltipScansScrollFadeHeight: 26,
 };
 
 export const DOT_FIELD = {
@@ -208,16 +271,25 @@ export const getStageHealthLabels = () => ( {
 	[ SCORE_TIER_HIGH ]: __( 'Strong', 'elementor' ),
 } );
 
+export const STAGE_STRONG_MIN_PERCENT = 80;
+export const STAGE_GETTING_THERE_MIN_PERCENT = 31;
+
+const STAGE_STRONG_COLOR = '#10b981';
+const STAGE_GETTING_THERE_COLOR = '#d97706';
+const STAGE_NEEDS_WORK_COLOR = '#ef4444';
+
 export const STAGE_HEALTH_COLORS = {
-	[ SCORE_TIER_LOW ]: { fill: 'error.light', text: 'error.main' },
-	[ SCORE_TIER_MID ]: { fill: 'warning.light', text: 'warning.main' },
-	[ SCORE_TIER_HIGH ]: { fill: 'success.light', text: 'success.main' },
+	[ SCORE_TIER_LOW ]: STAGE_NEEDS_WORK_COLOR,
+	[ SCORE_TIER_MID ]: STAGE_GETTING_THERE_COLOR,
+	[ SCORE_TIER_HIGH ]: STAGE_STRONG_COLOR,
 };
 
-export const STAGE_COMING_SOON_FILL = 'action.disabled';
+export const STAGE_NO_DATA_FILL = 'action.disabled';
 
 export const SCANNER_LAYOUT = {
 	pageGap: 32,
+	mainSectionGap: 48,
+	fixesShowAllGap: 8,
 	summaryBlockBottomSpace: 48,
 	progressCardWidth: 450,
 	progressTrackWash: 0.6,

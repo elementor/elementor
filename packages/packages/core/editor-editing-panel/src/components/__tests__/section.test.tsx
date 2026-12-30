@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { ThemeProvider } from '@elementor/editor-ui';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { type Removable } from '../removable';
@@ -221,5 +222,26 @@ describe( 'Section', () => {
 				'-1'
 			);
 		} );
+	} );
+
+	it( 'does not play a ripple when a collapsible header is clicked', () => {
+		// Arrange.
+		render(
+			<ThemeProvider>
+				<Section title={ SECTION_TITLE }>
+					<span>Content</span>
+				</Section>
+			</ThemeProvider>
+		);
+		const header = screen.getByRole( 'button', { name: `${ SECTION_TITLE } section` } );
+
+		// Act.
+		fireEvent.mouseDown( header );
+		fireEvent.click( header );
+
+		// Assert.
+		expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
+		// eslint-disable-next-line testing-library/no-node-access -- the ripple is a decorative span with no accessible role.
+		expect( header.querySelector( '.MuiTouchRipple-root' ) ).not.toBeInTheDocument();
 	} );
 } );

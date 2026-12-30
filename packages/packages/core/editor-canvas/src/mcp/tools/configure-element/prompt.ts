@@ -123,6 +123,11 @@ ${ ICONS_SECTION }` );
 		'A flat map of raw CSS declarations (property → value), e.g. { "line-height": "1.25rem", "color": "var(--primary-text, #000)" }. font-family must be a single Google Font name or a var(--label) — no fallback stacks. Set a value to null to reset that property to its default. OPTIONAL.'
 	);
 
+	configureElementToolPrompt.parameter(
+		'breakpoint',
+		'Breakpoint id the "style" declarations are written to, e.g. "tablet" or "mobile". Omit it to write to desktop, which applies to all screen sizes unless a smaller breakpoint overrides it. When the request names a screen size, or the context names the active breakpoint, pass it. OPTIONAL.'
+	);
+
 	configureElementToolPrompt.example( `
 \`\`\`json
 {
