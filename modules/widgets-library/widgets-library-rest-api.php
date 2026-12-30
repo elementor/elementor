@@ -62,6 +62,7 @@ class Widgets_Library_REST_API {
 			'title' => sanitize_text_field( $widget['title'] ),
 			'description' => sanitize_text_field( $widget['description'] ),
 			'keywords' => array_values( array_map( 'sanitize_text_field', $widget['keywords'] ) ),
+			'categories' => array_values( array_map( 'sanitize_text_field', $widget['categories'] ) ),
 			'added_at' => sanitize_text_field( $widget['added_at'] ),
 			'images' => array_values( array_map( fn ( string $path ) => esc_url_raw( Catalog::BASE_URL . $path ), $widget['images'] ) ),
 			'required_version' => sanitize_text_field( $this->version_picker->get_required_version( $widget['versions'] ) ),
