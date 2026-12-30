@@ -31,6 +31,10 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( { registerDataHook: jest.fn(
 jest.mock( '@elementor/store', () => ( { ...jest.requireActual( '@elementor/store' ), __registerSlice: jest.fn() } ) );
 jest.mock( '../sync/before-save', () => ( { beforeSave: jest.fn() } ) );
 jest.mock( '../prevent-circular-nesting', () => ( { initCircularNestingPrevention: jest.fn() } ) );
+jest.mock( '../prevent-component-link-nesting', () => ( {
+	initComponentLinkNestingPrevention: jest.fn(),
+	syncComponentNestingFlags: jest.fn(),
+} ) );
 jest.mock( '../sync/load-component-data-after-instance-added', () => ( {
 	initLoadComponentDataAfterInstanceAdded: jest.fn(),
 } ) );

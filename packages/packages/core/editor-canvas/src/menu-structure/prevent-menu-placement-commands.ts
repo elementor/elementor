@@ -1,4 +1,4 @@
-import { type V1Element } from '@elementor/editor-elements';
+import { getMenuDescendantId, type V1Element } from '@elementor/editor-elements';
 import { type NotificationData, notify } from '@elementor/editor-notifications';
 import { blockCommand } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
@@ -71,7 +71,13 @@ function blockMenuPaste( args: PasteArgs & { containers?: V1Element[] } ): boole
 		return false;
 	}
 
-	return blockIfMisplaced( describeData( clipboardElements ), args.containers ?? [ args.container ] );
+	const source = describeData( clipboardElements );
+
+	if ( ! source.hasMenu ) {
+		source.hasMenu = clipboardElements.some( ( el ) => !! el?.id && !! getMenuDescendantId( el.id ) );
+	}
+
+	return blockIfMisplaced( source, args.containers ?? [ args.container ] );
 }
 
 function describeData( elements: ( ElementData | undefined )[] ): MenuSource {
