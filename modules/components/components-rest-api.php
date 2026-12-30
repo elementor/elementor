@@ -296,6 +296,9 @@ class Components_REST_API {
 				'name' => $component['title'],
 				'uid' => $component['uid'],
 				'isArchived' => $component['is_archived'] ?? false,
+				'hasMenu' => $component['has_menu'] ?? false,
+				'hasMenuOutsideSubmenus' => $component['has_menu_outside_submenus'] ?? false,
+				'hasLink' => $component['has_link'] ?? false,
 			] )
 		->all() );
 
