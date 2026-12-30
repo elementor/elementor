@@ -62,7 +62,7 @@ export function EditorExperienceOptIn() {
 				</Typography>
 				<Typography variant="body2" color="text.secondary" sx={ { mt: 1 } }>
 					{ __(
-						'Find elements faster, access your favorite tools more easily, and enjoy a cleaner workspace.',
+						'Explore the updated Editor workspace with a new sidebar, faster navigation, and a more intuitive way to build with Atomic Elements and AI workflows.',
 						'elementor'
 					) }
 					<br />

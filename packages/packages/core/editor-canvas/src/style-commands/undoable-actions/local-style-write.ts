@@ -5,7 +5,12 @@ import {
 	getElementStyles,
 	updateElementStyle,
 } from '@elementor/editor-elements';
-import { getVariantByMeta, type StyleDefinition, type StyleDefinitionID } from '@elementor/editor-styles';
+import {
+	getVariantByMeta,
+	type StyleDefinition,
+	type StyleDefinitionID,
+	type StyleDefinitionVariant,
+} from '@elementor/editor-styles';
 import { ELEMENTS_STYLES_RESERVED_LABEL } from '@elementor/editor-styles-repository';
 import { undoable } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
@@ -19,6 +24,7 @@ export const LOCAL_STYLE_META = {
 
 type LocalStyleWriteArgs = {
 	elementId: ElementID;
+	meta?: StyleDefinitionVariant[ 'meta' ];
 	write: ( styleId?: StyleDefinitionID ) => StyleDefinitionID | undefined;
 };
 
@@ -36,8 +42,8 @@ export const undoableLocalStyleWrite = undoable(
 
 			return { elementId, previousStyle, writtenStyleId };
 		},
-		undo: ( _: LocalStyleWriteArgs, revertData: LocalStyleRevertData ) => {
-			restoreLocalStyle( revertData );
+		undo: ( { meta }: LocalStyleWriteArgs, revertData: LocalStyleRevertData ) => {
+			restoreLocalStyle( revertData, meta );
 		},
 	},
 	{ title: __( 'Edit style', 'elementor' ) }
@@ -50,7 +56,10 @@ export function findLocalStyle( elementId: ElementID ): StyleDefinition | undefi
 	return localStyle ? structuredClone( localStyle ) : undefined;
 }
 
-function restoreLocalStyle( { elementId, previousStyle, writtenStyleId }: LocalStyleRevertData ) {
+function restoreLocalStyle(
+	{ elementId, previousStyle, writtenStyleId }: LocalStyleRevertData,
+	meta: StyleDefinitionVariant[ 'meta' ] = LOCAL_STYLE_META
+) {
 	if ( ! previousStyle ) {
 		if ( writtenStyleId ) {
 			deleteElementStyle( elementId, writtenStyleId );
@@ -65,12 +74,12 @@ function restoreLocalStyle( { elementId, previousStyle, writtenStyleId }: LocalS
 		return;
 	}
 
-	const previousVariant = getVariantByMeta( previousStyle, LOCAL_STYLE_META );
+	const previousVariant = getVariantByMeta( previousStyle, meta );
 
 	updateElementStyle( {
 		elementId,
 		styleId: previousStyle.id,
-		meta: LOCAL_STYLE_META,
+		meta,
 		props: previousVariant?.props ?? {},
 		custom_css: previousVariant?.custom_css ?? null,
 		mode: 'replace',

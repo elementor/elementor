@@ -1,4 +1,4 @@
-import { type V1Element } from '@elementor/editor-elements';
+import { getMenuDescendantId, type V1Element } from '@elementor/editor-elements';
 
 import { getElementType } from '../form-structure/utils';
 
@@ -61,6 +61,10 @@ function containerContainsMenu( container: V1Element | undefined, search: Pick< 
 
 	if ( type === SUBMENU_ELEMENT_TYPE && search.skipSubmenus ) {
 		return false;
+	}
+
+	if ( ! search.skipSubmenus && type === 'e-component' && container.id && getMenuDescendantId( container.id ) ) {
+		return true;
 	}
 
 	return ( container.children ?? [] ).some( ( child ) => containerContainsMenu( child, search ) );
