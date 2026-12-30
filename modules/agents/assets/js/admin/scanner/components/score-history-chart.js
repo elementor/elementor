@@ -284,7 +284,7 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 								? { fontSize: 20, fontWeight: 600, lineHeight: '26px', letterSpacing: '0.15px', mt: 0.25 }
 								: undefined }
 						>
-							{ `${ Math.round( point.score ) } / ${ READINESS_SCORE_MAX }` }
+							{ Math.round( point.score ) }
 						</Typography>
 						{ hasMultipleScans && (
 							<Box mt={ 0.75 } pt={ 0.75 } minWidth={ tooltipScansWidth } sx={ { borderTop: `1px solid ${ TOOLTIP_LIST_BORDER }` } }>
