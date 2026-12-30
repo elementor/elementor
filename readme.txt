@@ -245,6 +245,10 @@ Performance is a priority in every release. Atomic Elements render with a single
 
 == Changelog ==
 
+= 4.4.6 - 2026-12-30 =
+
+* Tweak: Improved compatibility with the WordPress MCP Adapter
+
 = 4.4.5 - 2026-12-29 =
 
 * Tweak: Added the variable type to the variable popover header
