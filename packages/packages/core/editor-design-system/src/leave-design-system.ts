@@ -67,21 +67,17 @@ function leaveForDestination( proceed: () => void ) {
 		.then( proceed );
 }
 
-// Design System can be opened from Site Settings, which leaves the kit as the current document. When the kit is also
-// the initial document there is no page to return to, and closing Site Settings would exit the editor.
 function isSiteSettingsOpenOverPage() {
 	const currentDocument = getV1CurrentDocument();
+	const isKitOpen = currentDocument?.config.type === KIT_DOCUMENT_TYPE;
+	const hasPageToReturnTo = currentDocument?.id !== getV1DocumentsManager().getInitialId();
 
-	return (
-		currentDocument?.config.type === KIT_DOCUMENT_TYPE &&
-		currentDocument.id !== getV1DocumentsManager().getInitialId()
-	);
+	return isKitOpen && hasPageToReturnTo;
 }
 
 async function returnToPageForNavigation( proceed: () => void ) {
 	await runCommand( 'panel/global/close' ).catch( () => {} );
 
-	// The command also resolves when the user picks "Don't leave" in the unsaved-changes dialog.
 	if ( isSiteSettingsOpenOverPage() ) {
 		return;
 	}
