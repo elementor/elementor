@@ -711,9 +711,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_horizontal_scroll__prop_defaults_to_false_and_switch_sits_under_menu_items_in_content() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$schema = $this->get_config( 'e-menu' )['atomic_props_schema'];
 		$content_items = $this->get_section( 'content' )['value']['items'];
@@ -746,9 +743,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_render__horizontal_scroll_attribute_only_emitted_when_enabled() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$default_html = $this->render_menu();
 		$disabled_html = $this->render_menu( [
