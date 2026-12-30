@@ -14,14 +14,18 @@ use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Detaches_Booted_Module_Render_Hooks;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
 require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+require_once __DIR__ . '/../fixtures/detaches-booted-module-render-hooks.php';
 
 class Test_Widget_Render_Classes extends Elementor_Test_Base {
+	use Detaches_Booted_Module_Render_Hooks;
+
 	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
 	const MIGRATIONS_DIR = __DIR__ . '/../../../../../../migrations/';
 	const LOCAL_CLASS = 'e-label-local';
@@ -42,6 +46,7 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		);
 		$this->registry->register( $this->icon_button_fixture() );
 
+		$this->detach_booted_module_render_hooks();
 		$rendered_parts = new Rendered_Widget_Parts();
 		$rendered_parts->register_hooks();
 		$native_widgets = Native_Widgets::make( [] );

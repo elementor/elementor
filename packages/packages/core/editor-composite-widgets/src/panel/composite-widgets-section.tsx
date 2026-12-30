@@ -3,33 +3,15 @@ import { useEffect } from 'react';
 import { type MyWidgetsSectionProps, type MyWidgetsSectionStatus } from '@elementor/editor-elements-panel';
 import { hasProInstalled } from '@elementor/utils';
 
-import { CompositeWidgetsList } from './composite-widgets-list';
 import { CompositeWidgetsPromo } from './composite-widgets-promo';
-import { filterCompositeWidgets } from './filter-composite-widgets';
-import { useListedCompositeWidgets } from './use-listed-composite-widgets';
 
-export function CompositeWidgetsSection( { searchQuery = '', onClearSearch, onStatusChange }: MyWidgetsSectionProps ) {
-	const definitions = useListedCompositeWidgets();
-	const status = getStatus( hasProInstalled(), definitions.length > 0 );
-	const resultsCount = filterCompositeWidgets( definitions, searchQuery ).length;
+// Core only promotes: Pro registers its own section, which lists the widgets.
+export function CompositeWidgetsSection( { onStatusChange }: MyWidgetsSectionProps ) {
+	const status: MyWidgetsSectionStatus = hasProInstalled() ? 'empty' : 'promotion';
 
 	useEffect( () => {
-		onStatusChange?.( status, resultsCount );
-	}, [ status, resultsCount, onStatusChange ] );
+		onStatusChange?.( status, 0 );
+	}, [ status, onStatusChange ] );
 
-	if ( status === 'promotion' ) {
-		return <CompositeWidgetsPromo />;
-	}
-
-	return status === 'listed' ? (
-		<CompositeWidgetsList searchQuery={ searchQuery } onClearSearch={ onClearSearch } />
-	) : null;
-}
-
-function getStatus( hasPro: boolean, hasWidgets: boolean ): MyWidgetsSectionStatus {
-	if ( ! hasPro ) {
-		return 'promotion';
-	}
-
-	return hasWidgets ? 'listed' : 'empty';
+	return status === 'promotion' ? <CompositeWidgetsPromo /> : null;
 }

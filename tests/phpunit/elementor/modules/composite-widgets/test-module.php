@@ -12,12 +12,15 @@ use Elementor\Modules\CompositeWidgets\Definitions\Cache\Definitions_Revision;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
+use Elementor\Modules\CompositeWidgets\Handlers\Registry_Widget_Handler;
+use Elementor\Modules\CompositeWidgets\Handlers\Widget_Handlers;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Detaches_Booted_Module_Render_Hooks;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -29,8 +32,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/fixtures/settings-widget-fixture.php';
 require_once __DIR__ . '/fixtures/site-definition-fixture.php';
 require_once __DIR__ . '/fixtures/composite-widget-id.php';
+require_once __DIR__ . '/fixtures/detaches-booted-module-render-hooks.php';
 
 class Test_Module extends Elementor_Test_Base {
+	use Detaches_Booted_Module_Render_Hooks;
+
 	const ICON_BUTTON_ID = Composite_Widget_Id::CORE_PREFIX . 'icon-button';
 	const THIRD_PARTY_ID = Composite_Widget_Id::ACME_PREFIX . 'badge';
 	const LOCKING_WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'card';
@@ -372,10 +378,11 @@ class Test_Module extends Elementor_Test_Base {
 	/**
 	 * @dataProvider site_widget_render_provider
 	 */
-	public function test_frontend_render__renders_site_widget_copies_only_when_a_provider_registers_them( bool $is_registered, ?bool $provider_answer, bool $is_copy_rendered ) {
+	public function test_frontend_render__renders_site_widget_copies_only_when_a_provider_handles_them( bool $is_registered, ?bool $provider_answer, bool $is_copy_rendered ) {
 		// Arrange.
 		if ( $is_registered ) {
 			$this->register_site_widget();
+			$this->given_a_provider_renders_site_widgets();
 		}
 
 		$this->given_filter_answer( Module::CAN_INSERT_FILTER, $provider_answer );
@@ -421,7 +428,11 @@ class Test_Module extends Elementor_Test_Base {
 			Site_Definition_Fixture::definition() + $added
 		) );
 		$this->detach_booted_module_render_hooks();
-		new Module();
+		$module = new Module();
+		add_action( Module::REGISTER_HANDLERS_HOOK, fn ( Widget_Handlers $handlers ) => $handlers->register(
+			Widget_Definition::GROUP_SITE,
+			new Registry_Widget_Handler( fn () => $module->get_registry()->all() )
+		) );
 		$site_copy = $this->create_element( [
 			'id' => 'sitecopy',
 			'part' => 'root',
@@ -463,6 +474,37 @@ class Test_Module extends Elementor_Test_Base {
 			'registered, no provider answer' => [ true, null, true ],
 			'registered, provider refuses new copies and part edits' => [ true, false, true ],
 			'no provider (Pro missing or deactivated)' => [ false, null, false ],
+		];
+	}
+
+	/**
+	 * @dataProvider code_widget_render_provider
+	 */
+	public function test_frontend_render__renders_code_widget_copies_only_while_registered( string $widget_id, bool $is_copy_rendered ) {
+		// Arrange.
+		$this->detach_booted_module_render_hooks();
+		new Module();
+		$copy = $this->create_element( [
+			'id' => 'codecopy',
+			'part' => 'root',
+			'widget' => [
+				'id' => $widget_id,
+				'version' => 1,
+			],
+		] );
+
+		// Act.
+		$html = $this->render( $copy );
+
+		// Assert.
+		$this->assertSame( $is_copy_rendered, false !== strpos( $html, 'codecopy' ) );
+	}
+
+	public function code_widget_render_provider(): array {
+		return [
+			'a registered core widget' => [ self::ICON_BUTTON_ID, true ],
+			'an unknown core widget' => [ Composite_Widget_Id::build( 'removed' ), false ],
+			'an unregistered third-party widget' => [ self::UNREGISTERED_WIDGET_ID, false ],
 		];
 	}
 
@@ -527,23 +569,23 @@ class Test_Module extends Elementor_Test_Base {
 		remove_all_filters( Native_Widgets::NATIVE_WIDGETS_FILTER );
 		remove_all_filters( Module::CAN_INSERT_FILTER );
 		remove_all_filters( Module::CAN_EDIT_PARTS_FILTER );
+		remove_all_actions( Module::REGISTER_HANDLERS_HOOK );
 
 		parent::tearDown();
+	}
+
+	private function given_a_provider_renders_site_widgets(): void {
+		add_action( Module::REGISTER_HANDLERS_HOOK, function ( Widget_Handlers $handlers ) {
+			$handlers->register( Widget_Definition::GROUP_SITE, new Registry_Widget_Handler( fn () => [
+				Site_Definition_Fixture::WIDGET_ID => Site_Definition_Fixture::definition(),
+			] ) );
+		} );
 	}
 
 	private function given_filter_answer( string $filter, ?bool $answer ): void {
 		if ( null !== $answer ) {
 			add_filter( $filter, fn ( bool $default, array $definition ) => Widget_Definition::SOURCE_SITE === $definition['source'] ? $answer : $default, 10, 2 );
 		}
-	}
-
-	/**
-	 * The module booted with the plugin keeps its compiled definitions in memory, built before this test
-	 * registered its site widget, so its visibility hooks would hide the copy.
-	 */
-	private function detach_booted_module_render_hooks(): void {
-		remove_all_actions( 'elementor/frontend/before_render' );
-		remove_all_actions( 'elementor/frontend/after_render' );
 	}
 
 	private function create_element( array $data ) {

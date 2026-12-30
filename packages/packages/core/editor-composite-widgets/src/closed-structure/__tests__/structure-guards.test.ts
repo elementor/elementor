@@ -1,12 +1,15 @@
 import { createHooksRegistry, setupHooksRegistry, type WindowWithHooks } from 'test-utils';
 import { notify } from '@elementor/editor-notifications';
 
+import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import { initStructureGuards } from '../structure-guards';
 import { WIDGET_STRUCTURE_ORIGIN } from '../widget-structure-origin';
 import {
 	cleanupClosedStructureFixture,
 	type ClosedStructureFixture,
 	setupClosedStructureFixture,
+	WIDGET_DEFINITION,
+	WIDGET_ID,
 } from './closed-structure-fixture';
 
 jest.mock( '@elementor/editor-notifications' );
@@ -191,6 +194,31 @@ describe( 'initStructureGuards', () => {
 
 			// Assert.
 			expect( result ).toBe( true );
+		} );
+
+		it.each( [
+			[ 'a placeholder root', 'unknownRoot' ],
+			[ 'a container holding a placeholder root', 'document' ],
+		] as const )( 'blocks %s with its own notification', ( __, elementKey ) => {
+			// Act.
+			const result = runHook( command, { container: fixture[ elementKey ] } );
+
+			// Assert.
+			expect( result ).toBe( false );
+			expect( notify ).toHaveBeenCalledWith(
+				expect.objectContaining( { id: 'composite-widget-new-copy-blocked' } )
+			);
+		} );
+
+		it( 'blocks a root whose widget can’t be inserted', () => {
+			// Arrange.
+			setCompositeWidgetDefinitions( { [ WIDGET_ID ]: { ...WIDGET_DEFINITION, insertable: false } } );
+
+			// Act.
+			const result = runHook( command, { container: fixture.root } );
+
+			// Assert.
+			expect( result ).toBe( false );
 		} );
 	} );
 } );

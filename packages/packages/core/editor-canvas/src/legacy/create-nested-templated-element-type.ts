@@ -3,8 +3,10 @@ import { ELEMENT_STYLE_CHANGE_EVENT, type V1ElementModelProps } from '@elementor
 import { computeHtmlTag } from '../renderers/compute-html-tag';
 import { type DomRenderer } from '../renderers/create-dom-renderer';
 import { signalizedProcess } from '../utils/signalized-process';
+import { bindProPromotionActions, unbindProPromotionActions } from './bind-pro-promotion-actions';
 import { createPendingElement } from './create-pending-element';
 import { canBeTemplated, type TemplatedElementConfig } from './create-templated-element-type';
+import { getElementPlaceholder, withoutPlaceholderBehaviors } from './element-placeholder';
 import { addElementRenderContext } from './element-render-context';
 import {
 	createAfterRender,
@@ -115,14 +117,33 @@ export function createNestedTemplatedElementView( {
 	const parentRenderChildren = AtomicElementBaseView.prototype._renderChildren;
 	const parentOpenEditingPanel = AtomicElementBaseView.prototype._openEditingPanel;
 	const parentAddElement = AtomicElementBaseView.prototype.addElement;
+	const parentBehaviors = AtomicElementBaseView.prototype.behaviors;
+	const parentGetContextMenuGroups = AtomicElementBaseView.prototype.getContextMenuGroups;
 
 	return AtomicElementBaseView.extend( {
 		_abortController: null as AbortController | null,
 		_lastResolvedSettingsHash: null as string | null,
 		_lastRenderedStyles: STYLES_REFERENCE_UNTRACKED as typeof STYLES_REFERENCE_UNTRACKED | ElementModel[ 'styles' ],
 		_domUpdateWasSkipped: false,
+		_placeholder: null as string | null,
 
 		template: false,
+
+		// Marionette builds behaviors before Backbone assigns `this.model`.
+		behaviors() {
+			const behaviors = parentBehaviors.call( this );
+			const model = this.model ?? this.options?.model;
+
+			return model && getElementPlaceholder( model ) !== null
+				? withoutPlaceholderBehaviors( behaviors )
+				: behaviors;
+		},
+
+		getContextMenuGroups() {
+			const groups = parentGetContextMenuGroups.call( this );
+
+			return this._placeholder !== null ? groups.filter( ( group ) => group.name !== 'save' ) : groups;
+		},
 
 		attributes() {
 			return {
@@ -168,6 +189,12 @@ export function createNestedTemplatedElementView( {
 		},
 
 		_afterRender() {
+			if ( this._placeholder ) {
+				bindProPromotionActions( this );
+			} else {
+				unbindProPromotionActions( this );
+			}
+
 			createAfterRender( this );
 			this.dispatchPreviewEvent( 'elementor/element/rendered' );
 
@@ -204,6 +231,7 @@ export function createNestedTemplatedElementView( {
 			const model = this.model;
 
 			this.triggerMethod( 'before:render:template' );
+			this._syncPlaceholder();
 
 			const process = signalizedProcess( this._abortController?.signal as AbortSignal )
 				.then( ( _, signal ) => {
@@ -252,6 +280,7 @@ export function createNestedTemplatedElementView( {
 					}
 
 					this._attachTwigContent( html );
+					this._attachPlaceholder();
 				} );
 
 			await process.execute();
@@ -259,6 +288,43 @@ export function createNestedTemplatedElementView( {
 			this.bindUIElements();
 
 			this.triggerMethod( 'render:template' );
+		},
+
+		// A state change must re-render even when the settings didn't change.
+		_syncPlaceholder() {
+			const placeholder = getElementPlaceholder( this.model );
+
+			if ( placeholder === this._placeholder ) {
+				return;
+			}
+
+			if ( this._placeholder === '' ) {
+				this.$el.get( 0 )?.style.removeProperty( 'display' );
+			}
+
+			this._placeholder = placeholder;
+			this._lastResolvedSettingsHash = null;
+		},
+
+		// The rendered wrapper keeps its id and editor classes, so selection and the handles still work.
+		_attachPlaceholder() {
+			if ( this._placeholder === null ) {
+				return;
+			}
+
+			const el = this.$el.get( 0 );
+
+			if ( ! el ) {
+				return;
+			}
+
+			const overlayHTML = this.getHandlesOverlay()?.get( 0 )?.outerHTML ?? '';
+
+			el.innerHTML = overlayHTML + this._placeholder;
+
+			if ( this._placeholder === '' ) {
+				el.style.display = 'none';
+			}
 		},
 
 		afterSettingsResolve( settings: { [ key: string ]: unknown } ) {
@@ -311,6 +377,10 @@ export function createNestedTemplatedElementView( {
 		},
 
 		async _renderChildren() {
+			if ( this._placeholder !== null ) {
+				return;
+			}
+
 			if ( this._shouldReuseChildren() ) {
 				rerenderExistingChildren( this );
 			} else {
@@ -375,6 +445,7 @@ export function createNestedTemplatedElementView( {
 		},
 
 		onDestroy() {
+			unbindProPromotionActions( this );
 			this.dispatchPreviewEvent( 'elementor/element/destroy' );
 		},
 

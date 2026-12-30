@@ -21,7 +21,7 @@ class Legacy_Panel_Widgets {
 	const CATEGORY = Elements_Manager::CATEGORY_ATOMIC_WIDGETS;
 	const SETTINGS_KEY = 'compositeWidgetsPanelItems';
 	const ICON = 'eicon-composite-widgets';
-	const PROMOTION_URL = 'https://go.elementor.com/go-pro-saved-widgets/';
+	const PROMOTION_URL = 'https://go.elementor.com/go-pro-custom-widgets/';
 
 	public function register_hooks(): void {
 		add_action( 'elementor/elements/categories_registered', fn ( Elements_Manager $elements_manager ) => $this->register_category( $elements_manager ) );

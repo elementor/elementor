@@ -2,6 +2,10 @@
 
 namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Handlers\Registry_Widget_Handler;
+use Elementor\Modules\CompositeWidgets\Handlers\Widget_Handlers;
+use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Structure_View;
 use Elementor\Plugin;
@@ -33,7 +37,7 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$post_id = $this->given_document_with_widget( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID );
 
 		// Act.
-		$result = $this->make_ability()->execute( [ 'post_id' => $post_id ] );
+		$result = $this->make_ability_with_widget_styles()->execute( [ 'post_id' => $post_id ] );
 
 		// Assert.
 		$root = $result['elements'][0];
@@ -42,6 +46,7 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$this->assertSame( [
 			'id' => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID,
 			'version' => Composite_Widgets_Registry_Factory::WIDGET_VERSION,
+			'values' => [ 'presets' => [ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID ] ],
 		], $root['widget'] );
 		$this->assertSame( 'root', $root['part'] );
 		$this->assertSame( 'title', $title['part'] );
@@ -215,6 +220,11 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		// Arrange.
 		$this->act_as_admin();
 		$post_id = $this->given_document_with_widget( Composite_Widgets_Registry_Factory::SITE_WIDGET_ID );
+
+		if ( $is_registered ) {
+			$this->given_a_provider_renders_site_widgets();
+		}
+
 		$ability = $is_registered ? $this->make_ability_with_widget_styles() : new Get_Structure_Ability( null, null, Composite_Widgets_Registry_Factory::make_without_site_widgets() );
 
 		// Act.
@@ -248,6 +258,32 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 			'registered by its provider' => [ true, false ],
 			'no provider (Pro missing or deactivated)' => [ false, true ],
 		];
+	}
+
+	public function test_execute__returns_only_the_root_of_an_unregistered_code_widget() {
+		// Arrange.
+		$this->act_as_admin();
+		$widget_id = Composite_Widget_Id::ACME_PREFIX . 'removed';
+		$post_id = $this->given_document_with_widget( $widget_id );
+
+		// Act.
+		$root = $this->make_ability_with_widget_styles()->execute( [ 'post_id' => $post_id ] )['elements'][0];
+
+		// Assert.
+		$this->assertSame( [
+			'id' => $widget_id,
+			Widget_Structure_View::UNAVAILABLE_KEY => Widget_Structure_View::UNAVAILABLE_NOT_REGISTERED,
+		], $root['widget'] );
+		$this->assertArrayNotHasKey( 'elements', $root );
+	}
+
+	private function given_a_provider_renders_site_widgets(): void {
+		add_action( Composite_Widgets_Module::REGISTER_HANDLERS_HOOK, function ( Widget_Handlers $handlers ) {
+			$handlers->register(
+				Widget_Definition::GROUP_SITE,
+				new Registry_Widget_Handler( fn () => Composite_Widgets_Registry_Factory::make()->all() )
+			);
+		} );
 	}
 
 	private function make_ability(): Get_Structure_Ability {

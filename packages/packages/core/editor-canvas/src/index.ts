@@ -30,6 +30,11 @@ export {
 	registerElementRenderClassesResolver,
 	registerElementRenderContextResolver,
 } from './legacy/element-render-context';
+export {
+	type ElementPlaceholderResolver,
+	getElementPlaceholder,
+	registerElementPlaceholderResolver,
+} from './legacy/element-placeholder';
 export { waitForChildrenToComplete } from './legacy/twig-rendering-utils';
 export * from './legacy/types';
 export { createPropsResolver, type PropsResolver } from './renderers/create-props-resolver';

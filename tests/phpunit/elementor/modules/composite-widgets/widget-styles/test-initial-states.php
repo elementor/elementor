@@ -18,6 +18,7 @@ use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Initial_States;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Detaches_Booted_Module_Render_Hooks;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Initial_State_Handler_Widget_Fixture;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Initial_State_Widget_Fixture;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Position_Dynamic_Tag;
@@ -27,11 +28,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/detaches-booted-module-render-hooks.php';
 require_once __DIR__ . '/../fixtures/initial-state-handler-widget-fixture.php';
 require_once __DIR__ . '/../fixtures/initial-state-widget-fixture.php';
 require_once __DIR__ . '/../fixtures/position-dynamic-tag.php';
 
 class Test_Initial_States extends Elementor_Test_Base {
+	use Detaches_Booted_Module_Render_Hooks;
+
 	const LATE_PRIORITY = 20;
 
 	private Native_Widgets $native_widgets;
@@ -254,6 +258,8 @@ class Test_Initial_States extends Elementor_Test_Base {
 	}
 
 	private function register_render_hooks( Native_Widgets $native_widgets ): void {
+		$this->detach_booted_module_render_hooks();
+
 		$definition = Initial_State_Widget_Fixture::definition()->build();
 		$rendered_parts = new Rendered_Widget_Parts();
 		$resolved_settings = new Resolved_Widget_Settings( $native_widgets );

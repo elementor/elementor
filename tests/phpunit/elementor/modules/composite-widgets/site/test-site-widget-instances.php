@@ -33,28 +33,6 @@ class Test_Site_Widget_Instances extends TestCase {
 		];
 	}
 
-	/**
-	 * @dataProvider unavailable_provider
-	 */
-	public function test_is_unavailable__only_for_a_site_widget_no_provider_registered( array $element_data, array $definitions_by_id, bool $expected ) {
-		// Act.
-		$result = Site_Widget_Instances::is_unavailable( $element_data, $definitions_by_id );
-
-		// Assert.
-		$this->assertSame( $expected, $result );
-	}
-
-	public function unavailable_provider(): array {
-		$registered = [ Composite_Widget_Id::build( 'promo-card', 'site' ) => [ 'id' => Composite_Widget_Id::build( 'promo-card', 'site' ) ] ];
-
-		return [
-			'a registered site widget' => [ $this->widget_root( Composite_Widget_Id::build( 'promo-card', 'site' ) ), $registered, false ],
-			'a site widget without a provider' => [ $this->widget_root( Composite_Widget_Id::build( 'promo-card', 'site' ) ), [], true ],
-			'an unregistered code widget' => [ $this->widget_root( Composite_Widget_Id::build( 'removed', 'widgets', 'acme' ) ), [], false ],
-			'an element without a marker' => [ [ 'elType' => 'e-flexbox' ], [], false ],
-		];
-	}
-
 	private function widget_root( string $widget_id ): array {
 		return [
 			'elType' => 'e-flexbox',
