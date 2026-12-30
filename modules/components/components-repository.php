@@ -3,7 +3,9 @@
 namespace Elementor\Modules\Components;
 
 use Elementor\Core\Utils\Collection;
+use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Documents\Component as Component_Document;
+use Elementor\Modules\Components\PropTypes\Component_Instance_Prop_Type;
 use Elementor\Plugin;
 use Elementor\Core\Base\Document;
 
@@ -26,6 +28,7 @@ class Components_Repository {
 		] );
 
 		$components = [];
+		$elements_by_id = [];
 
 		foreach ( $posts as $post ) {
 			$component = $this->get( $post->ID );
@@ -34,14 +37,53 @@ class Components_Repository {
 				continue;
 			}
 
+			$id = $component->get_main_id();
+			$elements = $component->get_elements_data();
+			$elements_by_id[ $id ] = $elements;
+
 			$components[] = [
-				'id' => $component->get_main_id(),
+				'id' => $id,
 				'title' => $component->get_post()->post_title,
 				'uid' => $component->get_component_uid(),
 				'is_archived' => $component->get_is_archived(),
-				'styles' => $this->extract_styles( $component->get_elements_data() ),
+				'styles' => $this->extract_styles( $elements ),
 			];
 		}
+
+		$resolver = static function ( array $node ) use ( $elements_by_id ): ?array {
+			if ( ! Component_Instance_Prop_Type::is_instance_element( $node ) ) {
+				return null;
+			}
+
+			$component_id = Component_Instance_Prop_Type::extract_component_id( $node['settings'] ?? [] );
+
+			if ( empty( $component_id ) ) {
+				return null;
+			}
+
+			$component_id = (int) $component_id;
+
+			if ( ! isset( $elements_by_id[ $component_id ] ) ) {
+				return null;
+			}
+
+			return [
+				'id' => $component_id,
+				'elements' => $elements_by_id[ $component_id ],
+			];
+		};
+
+		$memo = [];
+
+		foreach ( $components as &$item ) {
+			$id = $item['id'];
+			$flags = Nesting_Guard::inspect_elements( $elements_by_id[ $id ], $resolver, [], [ $id ], $memo );
+
+			$item['has_menu'] = $flags['has_menu'];
+			$item['has_menu_outside_submenus'] = $flags['has_menu_outside_submenus'];
+			$item['has_link'] = $flags['has_link'];
+		}
+		unset( $item );
 
 		return Collection::make( $components );
 	}

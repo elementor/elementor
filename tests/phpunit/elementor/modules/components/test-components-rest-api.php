@@ -116,6 +116,118 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		);
 	}
 
+	public function test_get_components__includes_cycle_safe_nesting_flags() {
+		// Arrange
+		$this->act_as_admin();
+
+		$plain_id = $this->create_test_component( 'Plain Component', [
+			[
+				'id' => 'h1',
+				'elType' => 'widget',
+				'widgetType' => 'e-heading',
+				'settings' => [],
+				'elements' => [],
+			],
+		] );
+
+		$menu_id = $this->create_test_component( 'Menu Component', [
+			[
+				'id' => 'd1',
+				'elType' => 'e-div-block',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'm1',
+						'elType' => 'e-menu',
+						'settings' => [],
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		$submenu_only_id = $this->create_test_component( 'Submenu Only Component', [
+			[
+				'id' => 'sm1',
+				'elType' => 'e-menu-submenu',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'm2',
+						'elType' => 'e-menu',
+						'settings' => [],
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		$link_id = $this->create_test_component( 'Linked Component', [
+			[
+				'id' => 'h2',
+				'elType' => 'widget',
+				'widgetType' => 'e-heading',
+				'settings' => [
+					'link' => [
+						'$$type' => 'link',
+						'value' => [
+							'destination' => [ '$$type' => 'url', 'value' => 'https://example.com' ],
+						],
+					],
+				],
+				'elements' => [],
+			],
+		] );
+
+		$wrapper_id = $this->create_test_component( 'Wrapper Component', [
+			[
+				'id' => 'inst-menu',
+				'elType' => 'widget',
+				'widgetType' => 'e-component',
+				'settings' => [
+					'component_instance' => [
+						'$$type' => 'component-instance',
+						'value' => [
+							'component_id' => [ '$$type' => 'number', 'value' => $menu_id ],
+						],
+					],
+				],
+				'elements' => [],
+			],
+		] );
+
+		// Act
+		$request = new \WP_REST_Request( 'GET', '/elementor/v1/components' );
+		$response = rest_do_request( $request );
+
+		// Assert
+		$this->assertEquals( 200, $response->get_status() );
+		$by_id = [];
+		foreach ( $response->get_data()['data'] as $item ) {
+			$by_id[ $item['id'] ] = $item;
+		}
+
+		$this->assertFalse( $by_id[ $plain_id ]['hasMenu'] );
+		$this->assertFalse( $by_id[ $plain_id ]['hasMenuOutsideSubmenus'] );
+		$this->assertFalse( $by_id[ $plain_id ]['hasLink'] );
+
+		$this->assertTrue( $by_id[ $menu_id ]['hasMenu'] );
+		$this->assertTrue( $by_id[ $menu_id ]['hasMenuOutsideSubmenus'] );
+		$this->assertFalse( $by_id[ $menu_id ]['hasLink'] );
+
+		$this->assertTrue( $by_id[ $submenu_only_id ]['hasMenu'] );
+		$this->assertFalse( $by_id[ $submenu_only_id ]['hasMenuOutsideSubmenus'] );
+		$this->assertFalse( $by_id[ $submenu_only_id ]['hasLink'] );
+
+		$this->assertFalse( $by_id[ $link_id ]['hasMenu'] );
+		$this->assertFalse( $by_id[ $link_id ]['hasMenuOutsideSubmenus'] );
+		$this->assertTrue( $by_id[ $link_id ]['hasLink'] );
+
+		$this->assertTrue( $by_id[ $wrapper_id ]['hasMenu'] );
+		$this->assertTrue( $by_id[ $wrapper_id ]['hasMenuOutsideSubmenus'] );
+		$this->assertFalse( $by_id[ $wrapper_id ]['hasLink'] );
+	}
+
 	public function test_get_styles__returns_empty_array_when_no_components() {
 		// Arrange
 		$this->act_as_admin();
