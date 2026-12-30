@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { StructureLockToggle } from '@elementor/editor-canvas';
 import { getContainer, selectElement, useSelectedElementSettings } from '@elementor/editor-elements';
 import { PanelHeaderTitle } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
@@ -8,7 +9,7 @@ import { __ } from '@wordpress/i18n';
 
 import { findOwnerWidgetRoot } from '../closed-structure/find-locking-widget-root';
 import { CompositeWidgetsEicon } from '../panel/composite-widgets-eicon';
-import { getUserTitle, getWidgetRootTitle } from '../sync/get-element-titles';
+import { getSlotTitle, getUserTitle, getWidgetRootTitle } from '../sync/get-element-titles';
 import { type HeaderTransition, useHeaderTransition } from './use-header-transition';
 
 const PANEL_HEADER_INSET_X = 2;
@@ -91,6 +92,7 @@ export function WidgetHeader() {
 					as={ PanelHeaderTitle }
 					sx={ animate( transition, 'title' ) }
 				/>
+				<HeaderLockToggle rootId={ root.id } />
 			</Stack>
 		);
 	}
@@ -133,11 +135,20 @@ export function WidgetHeader() {
 					/>
 				</ButtonBase>
 				<EllipsisWithTooltip
-					title={ getUserTitle( container.model ) ?? elementType.title }
+					title={ getSlotTitle( container.model ) ?? getUserTitle( container.model ) ?? elementType.title }
 					as={ PanelHeaderTitle }
 					sx={ { maxWidth: '100%', ...animate( transition, 'partName' ) } }
 				/>
 			</Stack>
+			<HeaderLockToggle rootId={ root.id } />
+		</Stack>
+	);
+}
+
+function HeaderLockToggle( { rootId }: { rootId: string } ) {
+	return (
+		<Stack sx={ { marginInlineStart: 'auto', flexShrink: 0 } }>
+			<StructureLockToggle elementId={ rootId } source="header" />
 		</Stack>
 	);
 }

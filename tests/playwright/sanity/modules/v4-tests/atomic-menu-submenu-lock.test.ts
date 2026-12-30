@@ -91,7 +91,7 @@ test.describe( 'Atomic Menu Submenu Pro lock @atomic-widgets', () => {
 	};
 
 	test.beforeEach( async ( { browser, apiRequests }, testInfo ) => {
-		await wpCli( 'wp elementor experiments activate e_atomic_elements,e_nav_menu' );
+		await wpCli( 'wp elementor experiments activate e_atomic_elements' );
 
 		context = await browser.newContext();
 		const page = await context.newPage();

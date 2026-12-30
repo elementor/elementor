@@ -37,6 +37,7 @@ class Template_Rules {
 	const EDITOR_SETTINGS_KEY = 'editor_settings';
 	const EDITOR_TITLE_KEY = 'title';
 	const EDITOR_DECORATIVE_KEY = 'decorative';
+	const SLOT_PART_SUFFIX = ':slot';
 	/**
 	 * The editor-only fields a template node may carry: its layer name and the decorative flag. Insert
 	 * copies them onto each part, so a rename on one copy stays on that copy.
@@ -51,6 +52,7 @@ class Template_Rules {
 		self::WIDGET_TYPE_KEY,
 		Widget_Markers::PART_KEY,
 		Widget_Markers::SLOT_KEY,
+		Widget_Markers::REMOVED_KEY,
 		'settings',
 		self::EDITOR_SETTINGS_KEY,
 		Template_Interactions::KEY,
@@ -61,7 +63,7 @@ class Template_Rules {
 	private Template_Interactions_Rules $interactions_rules;
 	private Parse_Errors $errors;
 
-	/** @var array<string, array{path: string, schema: array}> */
+	/** @var array<string, array{path: string, schema: array, is_slot: bool, is_removed: bool}> */
 	private array $parts = [];
 
 	/** @var array<string, string> Repeater container part => item part */
@@ -80,7 +82,7 @@ class Template_Rules {
 	}
 
 	/**
-	 * @return array<string, array{path: string, schema: array}> Part name => where it is and its element's props schema.
+	 * @return array<string, array{path: string, schema: array, is_slot: bool, is_removed: bool}> Part name => where it is, its element's props schema, whether it's a slot, and whether new widgets start without it.
 	 */
 	public function validate( array $definition, Parse_Errors $errors ): array {
 		$this->errors = $errors;
@@ -127,7 +129,7 @@ class Template_Rules {
 	}
 
 	/**
-	 * @return string[] Part names in the node's subtree, used to compare repeater items.
+	 * @return string[] Part names in the node's subtree, with a suffix on slots, used to compare repeater items.
 	 */
 	private function validate_node( $node, string $path, bool $indexes_parts ): array {
 		if ( ! is_array( $node ) || ! empty( array_intersect_key( $node, array_flip( self::FORBIDDEN_NODE_KEYS ) ) ) ) {
@@ -139,9 +141,10 @@ class Template_Rules {
 		$part = $this->validate_part_name( $node, $path );
 		$is_slot = $this->validate_slot( $node, $path, $part );
 		$part = $this->drop_part_inside_slot( $path, $part );
+		$is_removed = $this->validate_removed( $node, $path, $part );
 
 		if ( null !== $part && $indexes_parts ) {
-			$this->index_part( $part, $path, $schema );
+			$this->index_part( $part, $path, $schema, $is_slot, $is_removed );
 		}
 
 		if ( null !== $schema ) {
@@ -162,7 +165,7 @@ class Template_Rules {
 			$this->validate_no_global_references( $node, $path );
 		}
 
-		$parts = null !== $part ? [ $part ] : [];
+		$parts = null !== $part ? [ $is_slot ? $part . self::SLOT_PART_SUFFIX : $part ] : [];
 		$children_parts = $this->in_slot_scope(
 			$is_slot,
 			fn () => $this->validate_children( $node, $path, $part, $indexes_parts )
@@ -191,6 +194,25 @@ class Template_Rules {
 		$is_container = self::WIDGET_EL_TYPE !== ( $node[ self::EL_TYPE_KEY ] ?? null );
 
 		return $is_enabled && $is_named_part && $is_below_root && $is_container;
+	}
+
+	/**
+	 * Whether a field can remove the part is checked with the fields (`Fields_Rules`).
+	 */
+	private function validate_removed( array $node, string $path, ?string $part ): bool {
+		if ( ! array_key_exists( Widget_Markers::REMOVED_KEY, $node ) ) {
+			return false;
+		}
+
+		$is_enabled = true === $node[ Widget_Markers::REMOVED_KEY ];
+		$is_below_root = self::TEMPLATE_PATH !== $path;
+
+		if ( ! $is_enabled || null === $part || ! $is_below_root ) {
+			$this->errors->add( "{$path}." . Widget_Markers::REMOVED_KEY, Definition_Error_Codes::REMOVED_PART_INVALID );
+			return false;
+		}
+
+		return true;
 	}
 
 	private function drop_part_inside_slot( string $path, ?string $part ): ?string {
@@ -265,7 +287,7 @@ class Template_Rules {
 
 	/**
 	 * Items repeat the same part names: only the first item is indexed, and every later item
-	 * must have the same set of parts as the first one.
+	 * must have the same set of parts and slots as the first one.
 	 */
 	private function validate_repeater_children( array $children, string $path, string $item_part, bool $indexes_parts ): array {
 		$parts = [];
@@ -374,7 +396,7 @@ class Template_Rules {
 	/**
 	 * The element's props schema is kept so field targets can be checked against it later.
 	 */
-	private function index_part( string $part, string $path, ?array $schema ): void {
+	private function index_part( string $part, string $path, ?array $schema, bool $is_slot, bool $is_removed ): void {
 		if ( isset( $this->parts[ $part ] ) ) {
 			$this->errors->add( "{$path}.part", Definition_Error_Codes::PART_DUPLICATE );
 			return;
@@ -383,6 +405,8 @@ class Template_Rules {
 		$this->parts[ $part ] = [
 			'path' => $path,
 			'schema' => $schema ?? [],
+			'is_slot' => $is_slot,
+			'is_removed' => $is_removed,
 		];
 	}
 

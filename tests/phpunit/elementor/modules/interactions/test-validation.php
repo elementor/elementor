@@ -3,8 +3,10 @@
 use ElementorEditorTesting\Elementor_Test_Base;
 
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Source_Store;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Ref_Prop_Type;
 use Elementor\Modules\Interactions\Validation;
 
 require_once __DIR__ . '/utils.php';
@@ -675,6 +677,49 @@ class Test_Validation extends Elementor_Test_Base {
 		$this->assertSame( $stored_effect, $saved['items'][0]['value']['animation']['value']['code_effect'] );
 	}
 
+	public function test_sanitize__keeps_a_stored_code_ref_when_an_editor_save_sends_the_same_code_inline() {
+		// Arrange.
+		$code = '({ element }) => { element.dataset.ran = "1"; }';
+		$ref_option = $this->create_code_effect_option( [ 'code' => Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( $code ) ) ] );
+		$inline_option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => $code ] ] );
+		$stored_effect = $this->create_code_effect( [ $ref_option ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $inline_option ] ) ], 'temp-1' );
+		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$saved = json_decode( $result['elements'][0]['interactions'], true );
+		$this->assertSame( $stored_effect, $saved['items'][0]['value']['animation']['value']['code_effect'] );
+	}
+
+	public function test_sanitize__removes_a_code_ref_to_unknown_code_while_authoring() {
+		// Arrange.
+		$unknown_ref = Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( 'never stored' ) );
+		$option = $this->create_code_effect_option( [ 'code' => $unknown_ref ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $option ] ) ] );
+
+		// Act.
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__keeps_a_code_ref_to_stored_code_while_authoring() {
+		// Arrange.
+		$hash = Code_Effect_Source_Store::put( '({ element }) => { element.dataset.ran = "stored"; }' );
+		$option = $this->create_code_effect_option( [ 'code' => Code_Ref_Prop_Type::make_ref( $hash ) ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $option ] ) ] );
+
+		// Act.
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
+
+		// Assert.
+		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
+	}
+
 	public function test_sanitize__restores_the_stored_param_definition_when_an_editor_save_changes_it() {
 		// Arrange.
 		$stored_effect = $this->create_code_effect();
@@ -934,6 +979,57 @@ class Test_Validation extends Elementor_Test_Base {
 		// Assert.
 		$saved = json_decode( $result['elements'][0]['interactions'], true );
 		$this->assertSame( 'drag', $saved['items'][0]['value']['trigger']['value'] );
+		$this->assertSame( 0, $validation->get_stripped_count() );
+	}
+
+	public function test_get_stripped_count__returns_exact_count_of_dropped_code_effects() {
+		// Arrange.
+		$stored = $this->code_item( [ 'id' => 'stored-1', 'code_effect' => $this->create_code_effect() ] );
+		$dropped_one = $this->code_item( [ 'id' => 'new-1', 'code_effect' => $this->create_code_effect( [ 'code' => 'alert(1)' ] ) ] );
+		$dropped_two = $this->code_item( [ 'id' => 'new-2', 'code_effect' => $this->create_code_effect( [ 'code' => 'alert(2)' ] ) ] );
+		$document = [
+			'elements' => [
+				[
+					'id' => '1',
+					'elType' => 'e-flexbox',
+					'settings' => [],
+					'interactions' => json_encode( [ 'items' => [ $stored, $dropped_one, $dropped_two ], 'version' => 1 ] ),
+				],
+			],
+		];
+		$validation = new Validation( [ 'stored-1' => $stored ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$saved = json_decode( $result['elements'][0]['interactions'], true );
+		$this->assertCount( 1, $saved['items'] );
+		$this->assertSame( 2, $validation->get_stripped_count() );
+	}
+
+	public function test_get_stripped_count__returns_zero_when_authoring_is_active() {
+		// Arrange.
+		$this->act_as_admin();
+		$this->grant_unfiltered_html_in_multisite();
+		$item = $this->code_item( [ 'id' => 'new-1', 'code_effect' => $this->create_code_effect( [ 'code' => 'alert(1)' ] ) ] );
+		$document = [
+			'elements' => [
+				[
+					'id' => '1',
+					'elType' => 'e-flexbox',
+					'settings' => [],
+					'interactions' => json_encode( [ 'items' => [ $item ], 'version' => 1 ] ),
+				],
+			],
+		];
+		$validation = new Validation();
+
+		// Act.
+		Code_Effect_Authoring::run( fn() => $validation->sanitize( $document ) );
+
+		// Assert.
+		$this->assertSame( 0, $validation->get_stripped_count() );
 	}
 
 	public function additional_effects(): array {

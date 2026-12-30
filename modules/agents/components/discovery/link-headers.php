@@ -202,7 +202,7 @@ class Link_Headers extends Feature_Component {
 		$router = $this->module->get_component( 'well_known_router' );
 
 		return $router instanceof Well_Known_Router
-			&& isset( $router->get_active_endpoints()[ $slug ] );
+			&& $router->is_endpoint_active( $slug );
 	}
 
 	private function is_openapi_publishable(): bool {

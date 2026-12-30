@@ -523,6 +523,71 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertTrue( $fired, 'cache_invalidated action must fire on global change' );
 	}
 
+	public function test_global_change__flushes_poppy_document_when_only_poppy_is_enabled() {
+		// Arrange
+		$settings = get_option( Agent_Ready_Settings::OPTION );
+		$settings[ Agent_Ready_Settings::MODULE_LLMS_TXT ]['enabled'] = false;
+		$settings[ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ]['enabled'] = false;
+		$settings[ Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ][ Agent_Ready_Settings::POPPY_ENABLED_KEY ] = true;
+		$settings[ Agent_Ready_Settings::MODULE_BROWSER_TOOLS ]['enabled'] = false;
+		update_option( Agent_Ready_Settings::OPTION, $settings );
+
+		remove_all_actions( 'elementor/core/files/clear_cache' );
+		$module = new Module();
+
+		$transient_key = $module->get_component( 'poppy_json' )->get_transient_key();
+		set_transient( $transient_key, [ 'body' => '{}', 'etag' => '"test"', 'last_modified' => gmdate( 'r' ) ], 900 );
+
+		$purged_urls = [];
+		add_action( 'elementor/agents/purge_urls', static function ( $urls ) use ( &$purged_urls ) {
+			$purged_urls = $urls;
+		} );
+		$llms_invalidations = did_action( 'elementor/agents/llms_txt/cache_invalidated' );
+
+		// Act
+		do_action( 'elementor/core/files/clear_cache' );
+
+		// Assert
+		$this->assertFalse( get_transient( $transient_key ) );
+		$this->assertSame( [ home_url( '/.well-known/poppy.json' ) ], $purged_urls );
+		$this->assertSame( $llms_invalidations, did_action( 'elementor/agents/llms_txt/cache_invalidated' ) );
+	}
+
+	public function test_woocommerce_llms_option_change__invalidates_cached_llms_txt() {
+		$initial_value = '1';
+		$changed_value = '2';
+
+		foreach ( Module::WOOCOMMERCE_LLMS_OPTIONS as $option ) {
+			foreach ( [ 'add', 'update' ] as $change ) {
+				// Arrange
+				delete_option( $option );
+
+				if ( 'update' === $change ) {
+					add_option( $option, $initial_value );
+				}
+
+				$cache = new \Elementor\Modules\Agents\Llms_Cache();
+				$this->module->get_generated_llms_txt();
+				$this->assertNotFalse( $cache->get_llms() );
+
+				// Act
+				update_option( $option, $changed_value );
+
+				// Assert
+				$this->assertFalse( $cache->get_llms(), "Cache must be invalidated on {$option} {$change}" );
+			}
+
+			// Arrange
+			$this->module->get_generated_llms_txt();
+
+			// Act
+			delete_option( $option );
+
+			// Assert
+			$this->assertFalse( $cache->get_llms(), "Cache must be invalidated on {$option} delete" );
+		}
+	}
+
 	public function test_get_llms_txt_content__is_deprecated_and_returns_empty() {
 		// Arrange
 		$this->setExpectedDeprecated( 'Elementor\\Modules\\Agents\\Module::get_llms_txt_content' );

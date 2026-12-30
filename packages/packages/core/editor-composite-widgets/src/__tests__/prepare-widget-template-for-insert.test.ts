@@ -2,7 +2,7 @@ import { buildCompositeWidgetId } from 'test-utils';
 import { type InteractionItemPropValue, type V1ElementData } from '@elementor/editor-elements';
 import { isTempId } from '@elementor/editor-interactions';
 
-import { prepareWidgetTemplateForInsert } from '../prepare-widget-template-for-insert';
+import { preparePartForInsert, prepareWidgetTemplateForInsert } from '../prepare-widget-template-for-insert';
 import { createIconButtonDefinition as createDefinition, GLOBAL_CLASS_ID } from './icon-button-definition-fixture';
 
 function collectIds( element: V1ElementData ): string[] {
@@ -81,6 +81,15 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		expect( result.widget ).toEqual( { id: buildCompositeWidgetId( 'icon-button' ), version: 1 } );
 	} );
 
+	it( 'locks the structure of the root only', () => {
+		// Act.
+		const result = prepareWidgetTemplateForInsert( createDefinition() );
+
+		// Assert.
+		expect( result.structure_locked ).toBe( true );
+		expect( result.elements?.some( ( child ) => 'structure_locked' in child ) ).toBe( false );
+	} );
+
 	it( 'locks every part except the root, and leaves slot content unlocked', () => {
 		// Arrange.
 		const definition = createDefinition();
@@ -101,6 +110,49 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		expect( result.isLocked ).toBeUndefined();
 		expect( [ icon.isLocked, label.isLocked, slot.isLocked ] ).toEqual( [ true, true, true ] );
 		expect( slot.elements?.[ 0 ].isLocked ).toBeUndefined();
+	} );
+
+	it( 'leaves out removed parts and the removed parts inside other parts', () => {
+		// Arrange.
+		const definition = createDefinition();
+
+		definition.template.elements?.push(
+			{ elType: 'e-flexbox', part: 'extra', slot: true, removed: true },
+			{
+				elType: 'e-flexbox',
+				part: 'panel',
+				elements: [ { elType: 'widget', widgetType: 'e-heading', part: 'note', removed: true } ],
+			}
+		);
+
+		// Act.
+		const result = prepareWidgetTemplateForInsert( definition );
+
+		// Assert.
+		const parts = ( result.elements ?? [] ).map( ( child ) => child.part );
+
+		expect( parts ).not.toContain( 'extra' );
+		expect( parts ).toContain( 'panel' );
+		expect( result.elements?.find( ( child ) => child.part === 'panel' )?.elements ).toEqual( [] );
+	} );
+
+	it( 'inserts a removed part on its own, without the flag and without the removed parts inside it', () => {
+		// Act.
+		const result = preparePartForInsert( {
+			elType: 'e-flexbox',
+			part: 'panel',
+			removed: true,
+			elements: [
+				{ elType: 'widget', widgetType: 'e-heading', part: 'title' },
+				{ elType: 'widget', widgetType: 'e-heading', part: 'note', removed: true },
+			],
+		} );
+
+		// Assert.
+		expect( result.part ).toBe( 'panel' );
+		expect( result.isLocked ).toBe( true );
+		expect( result ).not.toHaveProperty( 'removed' );
+		expect( result.elements?.map( ( child ) => child.part ) ).toEqual( [ 'title' ] );
 	} );
 
 	it( 'copies the template layer names and decorative flag onto each copy, separately', () => {
@@ -126,6 +178,32 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		] );
 		expect( second.elements?.[ 0 ].editor_settings ).toEqual( { title: 'Plan icon', decorative: true } );
 		expect( icon.editor_settings ).toEqual( { title: 'Plan icon', decorative: true } );
+	} );
+
+	it( 'drops the template layer name of a slot and keeps its other editor settings', () => {
+		// Arrange.
+		const definition = createDefinition();
+
+		definition.template.elements?.push(
+			{ elType: 'e-flexbox', part: 'first', slot: true, editor_settings: { title: 'first-panel' } },
+			{
+				elType: 'e-flexbox',
+				part: 'second',
+				slot: true,
+				editor_settings: { title: 'second-panel', decorative: true },
+				elements: [ { elType: 'widget', widgetType: 'e-heading', editor_settings: { title: 'Slot heading' } } ],
+			}
+		);
+
+		// Act.
+		const result = prepareWidgetTemplateForInsert( definition );
+
+		// Assert.
+		const [ , , first, second ] = result.elements ?? [];
+
+		expect( first.editor_settings?.title ).toBeUndefined();
+		expect( second.editor_settings ).toEqual( { decorative: true } );
+		expect( second.elements?.[ 0 ].editor_settings ).toEqual( { title: 'Slot heading' } );
 	} );
 
 	it( 'does not mutate the definition template', () => {

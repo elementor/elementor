@@ -125,6 +125,18 @@ describe( 'ControlToggleButtonGroup', () => {
 		} );
 	} );
 
+	it( 'should let full width columns shrink below their content, so long labels do not overflow', () => {
+		// Act.
+		renderControlToggleButtonGroup(
+			<ControlToggleButtonGroup value={ 1 } items={ mockBaseItems } onChange={ jest.fn() } exclusive fullWidth />
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'group' ) ).toHaveStyle( {
+			gridTemplateColumns: `repeat(${ mockBaseItems.length }, minmax(0, 1fr))`,
+		} );
+	} );
+
 	it( 'should render selected buttons corresponding to value', () => {
 		// Arrange.
 		const onChange = jest.fn();

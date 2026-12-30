@@ -122,6 +122,20 @@ export function setupRepeaterFixture(): RepeaterFixture {
 	return { root, features, heading, items, icons, texts };
 }
 
+export function addSlotToItems( fixture: RepeaterFixture ): V1Element[] {
+	return fixture.items.map( ( item, index ) => {
+		const slot = createMockElement( {
+			model: { id: `feature-slot-${ index }`, elType: 'e-flexbox', part: 'feature_slot', slot: true },
+			parent: item,
+		} );
+
+		item.children?.push( slot );
+		item.model.set( 'elements', ( item.children ?? [] ).map( ( { model } ) => model ) as never );
+
+		return slot;
+	} );
+}
+
 export function removePartFromItems( fixture: RepeaterFixture, part: string ) {
 	fixture.items.forEach( ( item ) => {
 		if ( item.children ) {

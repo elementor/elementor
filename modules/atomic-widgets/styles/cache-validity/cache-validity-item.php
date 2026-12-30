@@ -13,6 +13,11 @@ class Cache_Validity_Item {
 	const CACHE_KEY_PREFIX = 'elementor_atomic_cache_validity__';
 	const RUNTIME_CACHE_GROUP = 'elementor_atomic_cache_validity';
 
+	/**
+	 * @var array<string, array>|null Stored tree of each changed root, or null when writes are not deferred.
+	 */
+	private static ?array $deferred_base_trees = null;
+
 	private string $root;
 
 	public function __construct( string $root ) {
@@ -27,6 +32,27 @@ class Cache_Validity_Item {
 		}
 
 		wp_cache_delete( substr( $option, strlen( self::CACHE_KEY_PREFIX ) ), self::RUNTIME_CACHE_GROUP );
+	}
+
+	public static function defer_writes( callable $callback ): void {
+		if ( null !== self::$deferred_base_trees ) {
+			$callback();
+
+			return;
+		}
+
+		self::$deferred_base_trees = [];
+
+		try {
+			$callback();
+		} finally {
+			$base_trees = self::$deferred_base_trees;
+			self::$deferred_base_trees = null;
+
+			foreach ( $base_trees as $root => $base_tree ) {
+				( new self( (string) $root ) )->write_deferred_data( $base_tree );
+			}
+		}
 	}
 
 	/**
@@ -311,10 +337,44 @@ class Cache_Validity_Item {
 			return;
 		}
 
+		if ( null !== self::$deferred_base_trees ) {
+			self::$deferred_base_trees[ $this->root ] ??= $this->get_stored_data();
+			wp_cache_set( $this->root, $data, self::RUNTIME_CACHE_GROUP );
+
+			return;
+		}
+
 		// setting autoload with false to avoid unnecessary memory usage
 		update_option( self::CACHE_KEY_PREFIX . $this->root, $data, false );
 
 		wp_cache_set( $this->root, $data, self::RUNTIME_CACHE_GROUP );
+	}
+
+	private function write_deferred_data( array $base_tree ): void {
+		$data = $this->get_stored_data();
+
+		$this->forget_cached_data();
+
+		// Another request changed the tree. Writing ours could revive styles it invalidated, so they regenerate instead.
+		if ( $this->get_stored_data() !== $base_tree ) {
+			return;
+		}
+
+		$this->update_stored_data( $data );
+	}
+
+	private function forget_cached_data(): void {
+		$option = self::CACHE_KEY_PREFIX . $this->root;
+
+		wp_cache_delete( $this->root, self::RUNTIME_CACHE_GROUP );
+		wp_cache_delete( $option, 'options' );
+
+		$notoptions = wp_cache_get( 'notoptions', 'options' );
+
+		if ( isset( $notoptions[ $option ] ) ) {
+			unset( $notoptions[ $option ] );
+			wp_cache_set( 'notoptions', $notoptions, 'options' );
+		}
 	}
 
 	private function delete_stored_data() {

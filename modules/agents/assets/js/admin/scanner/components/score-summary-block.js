@@ -120,6 +120,7 @@ export const ScoreRow = ( {
 	isAgentAccessOn,
 	isBusy,
 	isTurningOn,
+	isPoppySaving,
 	needsRescanForScore,
 	siteDomain,
 	ranAt,
@@ -176,6 +177,7 @@ export const ScoreRow = ( {
 						retryAt={ retryAt }
 						isBusy={ isBusy }
 						isTurningOn={ isTurningOn }
+						isPoppySaving={ isPoppySaving }
 						onRescan={ onRescan }
 						onTurnBackOn={ onTurnBackOn }
 					/>
@@ -202,6 +204,7 @@ ScoreRow.propTypes = {
 	isAgentAccessOn: PropTypes.bool,
 	isBusy: PropTypes.bool,
 	isTurningOn: PropTypes.bool,
+	isPoppySaving: PropTypes.bool,
 	needsRescanForScore: PropTypes.bool,
 	siteDomain: PropTypes.string.isRequired,
 	ranAt: PropTypes.string,

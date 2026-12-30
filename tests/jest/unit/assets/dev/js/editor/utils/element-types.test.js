@@ -15,6 +15,16 @@ describe( 'element-types', () => {
 		jest.resetModules();
 	} );
 
+	it( 'isCompositeWidgetRoot detects the composite widget marker', () => {
+		// Arrange
+		const { isCompositeWidgetRoot } = require( 'elementor-editor/utils/element-types' );
+		const marker = { id: 'elementor/core/icon-button', version: 1 };
+
+		// Assert
+		expect( isCompositeWidgetRoot( { elType: 'e-flexbox', widget: marker } ) ).toBe( true );
+		expect( isCompositeWidgetRoot( { elType: 'e-flexbox' } ) ).toBe( false );
+	} );
+
 	it( 'canSaveAtomicElementAsSiteTemplate allows layout atomics only', () => {
 		// Arrange
 		const {

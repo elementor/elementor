@@ -1,5 +1,7 @@
 import { register } from '@elementor/frontend-handlers';
 
+const ELEMENT_RENDERED_EVENT = 'elementor/element/rendered';
+
 const getYoutubeVideoIdFromUrl = ( url ) => {
 	const regex = /^(?:https?:\/\/)?(?:www\.)?(?:m\.)?(?:youtu\.be\/|youtube\.com\/(?:(?:watch)?\?(?:.*&)?vi?=|(?:embed|v|vi|user|shorts)\/))([^?&"'>]+)/;
 	const match = url.match( regex );
@@ -35,7 +37,7 @@ const loadYouTubeAPI = () => {
 register( {
 	elementType: 'e-youtube',
 	id: 'e-youtube-handler',
-	callback: ( { element } ) => {
+	callback: ( { element, signal } ) => {
 		const youtubeElement = document.createElement( 'div' );
 		youtubeElement.style.height = '100%';
 		element.appendChild( youtubeElement );
@@ -91,6 +93,16 @@ register( {
 
 			return player;
 		};
+
+		// Moving an iframe in the page reloads it, and YouTube stops reporting events to its player.
+		element.addEventListener( ELEMENT_RENDERED_EVENT, ( { target } ) => {
+			if ( target !== element || ! player ) {
+				return;
+			}
+
+			player.destroy();
+			prepareYTVideo( window.YT );
+		}, { signal } );
 
 		if ( parsedSettings.lazyload ) {
 			observer = new IntersectionObserver(

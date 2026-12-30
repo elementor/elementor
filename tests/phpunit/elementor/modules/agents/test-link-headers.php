@@ -200,6 +200,28 @@ class Test_Link_Headers extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'mcp-server-card', implode( '', $links ) );
 	}
 
+	public function test_build_site_links__does_not_probe_poppy_issuer_guard() {
+		// Arrange
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, Agent_Ready_Settings::POPPY_ENABLED_KEY, true );
+		delete_transient( \Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard::TRANSIENT_KEY );
+		delete_transient( \Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY );
+
+		$probed = false;
+		add_filter( 'pre_http_request', static function ( $preempt, $args, $url ) use ( &$probed ) {
+			if ( false !== strpos( (string) $url, 'oauth-protected-resource' ) ) {
+				$probed = true;
+			}
+
+			return $preempt;
+		}, 10, 3 );
+
+		// Act
+		$this->invoke_build_site_links();
+
+		// Assert
+		$this->assertFalse( $probed );
+	}
+
 	public function test_build_singular_markdown_link__includes_published_post() {
 		$post = get_post( $this->factory()->post->create( [
 			'post_status'  => 'publish',

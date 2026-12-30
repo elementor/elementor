@@ -6,7 +6,8 @@ import { type CreateOptions } from '@elementor/editor-props';
 import { Stack, TextField } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { type CompositeWidgetField, type CompositeWidgetRepeater } from '../types';
+import { ItemPreviewToggle } from '../initial-state/item-preview-toggle';
+import { type CompositeWidgetPartField, type CompositeWidgetRepeater } from '../types';
 import { getRemovablePart, isRemovablePart } from './general-fields';
 import { usePartEnabled } from './part-toggle';
 import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeaterItems } from './repeater-actions';
@@ -44,6 +45,7 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 	const isContainerPresent = usePartEnabled( rootId, repeater.container );
 	const isContainerEnabled =
 		isContainerPresent || ! definition || ! isRemovablePart( definition, repeater.container );
+	const hasInitialState = definition?.initial_states?.some( ( { part } ) => part === repeater.item );
 	const actionArgs = { rootId, repeater };
 
 	const setValues = (
@@ -88,6 +90,7 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 					Label: ItemLabel,
 					Content: ItemFields,
 					Icon: () => null,
+					actions: ( { id } ) => hasInitialState && <ItemPreviewToggle rootId={ rootId } itemId={ id } />,
 				} }
 			/>
 		</RepeaterContext.Provider>
@@ -154,7 +157,7 @@ function ItemFields( { value }: { value: RepeaterItemValue } ) {
 
 type ItemFieldProps = {
 	itemId: ElementID;
-	field: CompositeWidgetField;
+	field: CompositeWidgetPartField;
 	partElement: WidgetPartElement | null;
 };
 
