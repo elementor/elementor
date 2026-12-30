@@ -90,6 +90,7 @@ class Module extends BaseModule {
 
 		add_filter( 'elementor/global_classes/additional_post_types', fn( $post_types ) => array_merge( $post_types, [ Component_Document::TYPE ] ) );
 		add_filter( 'elementor/utils/find_element_recursive/inner_elements', fn( array $inner_elements, array $element_data ) => $this->get_inner_elements_for_search( $inner_elements, $element_data ), 10, 2 );
+		add_filter( 'elementor/atomic-widgets/nesting-guard/component-elements', fn( $resolved, array $element_data ) => $this->resolve_component_elements_for_nesting_guard( $resolved, $element_data ), 10, 2 );
 
 		add_action( 'elementor/atomic-widgets/settings/transformers/register', fn ( $transformers ) => $this->register_settings_transformers( $transformers ) );
 		add_action( 'elementor/document/after_migrate', fn( Document $document, array $data ) => $this->after_component_migrate( $document, $data ), 10, 2 );
@@ -296,6 +297,29 @@ class Module extends BaseModule {
 		}
 
 		return $element_instance->get_inner_elements_data_for_search();
+	}
+
+	private function resolve_component_elements_for_nesting_guard( $resolved, array $element_data ) {
+		if ( null !== $resolved || ! Component_Instance_Prop_Type::is_instance_element( $element_data ) ) {
+			return $resolved;
+		}
+
+		$component_id = Component_Instance_Prop_Type::extract_component_id( $element_data['settings'] ?? [] );
+
+		if ( empty( $component_id ) ) {
+			return null;
+		}
+
+		$component = Components_Repository::make()->get( (int) $component_id );
+
+		if ( ! $component ) {
+			return null;
+		}
+
+		return [
+			'id' => (int) $component_id,
+			'elements' => $component->get_elements_data(),
+		];
 	}
 
 	private function is_component_instance( array $element_data ): bool {

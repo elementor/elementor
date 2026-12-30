@@ -116,6 +116,51 @@ class Openapi_Spec extends Feature_Component {
 		delete_transient( self::TRANSIENT_VALIDATED );
 	}
 
+	/**
+	 * Human-readable description of the paths this OpenAPI document actually emits.
+	 * Used by poppy.json; does not advertise endpoints Openapi_Spec does not publish.
+	 */
+	public function get_poppy_description(): string {
+		$parts = [];
+
+		$page_type = get_post_type_object( 'page' );
+		if ( $page_type && $page_type->show_in_rest ) {
+			$parts[] = 'pages';
+		}
+
+		$post_type = get_post_type_object( 'post' );
+		if ( $post_type && $post_type->show_in_rest ) {
+			$parts[] = 'posts';
+		}
+
+		if ( empty( $parts ) ) {
+			return '';
+		}
+
+		$parts[] = 'site search';
+
+		return 'Read-only public content: ' . $this->join_natural_list( $parts );
+	}
+
+	/**
+	 * @param string[] $parts
+	 */
+	private function join_natural_list( array $parts ): string {
+		$count = count( $parts );
+
+		if ( 1 === $count ) {
+			return $parts[0];
+		}
+
+		if ( 2 === $count ) {
+			return $parts[0] . ' and ' . $parts[1];
+		}
+
+		$last = array_pop( $parts );
+
+		return implode( ', ', $parts ) . ' and ' . $last;
+	}
+
 	private function is_request_for_openapi(): bool {
 		return Request_Path::matches( self::ENDPOINT_SLUG );
 	}

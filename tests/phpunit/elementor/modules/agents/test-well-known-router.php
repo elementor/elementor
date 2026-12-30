@@ -4,10 +4,12 @@ namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Components\Discovery\Mcp_Discovery;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Manifest;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Auth_Md;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Oauth_Authorization_Server;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Oauth_Protected_Resource;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Poppy_Json;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Well_Known_Router;
 use Elementor\Modules\Agents\Content_Generator;
 use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
@@ -89,6 +91,31 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		$this->assertSame( '', $output );
 	}
 
+	public function test_maybe_handle__serves_only_poppy_when_agent_discovery_is_off() {
+		// Arrange
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', false );
+
+		$poppy = $this->create_endpoint_mock( Poppy_Json::class, Poppy_Json::SLUG );
+		$poppy->expects( $this->once() )->method( 'is_enabled' )->willReturn( false );
+		$agent_skills = $this->create_endpoint_mock( Agent_Skills::class, Agent_Skills::INDEX_SLUG );
+		$agent_skills->method( 'get_legacy_redirect_slugs' )->willReturn( [ Agent_Skills::LEGACY_SLUG ] );
+		$agent_skills->expects( $this->never() )->method( 'is_enabled' );
+
+		$this->router->register_endpoint( $poppy );
+		$this->router->register_endpoint( $agent_skills );
+
+		// Act
+		ob_start();
+		foreach ( [ Poppy_Json::SLUG, Agent_Skills::INDEX_SLUG, Agent_Skills::LEGACY_SLUG ] as $slug ) {
+			$_SERVER['REQUEST_URI'] = '/.well-known/' . $slug;
+			$this->router->maybe_handle();
+		}
+		$output = ob_get_clean();
+
+		// Assert
+		$this->assertSame( '', $output );
+	}
+
 	public function test_get_applicable_endpoints__lists_canonical_slugs_of_applicable_endpoints_only() {
 		// Arrange
 		$this->router->register_endpoint( new Oauth_Authorization_Server() );
@@ -99,6 +126,14 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertSame( [ 'auth.md' ], array_keys( $applicable ) );
+	}
+
+	private function create_endpoint_mock( string $class_name, string $slug ) {
+		$endpoint = $this->createMock( $class_name );
+		$endpoint->method( 'get_well_known_slug' )->willReturn( $slug );
+		$endpoint->method( 'get_slug_aliases' )->willReturn( [] );
+
+		return $endpoint;
 	}
 
 	public function test_get_normalized_path__matches_subdirectory_install() {
@@ -163,6 +198,13 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		// Assert
 		$this->assertArrayHasKey( 'auth.md', $active );
 		$this->assertInstanceOf( Auth_Md::class, $active['auth.md'] );
+	}
+
+	public function test_is_endpoint_active__checks_only_the_requested_slug() {
+		// Act & Assert
+		$this->assertTrue( $this->router->is_endpoint_active( 'auth.md' ) );
+		$this->assertFalse( $this->router->is_endpoint_active( 'poppy.json' ) );
+		$this->assertFalse( $this->router->is_endpoint_active( 'missing.json' ) );
 	}
 
 	public function test_auth_md__generates_authentication_markdown() {

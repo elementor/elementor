@@ -154,6 +154,65 @@ class Test_Openapi_Spec extends Elementor_Test_Base {
 		$this->assertTrue( $has_posts || $has_pages, 'Spec should include posts or pages endpoints' );
 	}
 
+	public function test_get_poppy_description__lists_only_emitted_rest_surfaces() {
+		// Arrange
+		global $wp_post_types;
+		$previous_post = $wp_post_types['post']->show_in_rest;
+		$previous_page = $wp_post_types['page']->show_in_rest;
+		$wp_post_types['post']->show_in_rest = true;
+		$wp_post_types['page']->show_in_rest = true;
+
+		try {
+			// Act
+			$description = $this->spec->get_poppy_description();
+
+			// Assert
+			$this->assertSame( 'Read-only public content: pages, posts and site search', $description );
+			$this->assertStringNotContainsString( 'product', $description );
+			$this->assertStringNotContainsString( 'WooCommerce', $description );
+		} finally {
+			$wp_post_types['post']->show_in_rest = $previous_post;
+			$wp_post_types['page']->show_in_rest = $previous_page;
+		}
+	}
+
+	public function test_get_poppy_description__omits_posts_when_show_in_rest_is_off() {
+		// Arrange
+		global $wp_post_types;
+		$previous_post = $wp_post_types['post']->show_in_rest;
+		$previous_page = $wp_post_types['page']->show_in_rest;
+		$wp_post_types['post']->show_in_rest = false;
+		$wp_post_types['page']->show_in_rest = true;
+
+		try {
+			// Act
+			$description = $this->spec->get_poppy_description();
+
+			// Assert
+			$this->assertSame( 'Read-only public content: pages and site search', $description );
+		} finally {
+			$wp_post_types['post']->show_in_rest = $previous_post;
+			$wp_post_types['page']->show_in_rest = $previous_page;
+		}
+	}
+
+	public function test_get_poppy_description__is_empty_when_no_content_types_are_in_rest() {
+		// Arrange
+		global $wp_post_types;
+		$previous_post = $wp_post_types['post']->show_in_rest;
+		$previous_page = $wp_post_types['page']->show_in_rest;
+		$wp_post_types['post']->show_in_rest = false;
+		$wp_post_types['page']->show_in_rest = false;
+
+		try {
+			// Act & Assert
+			$this->assertSame( '', $this->spec->get_poppy_description() );
+		} finally {
+			$wp_post_types['post']->show_in_rest = $previous_post;
+			$wp_post_types['page']->show_in_rest = $previous_page;
+		}
+	}
+
 	public function test_generates_spec_with_unique_operation_ids() {
 		$spec          = $this->invoke_generate_spec();
 		$operation_ids = [];
