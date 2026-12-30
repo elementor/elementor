@@ -479,7 +479,8 @@
     report: null,
     retryAt: null,
     filter: 'all',
-    initialized: false
+    initialized: false,
+    initError: null
   };
 
   function getScoreTier(score) {
@@ -654,15 +655,21 @@
       ]),
       el('span', { className: 'tier-badge ' + tier }, [
         el('span', { className: 'tier-dot' }),
-        el('span', { text: score !== null ? getHealthLabel(tier) : (state.initialized ? 'Waiting for scan' : 'Loading') })
+        el('span', { text: score !== null ? getHealthLabel(tier) : (state.initError ? 'Error' : (state.initialized ? 'Waiting for scan' : 'Loading')) })
       ])
     ]);
     card.appendChild(topbar);
 
     if (!report) {
+      var emptyTitle = state.initError
+        ? 'Unable to initialize report'
+        : (state.initialized ? 'No Agent Ready scan report yet' : 'Loading Agent Ready report…');
+      var emptyDesc = state.initError
+        ? state.initError
+        : (state.initialized ? 'Run elementor/agent-ready-scan with action "run" to scan your site and view the readiness breakdown.' : 'Waiting for scan results from Elementor.');
       card.appendChild(el('div', { className: 'empty-state' }, [
-        el('div', { className: 'empty-title', text: state.initialized ? 'No Agent Ready scan report yet' : 'Loading Agent Ready report…' }),
-        el('div', { className: 'empty-desc', text: state.initialized ? 'Run elementor/agent-ready-scan with action "run" to scan your site and view the readiness breakdown.' : 'Waiting for scan results from Elementor.' })
+        el('div', { className: 'empty-title', text: emptyTitle }),
+        el('div', { className: 'empty-desc', text: emptyDesc })
       ]));
       root.appendChild(card);
       notifySize();
@@ -678,7 +685,7 @@
     if (checkedLabel) metaItems.push(el('span', { text: checkedLabel }));
 
     var retryDate = state.retryAt ? new Date(state.retryAt) : null;
-    if (retryDate && !isNaN(retryDate.getTime())) {
+    if (retryDate && !isNaN(retryDate.getTime()) && retryDate.getTime() > Date.now()) {
       if (metaItems.length) metaItems.push(el('span', { className: 'meta-sep', text: '·' }));
       metaItems.push(el('span', { text: 'Next scan available ' + retryDate.toLocaleString() }));
     }
@@ -819,6 +826,7 @@
       state.report = payload;
     }
     state.initialized = true;
+    state.initError = null;
     render();
   }
 
@@ -868,12 +876,14 @@
 
     if (msg.id === initRequestId && msg.error) {
       state.initialized = true;
+      state.initError = (msg.error && typeof msg.error.message === 'string' && msg.error.message) || 'Failed to initialize Agent Ready report.';
       render();
       return;
     }
 
     if (msg.id === initRequestId && msg.result) {
       state.initialized = true;
+      state.initError = null;
       postRpc({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} });
       render();
       return;
