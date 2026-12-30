@@ -6,6 +6,7 @@ use Elementor\Core\Utils\Woocommerce_Coming_Soon;
 use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Classes\Feature_Component;
 use Elementor\Modules\Agents\Classes\Post_Noindex;
+use Elementor\Modules\Agents\Components\Discovery\Link_Headers;
 use Elementor\Modules\Agents\Markdown_Manual_Content;
 use Elementor\Utils;
 
@@ -119,7 +120,7 @@ class Markdown_Endpoint extends Feature_Component {
 		}
 
 		if ( $this->is_static_front_page( $post ) ) {
-			return untrailingslashit( home_url() ) . '/index.md';
+			return untrailingslashit( home_url() ) . Link_Headers::HOMEPAGE_MARKDOWN_PATH;
 		}
 
 		$permalink = get_permalink( $post );

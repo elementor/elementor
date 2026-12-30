@@ -1468,6 +1468,54 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( 1, substr_count( implode( "\n", $tracker->urls ), $old_md ) );
 	}
 
+	public function test_wp_update_post__private_with_suspended_cache_invalidation_purges_old_md_without_poisoning_cache() {
+		// Arrange
+		$this->isolate_module_post_hooks();
+		$post_id = $this->create_published_page_with_slug( 'private-cache-safe-purge-page' );
+		$old_md  = untrailingslashit( get_permalink( $post_id ) ) . '.md';
+		clean_post_cache( $post_id );
+		$tracker = $this->track_markdown_purges();
+
+		$previous_suspend = wp_suspend_cache_invalidation( true );
+
+		try {
+			// Act
+			wp_update_post( [
+				'ID'          => $post_id,
+				'post_status' => 'private',
+			] );
+
+			// Assert
+			$this->assertSame( 'private', get_post( $post_id )->post_status );
+			$this->assertContains( $old_md, $tracker->urls );
+		} finally {
+			wp_suspend_cache_invalidation( $previous_suspend );
+			clean_post_cache( $post_id );
+			remove_all_actions( 'elementor/agents/purge_urls' );
+		}
+	}
+
+	public function test_permalink_structure_change__markdown_only_invalidates_and_purges_edge() {
+		// Arrange
+		$this->set_enabled_modules( [ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ] );
+
+		$invalidated = false;
+		add_action( 'elementor/agents/llms_txt/cache_invalidated', static function () use ( &$invalidated ) {
+			$invalidated = true;
+		} );
+		$tracker = $this->track_markdown_purges();
+
+		// Act
+		update_option( 'permalink_structure', '/%year%/%postname%/' );
+
+		// Assert
+		remove_all_actions( 'elementor/agents/llms_txt/cache_invalidated' );
+		remove_all_actions( 'elementor/agents/purge_urls' );
+		$this->assertTrue( $invalidated );
+		$this->assertGreaterThan( 0, $tracker->calls );
+		$this->assertContains( home_url( '/index.md' ), $tracker->urls );
+	}
+
 	/**
 	 * @return object{calls: int, urls: string[]}
 	 */
@@ -1493,12 +1541,16 @@ class Test_Module extends Elementor_Test_Base {
 		$wp_rewrite->set_permalink_structure( '/%postname%/' );
 		flush_rewrite_rules();
 
+		remove_all_actions( 'wp_trash_post' );
+		remove_all_actions( 'pre_post_update' );
 		remove_all_actions( 'wp_after_insert_post' );
 		remove_all_actions( 'trashed_post' );
 		remove_all_actions( 'untrashed_post' );
 		remove_all_actions( 'before_delete_post' );
 		remove_all_actions( 'save_post' );
 
+		add_action( 'wp_trash_post', [ $this->module, 'on_wp_trash_post' ], 10, 2 );
+		add_action( 'pre_post_update', [ $this->module, 'on_pre_post_update' ], 10, 2 );
 		add_action( 'wp_after_insert_post', [ $this->module, 'on_post_after_insert' ], 10, 4 );
 		add_action( 'trashed_post', [ $this->module, 'on_post_state_change' ] );
 		add_action( 'untrashed_post', [ $this->module, 'on_post_state_change' ] );
