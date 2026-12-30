@@ -8,6 +8,7 @@ import { LibraryContent } from './library-content';
 const DIALOG_MARGIN = '16px';
 
 const PAPER_SX = {
+	borderRadius: '24px',
 	m: DIALOG_MARGIN,
 	width: `calc(100% - 2 * ${ DIALOG_MARGIN })`,
 	height: `calc(100% - 2 * ${ DIALOG_MARGIN })`,

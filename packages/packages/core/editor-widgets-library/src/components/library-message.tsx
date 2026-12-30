@@ -4,7 +4,7 @@ import { Stack, Typography } from '@elementor/ui';
 type LibraryMessageProps = React.PropsWithChildren< {
 	title: string;
 	description: string;
-	role?: 'alert';
+	role?: 'alert' | 'status';
 } >;
 
 export function LibraryMessage( { title, description, role, children }: LibraryMessageProps ) {

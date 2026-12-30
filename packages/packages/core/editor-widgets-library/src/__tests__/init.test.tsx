@@ -10,6 +10,10 @@ import { mockLibraryRequest } from './mock-library-request';
 
 jest.mock( '@elementor/editor', () => ( { injectIntoTop: jest.fn() } ) );
 
+jest.mock( '@elementor/editor-current-user', () => ( {
+	useCurrentUserCapabilities: () => ( { isAdmin: true, capabilities: [ 'manage_options' ] } ),
+} ) );
+
 const entryPoints = [
 	{ tab: 'Elements', Slot: ElementsTabActionsSlot },
 	{ tab: 'My Widgets', Slot: MyWidgetsTabActionsSlot },

@@ -1,10 +1,10 @@
 import * as React from 'react';
 import { useId } from 'react';
-import { Card, CardActionArea, CardContent, CardMedia, Stack, Typography } from '@elementor/ui';
-import { __, sprintf } from '@wordpress/i18n';
+import { Card, CardActionArea, CardActions, CardContent, Stack, Typography } from '@elementor/ui';
 
-import { IMAGE_ASPECT_RATIO } from '../consts';
 import { type LibraryWidget } from '../types';
+import { ImportButton } from './import-button';
+import { WidgetCover } from './widget-cover';
 
 const DESCRIPTION_MAX_LINES = 2;
 
@@ -19,37 +19,28 @@ type WidgetCardProps = {
 	widget: LibraryWidget;
 	shouldFocus: boolean;
 	onClick: () => void;
+	onImport: () => void;
 };
 
-export function WidgetCard( { widget, shouldFocus, onClick }: WidgetCardProps ) {
+export function WidgetCard( { widget, shouldFocus, onClick, onImport }: WidgetCardProps ) {
 	const titleId = useId();
 	const descriptionId = useId();
-	const { title, description, images } = widget;
-	const [ cover ] = images;
+	const importId = useId();
+	const { title, description } = widget;
 
 	return (
-		<Card variant="outlined">
+		<Card variant="outlined" sx={ { display: 'flex', flexDirection: 'column' } }>
 			<CardActionArea
 				// eslint-disable-next-line jsx-a11y/no-autofocus -- returns the focus to the card its page was opened from.
 				autoFocus={ shouldFocus }
 				aria-labelledby={ titleId }
 				aria-describedby={ descriptionId }
 				onClick={ onClick }
-				sx={ { height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' } }
+				sx={ { flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'stretch' } }
 			>
-				<CardMedia
-					component="img"
-					image={ cover }
-					alt={ sprintf(
-						/* translators: %s: widget title. */
-						__( 'Preview of %s', 'elementor' ),
-						title
-					) }
-					loading="lazy"
-					sx={ { aspectRatio: IMAGE_ASPECT_RATIO, bgcolor: 'action.hover' } }
-				/>
-				<CardContent component={ Stack } gap={ 1 } alignItems="flex-start">
-					<Typography id={ titleId } variant="subtitle2" component="span" color="text.primary">
+				<WidgetCover widget={ widget } />
+				<CardContent component={ Stack } gap={ 1 } alignItems="flex-start" sx={ { pb: 0 } }>
+					<Typography id={ titleId } variant="subtitle1" component="span" color="text.primary">
 						{ title }
 					</Typography>
 					<Typography
@@ -63,6 +54,15 @@ export function WidgetCard( { widget, shouldFocus, onClick }: WidgetCardProps ) 
 					</Typography>
 				</CardContent>
 			</CardActionArea>
+			<CardActions sx={ { p: 2 } }>
+				<ImportButton
+					id={ importId }
+					fullWidth
+					variant="outlined"
+					aria-labelledby={ `${ importId } ${ titleId }` }
+					onClick={ onImport }
+				/>
+			</CardActions>
 		</Card>
 	);
 }

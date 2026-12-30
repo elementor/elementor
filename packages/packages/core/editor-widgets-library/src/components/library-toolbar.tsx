@@ -14,7 +14,13 @@ type LibraryToolbarProps = {
 
 export function LibraryToolbar( { query, onSearch, sort, onSort }: LibraryToolbarProps ) {
 	return (
-		<Stack direction="row" justifyContent="flex-end" alignItems="center" gap={ 2 } sx={ { pb: 1.5 } }>
+		<Stack
+			direction="row"
+			justifyContent="flex-end"
+			alignItems="center"
+			gap={ 2 }
+			sx={ { minHeight: 28, pb: 1.5 } }
+		>
 			<LibrarySearch query={ query } onSearch={ onSearch } />
 			<Divider orientation="vertical" flexItem />
 			<LibrarySort sort={ sort } onSort={ onSort } />

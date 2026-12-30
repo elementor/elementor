@@ -12,11 +12,7 @@ export function LibraryContent() {
 	const { data: widgets, isPending, retry } = useLibraryWidgets();
 
 	if ( isPending ) {
-		return (
-			<LibraryLayout>
-				<LibrarySkeleton />
-			</LibraryLayout>
-		);
+		return <LibrarySkeleton />;
 	}
 
 	if ( ! widgets ) {

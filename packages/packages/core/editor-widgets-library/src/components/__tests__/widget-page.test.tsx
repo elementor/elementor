@@ -5,11 +5,32 @@ import { createLibraryWidget } from '../../__tests__/create-library-widget';
 import { type LibraryWidget } from '../../types';
 import { WidgetPage } from '../widget-page';
 
+jest.mock( '@elementor/editor-current-user', () => ( {
+	useCurrentUserCapabilities: () => ( { isAdmin: true, capabilities: [ 'manage_options' ] } ),
+} ) );
+
 const COVER = 'https://example.com/pricing/cover.webp';
 const SECOND = 'https://example.com/pricing/second.webp';
 
 const renderPage = ( overrides: Partial< LibraryWidget > = {} ) =>
-	render( <WidgetPage widget={ createLibraryWidget( overrides ) } onBack={ jest.fn() } /> );
+	renderWithRelated( createLibraryWidget( overrides ), [] );
+
+const renderWithRelated = ( widget: LibraryWidget, relatedWidgets: LibraryWidget[] ) => {
+	const onImport = jest.fn();
+	const onOpen = jest.fn();
+
+	render(
+		<WidgetPage
+			widget={ widget }
+			relatedWidgets={ relatedWidgets }
+			onBack={ jest.fn() }
+			onImport={ onImport }
+			onOpen={ onOpen }
+		/>
+	);
+
+	return { onImport, onOpen };
+};
 
 describe( 'WidgetPage', () => {
 	it( 'should show the image selected in the thumbnails', () => {
@@ -46,6 +67,38 @@ describe( 'WidgetPage', () => {
 		// Assert.
 		expect( screen.getByRole( 'definition', { name: 'Published' } ) ).toHaveTextContent( 'January 10, 2027' );
 		expect( screen.getByRole( 'definition', { name: 'Elementor version' } ) ).toHaveTextContent( '4.6 or newer' );
+	} );
+
+	it( 'should show every category', () => {
+		// Act.
+		renderPage( { categories: [ 'Cards', 'Content' ] } );
+
+		// Assert.
+		expect( screen.getByText( 'Cards' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
+	} );
+
+	it( 'should import the widget and open a related one', () => {
+		// Arrange.
+		const { onImport, onOpen } = renderWithRelated( createLibraryWidget(), [
+			createLibraryWidget( { id: 'team', title: 'Team card' } ),
+		] );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Import to site' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Team card' } ) );
+
+		// Assert.
+		expect( onImport ).toHaveBeenCalledTimes( 1 );
+		expect( onOpen ).toHaveBeenCalledWith( 'team' );
+	} );
+
+	it( 'should leave out the related widgets when there are none', () => {
+		// Act.
+		renderPage();
+
+		// Assert.
+		expect( screen.queryByText( 'More like this' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'should leave out a published date that is not valid', () => {
