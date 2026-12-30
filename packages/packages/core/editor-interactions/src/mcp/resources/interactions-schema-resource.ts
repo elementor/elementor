@@ -1,27 +1,35 @@
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
-import { isProActive } from '@elementor/utils';
-
-import { baseSchema, proSchema } from '../tools/schema';
+import { type HttpResponse, httpService } from '@elementor/http-client';
 
 export const INTERACTIONS_SCHEMA_URI = 'elementor://interactions/schema';
 
+const MCP_PROXY_URL = 'elementor/v1/mcp-proxy';
+
+const fetchInteractionsSchema = async (): Promise< string > => {
+	const { data } = await httpService().get< HttpResponse< string > >( MCP_PROXY_URL, {
+		params: { uri: INTERACTIONS_SCHEMA_URI },
+	} );
+
+	return data.data ?? '{}';
+};
+
 export const initInteractionsSchemaResource = ( reg: MCPRegistryEntry ) => {
 	const { resource } = reg;
-	const schema = isProActive() ? { ...baseSchema, ...proSchema } : baseSchema;
 
 	resource(
 		'interactions-schema',
 		INTERACTIONS_SCHEMA_URI,
 		{
-			description: 'Schema describing all available options for element interactions.',
+			description: 'Native interaction item schema: shape, allowed enums, and defaults.',
+			mimeType: 'application/json',
 		},
-		async () => {
+		async ( uri: URL ) => {
 			return {
 				contents: [
 					{
-						uri: INTERACTIONS_SCHEMA_URI,
+						uri: uri.href,
 						mimeType: 'application/json',
-						text: JSON.stringify( schema ),
+						text: await fetchInteractionsSchema(),
 					},
 				],
 			};
