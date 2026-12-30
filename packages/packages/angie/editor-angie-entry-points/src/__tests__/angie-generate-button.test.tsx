@@ -57,4 +57,20 @@ describe( 'AngieGenerateButton', () => {
 		// Assert
 		expect( sendPromptToAngie ).toHaveBeenCalledWith( PROMPT );
 	} );
+
+	it( 'evaluates a prompt factory on click instead of at render time', () => {
+		// Arrange
+		let current = PROMPT;
+		const getPrompt = jest.fn( () => current );
+		render( <AngieGenerateButton prompt={ getPrompt } /> );
+		const updated = { prompt: 'Updated prompt', agentContext: { entryPoint: 'test', activeBreakpoint: 'tablet' } };
+		current = updated;
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) );
+
+		// Assert
+		expect( getPrompt ).toHaveBeenCalledTimes( 1 );
+		expect( sendPromptToAngie ).toHaveBeenCalledWith( updated );
+	} );
 } );
