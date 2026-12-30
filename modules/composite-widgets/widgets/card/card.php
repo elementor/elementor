@@ -9,6 +9,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
+use Elementor\Modules\CompositeWidgets\Definitions\Utils\Field_Utils;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
 use Elementor\Utils;
@@ -22,6 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * and new cards start without it.
  */
 class Card implements Has_Frontend_Handlers {
+	use Field_Utils;
+
 	const ID = 'elementor/core/card';
 	const KEYWORDS = [ 'card', 'box', 'image', 'teaser', 'blog', 'product', 'service', 'feature', 'team', 'link' ];
 	const SCRIPT_HANDLE = 'elementor-card-handler';
@@ -121,25 +124,6 @@ class Card implements Has_Frontend_Handlers {
 				],
 			],
 		];
-	}
-
-	/**
-	 * `$removable` is the part the field's show/hide button removes (`[ 'part' => … ]`), or `true` for the field's own part.
-	 */
-	private static function part_field( string $label, string $part, string $prop, $removable = false ): array {
-		$field = [
-			'label' => $label,
-			'target' => [
-				'part' => $part,
-				'prop' => $prop,
-			],
-		];
-
-		if ( $removable ) {
-			$field['removable'] = $removable;
-		}
-
-		return $field;
 	}
 
 	/**
