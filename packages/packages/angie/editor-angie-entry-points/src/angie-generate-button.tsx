@@ -6,7 +6,7 @@ import { IconButton, Tooltip } from '@elementor/ui';
 import { getGenerateWithAiLabel } from './labels';
 import { shouldShowAngieEntryPoints } from './v3/is-angie-entry-points-enabled';
 
-export const AngieGenerateButton = ( { prompt }: { prompt: AngiePrompt } ) => {
+export const AngieGenerateButton = ( { prompt }: { prompt: AngiePrompt | ( () => AngiePrompt ) } ) => {
 	if ( ! shouldShowAngieEntryPoints() ) {
 		return null;
 	}
@@ -19,7 +19,7 @@ export const AngieGenerateButton = ( { prompt }: { prompt: AngiePrompt } ) => {
 				aria-label={ label }
 				data-testid="angie-generate-button"
 				size="tiny"
-				onClick={ () => sendPromptToAngie( prompt ) }
+				onClick={ () => sendPromptToAngie( 'function' === typeof prompt ? prompt() : prompt ) }
 			>
 				<AIIcon fontSize="tiny" />
 			</IconButton>

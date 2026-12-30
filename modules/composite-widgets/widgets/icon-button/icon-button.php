@@ -6,18 +6,17 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Dimensions_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Font_Family_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Icon_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
-use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Preset_Option;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Quick_Edit;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Style_Section;
+use Elementor\Modules\CompositeWidgets\Definitions\Utils\Field_Utils;
+use Elementor\Modules\CompositeWidgets\Definitions\Utils\Style_Utils;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -29,9 +28,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the page until the user styles it.
  */
 class Icon_Button {
+	use Field_Utils;
+	use Style_Utils;
+
 	const ID = 'elementor/core/icon-button';
 	const KEYWORDS = [ 'button', 'icon', 'cta', 'link', 'click' ];
-	const DESKTOP = 'desktop';
 	const INHERIT = 'inherit';
 	const CURRENT_COLOR = 'currentColor';
 	const TRANSPARENT = 'transparent';
@@ -101,21 +102,8 @@ class Icon_Button {
 			[
 				'section' => __( 'Content', 'elementor' ),
 				'fields' => [
-					[
-						'label' => __( 'Label', 'elementor' ),
-						'target' => [
-							'part' => 'label',
-							'prop' => 'paragraph',
-						],
-					],
-					[
-						'label' => __( 'Icon', 'elementor' ),
-						'target' => [
-							'part' => 'icon',
-							'prop' => 'svg',
-						],
-						'removable' => [ 'part' => 'icon_box' ],
-					],
+					self::part_field( __( 'Label', 'elementor' ), 'label', 'paragraph' ),
+					self::part_field( __( 'Icon', 'elementor' ), 'icon', 'svg', [ 'part' => 'icon_box' ] ),
 				],
 			],
 		];
@@ -147,7 +135,7 @@ class Icon_Button {
 			'justify-content' => String_Prop_Type::generate( 'center' ),
 			'align-items' => String_Prop_Type::generate( 'center' ),
 			'gap' => self::px( self::GAP_PX ),
-			'width' => self::fit_content(),
+			'width' => self::custom_size( self::FIT_CONTENT ),
 			'padding' => self::padding( self::PADDING_BLOCK_EM, self::PADDING_INLINE_EM ),
 			'background' => Background_Prop_Type::generate( [ 'color' => Color_Prop_Type::generate( self::TRANSPARENT ) ] ),
 			'color' => Color_Prop_Type::generate( self::INHERIT ),
@@ -165,7 +153,7 @@ class Icon_Button {
 			'flex-direction' => String_Prop_Type::generate( 'row' ),
 			'justify-content' => String_Prop_Type::generate( 'center' ),
 			'align-items' => String_Prop_Type::generate( 'center' ),
-			'width' => self::fit_content(),
+			'width' => self::custom_size( self::FIT_CONTENT ),
 			'padding' => self::px( 0 ),
 		] );
 	}
@@ -189,47 +177,5 @@ class Icon_Button {
 					->label( __( 'Right', 'elementor' ) )
 					->style( 'root', self::style( [ 'flex-direction' => String_Prop_Type::generate( 'row' ) ] ) ),
 			] );
-	}
-
-	private static function style( array $props ): Style_Definition {
-		return Style_Definition::make()->add_variant(
-			Style_Variant::make()->set_breakpoint( self::DESKTOP )->add_props( $props )
-		);
-	}
-
-	private static function fit_content(): array {
-		return Size_Prop_Type::generate( [
-			'size' => self::FIT_CONTENT,
-			'unit' => 'custom',
-		] );
-	}
-
-	private static function padding( $block_em, $inline_em ): array {
-		return Dimensions_Prop_Type::generate( [
-			'block-start' => self::em( $block_em ),
-			'inline-end' => self::em( $inline_em ),
-			'block-end' => self::em( $block_em ),
-			'inline-start' => self::em( $inline_em ),
-		] );
-	}
-
-	/**
-	 * @param int|float $size
-	 */
-	private static function px( $size ): array {
-		return Size_Prop_Type::generate( [
-			'size' => $size,
-			'unit' => 'px',
-		] );
-	}
-
-	/**
-	 * @param int|float $size
-	 */
-	private static function em( $size ): array {
-		return Size_Prop_Type::generate( [
-			'size' => $size,
-			'unit' => 'em',
-		] );
 	}
 }

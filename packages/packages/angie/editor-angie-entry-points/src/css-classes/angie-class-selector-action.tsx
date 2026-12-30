@@ -33,9 +33,10 @@ export const AngieClassSelectorAction = () => {
 
 	// Always show one Angie control next to Class Manager. Prefer a named-class
 	// prompt when available; otherwise use the generic styles prompt (local / no label).
-	const prompt = activeClassLabel
-		? ANGIE_PROMPTS.classSelector( element.id, activeClassLabel )
-		: ANGIE_PROMPTS.styleTab( { elementId: element.id } );
+	const getPrompt = () =>
+		activeClassLabel
+			? ANGIE_PROMPTS.classSelector( element.id, activeClassLabel )
+			: ANGIE_PROMPTS.styleTab( { elementId: element.id } );
 
-	return <AngieGenerateButton prompt={ prompt } />;
+	return <AngieGenerateButton prompt={ getPrompt } />;
 };
