@@ -2,6 +2,7 @@ import { __privateRunCommandSync as runCommandSync, registerDataHook } from '@el
 
 import { type BatchOperation } from '../api';
 import { service } from '../service';
+import { applyManualOperations, getOperationVariableId } from '../utils/apply-manual-operations';
 
 export type PlannedVariableChange = {
 	action: 'create' | 'update' | 'delete';
@@ -60,8 +61,15 @@ export const savePendingVariableChanges = ( additionalOperations: BatchOperation
 	const changes = pendingChanges;
 	pendingChanges = [];
 
+	const queuedOperations = changes.map( toBatchOperation );
+	const operations = applyManualOperations( queuedOperations, additionalOperations );
+
 	pendingSave = service
-		.saveOperations( [ ...changes.map( toBatchOperation ), ...additionalOperations ] )
+		.saveOperations( operations )
+		.then( ( result ) => {
+			discardUnsentCreations( queuedOperations, operations );
+			return result;
+		} )
 		.catch( ( error: unknown ) => {
 			pendingChanges = [ ...changes, ...pendingChanges ];
 			throw error;
@@ -85,6 +93,19 @@ export const resetPendingVariableChanges = () => {
 	pendingChanges = [];
 	pendingSave = null;
 };
+
+function discardUnsentCreations( queued: BatchOperation[], sent: BatchOperation[] ) {
+	const sentIds = new Set( sent.map( getOperationVariableId ) );
+
+	queued
+		.filter( ( operation ) => operation.type === 'create' )
+		.map( getOperationVariableId )
+		.forEach( ( id ) => {
+			if ( id && ! sentIds.has( id ) ) {
+				service.applyLocalChange( id, { ...service.variables()[ id ], deleted: true }, false );
+			}
+		} );
+}
 
 function toBatchOperation( { action, id, type, label, value }: PlannedVariableChange ): BatchOperation {
 	switch ( action ) {

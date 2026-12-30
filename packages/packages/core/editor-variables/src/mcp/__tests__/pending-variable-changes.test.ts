@@ -117,6 +117,63 @@ describe( 'pending-variable-changes', () => {
 		expect( getPendingAbilityOperations() ).toEqual( [ { action: 'delete', id: 'e-gv-old' } ] );
 	} );
 
+	it( 'applies a manual rename to the queued creation after the server rejected it', async () => {
+		// Arrange.
+		const variable = { id: 'e-gv-a1b2c3d', type: 'global-color-variable', label: 'primary', value: '#000' };
+		const rename = { type: 'update' as const, id: variable.id, variable: { label: 'brand' } };
+		jest.mocked( service.saveOperations ).mockRejectedValueOnce( new Error( 'duplicated_label' ) );
+		applyPlannedVariableChange( { action: 'create', ...variable } );
+		await expect( savePendingVariableChanges() ).rejects.toThrow( 'duplicated_label' );
+
+		// Act.
+		await savePendingVariableChanges( [ rename ] );
+
+		// Assert.
+		expect( service.saveOperations ).toHaveBeenLastCalledWith( [
+			{ type: 'create', variable: { ...variable, label: 'brand' } },
+			rename,
+		] );
+		expect( getPendingAbilityOperations() ).toHaveLength( 0 );
+	} );
+
+	it( 'drops a queued creation that was deleted manually', async () => {
+		// Arrange.
+		applyPlannedVariableChange( { action: 'create', id: 'e-gv-a1b2c3d', label: 'primary' } );
+
+		// Act.
+		await savePendingVariableChanges( [ { type: 'delete', id: 'e-gv-a1b2c3d' } ] );
+
+		// Assert.
+		expect( service.saveOperations ).toHaveBeenCalledWith( [] );
+		expect( service.applyLocalChange ).toHaveBeenLastCalledWith( 'e-gv-a1b2c3d', { deleted: true }, false );
+	} );
+
+	it( 'replaces a queued update with a manual deletion', async () => {
+		// Arrange.
+		applyPlannedVariableChange( { action: 'update', id: 'e-gv-old', label: 'primary' } );
+
+		// Act.
+		await savePendingVariableChanges( [ { type: 'delete', id: 'e-gv-old' } ] );
+
+		// Assert.
+		expect( service.saveOperations ).toHaveBeenCalledWith( [ { type: 'delete', id: 'e-gv-old' } ] );
+	} );
+
+	it( 'keeps a manual deletion ahead of a queued creation that reuses the freed label', async () => {
+		// Arrange.
+		applyPlannedVariableChange( { action: 'update', id: 'e-gv-old', label: 'legacy' } );
+		applyPlannedVariableChange( { action: 'create', id: 'e-gv-new', label: 'primary' } );
+
+		// Act.
+		await savePendingVariableChanges( [ { type: 'delete', id: 'e-gv-old' } ] );
+
+		// Assert.
+		expect( service.saveOperations ).toHaveBeenCalledWith( [
+			{ type: 'delete', id: 'e-gv-old' },
+			{ type: 'create', variable: { id: 'e-gv-new', label: 'primary' } },
+		] );
+	} );
+
 	it( 'does not call the server when nothing is pending', async () => {
 		// Act.
 		await savePendingVariableChanges();
