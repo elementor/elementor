@@ -122,4 +122,24 @@ describe( 'customizationDialogsRegistry', () => {
 		// Assert
 		expect( initialState ).toBe( true );
 	} );
+
+	it( 'registers an unavailable composite widgets placeholder after components under templates', () => {
+		// Arrange
+		const customizationDialogsRegistry = createCustomizationDialogsRegistry();
+
+		// Act
+		const widgetsRow = customizationDialogsRegistry.get( KIT_SECTION_ITEMS.TEMPLATES_COMPOSITE_WIDGETS );
+		const componentsRow = customizationDialogsRegistry.get( KIT_SECTION_ITEMS.TEMPLATES_COMPONENTS );
+
+		// Assert
+		expect( widgetsRow ).toEqual(
+			expect.objectContaining( {
+				parentKey: KIT_SECTIONS.TEMPLATES,
+				settingKey: 'compositeWidgets',
+			} ),
+		);
+		expect( widgetsRow.order ).toBeGreaterThan( componentsRow.order );
+		expect( widgetsRow.isAvailable() ).toBe( false );
+		expect( widgetsRow.getInitialState() ).toEqual( { enabled: false } );
+	} );
 } );

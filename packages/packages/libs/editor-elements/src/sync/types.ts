@@ -211,6 +211,7 @@ export type V1ElementEditorSettingsProps = {
 	grid_outline?: boolean;
 	empty_state_preview?: boolean;
 	decorative?: boolean;
+	preview_item_id?: string | null;
 };
 
 export type V1ElementSettingsProps = Record< string, PropValue >;

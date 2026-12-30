@@ -65,6 +65,29 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 		$this->assertTrue( Code_Effect_Param_Prop_Type::make()->validate( $result ) );
 	}
 
+	public function test_resolve__keeps_a_number_control_value_numeric() {
+		// Arrange.
+		$plain = $this->plain_param( [ 'key' => 'COLUMNS', 'control' => 'number', 'value' => 4, 'default' => 3, 'min' => 1, 'max' => 12, 'step' => 1 ] );
+
+		// Act.
+		$result = $this->resolve( $plain );
+
+		// Assert.
+		$this->assertSame( [ '$$type' => 'number', 'value' => 4.0 ], $result['value']['value'] );
+		$this->assertTrue( Code_Effect_Param_Prop_Type::make()->validate( $result ) );
+	}
+
+	public function test_resolve__produces_a_number_control_that_validation_refuses_for_an_off_list_name() {
+		// Arrange.
+		$plain = $this->plain_param( [ 'key' => 'DURATION', 'control' => 'number', 'value' => 2, 'default' => 2, 'min' => 1, 'max' => 12 ] );
+
+		// Act.
+		$result = $this->resolve( $plain );
+
+		// Assert.
+		$this->assertFalse( Code_Effect_Param_Prop_Type::make()->validate( $result ) );
+	}
+
 	public function test_resolve__types_a_color_control_value_as_color() {
 		// Arrange.
 		$plain = $this->plain_param( [ 'control' => 'color', 'value' => '#ff0000', 'default' => '#00ff00' ] );

@@ -18,17 +18,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 
 	private $original_element_types;
+	private $original_atomic_widgets_state;
 
 	public function set_up() {
 		parent::set_up();
 
 		$this->act_as_admin();
 		$this->original_element_types = $this->get_element_types_property()->getValue( Plugin::$instance->elements_manager );
+		$this->original_atomic_widgets_state = Plugin::$instance->experiments->get_features( Atomic_Widgets_Module::EXPERIMENT_NAME )['default'];
 	}
 
 	public function tear_down() {
 		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, $this->original_element_types );
-		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_INACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAME, $this->original_atomic_widgets_state );
 		remove_all_filters( 'elementor/document/save/data' );
 		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/upgrade_url' );
 		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
@@ -43,18 +45,16 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 		return $property;
 	}
 
-	private function register_elements_with_experiment( string $state ) {
-		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, $state );
+	private function rebuild_element_types(): void {
 		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, null );
 		Plugin::$instance->elements_manager->get_element_types();
 	}
 
 	public function test_placeholders_register_with_the_pro_types_when_pro_is_off() {
 		// Act.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$types = Plugin::$instance->elements_manager->get_element_types();
 
 		// Assert.
-		$types = Plugin::$instance->elements_manager->get_element_types();
 		$this->assertInstanceOf( Atomic_Menu_Submenu_Promotion::class, $types['e-menu-submenu'] );
 		$this->assertInstanceOf( Atomic_Menu_Submenu_Trigger_Promotion::class, $types['e-menu-submenu-trigger'] );
 	}
@@ -68,7 +68,7 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 		);
 
 		// Act.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$this->rebuild_element_types();
 
 		// Assert.
 		$types = Plugin::$instance->elements_manager->get_element_types();
@@ -76,20 +76,38 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 		$this->assertInstanceOf( Atomic_Menu_Submenu_Trigger_Promotion::class, $types['e-menu-submenu-trigger'] );
 	}
 
-	public function test_placeholders_are_not_registered_when_the_experiment_is_inactive() {
-		// Act.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_INACTIVE );
+	public function test_placeholders_are_not_registered_when_atomic_widgets_is_inactive() {
+		global $wp_filter;
 
-		// Assert.
-		$types = Plugin::$instance->elements_manager->get_element_types();
-		$this->assertArrayNotHasKey( 'e-menu-submenu', $types );
-		$this->assertArrayNotHasKey( 'e-menu-submenu-trigger', $types );
+		$hook = 'elementor/elements/elements_registered';
+		$backup = isset( $wp_filter[ $hook ] ) ? clone $wp_filter[ $hook ] : null;
+		unset( $wp_filter[ $hook ] );
+
+		try {
+			// Arrange.
+			Plugin::$instance->experiments->set_feature_default_state(
+				Atomic_Widgets_Module::EXPERIMENT_NAME,
+				Experiments_Manager::STATE_INACTIVE
+			);
+
+			// Act.
+			new Atomic_Widgets_Module();
+			$this->rebuild_element_types();
+
+			// Assert.
+			$types = Plugin::$instance->elements_manager->get_element_types();
+			$this->assertArrayNotHasKey( 'e-menu-submenu', $types );
+			$this->assertArrayNotHasKey( 'e-menu-submenu-trigger', $types );
+		} finally {
+			if ( null === $backup ) {
+				unset( $wp_filter[ $hook ] );
+			} else {
+				$wp_filter[ $hook ] = $backup;
+			}
+		}
 	}
 
 	public function test_placeholders_are_hidden_from_the_panel_and_flagged_as_promotion() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		foreach ( [ 'e-menu-submenu', 'e-menu-submenu-trigger' ] as $type ) {
 			// Act.
 			$element = Plugin::$instance->elements_manager->get_element_types( $type );
@@ -103,9 +121,6 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 	}
 
 	public function test_placeholders_render_nothing() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		foreach ( [ 'e-menu-submenu', 'e-menu-submenu-trigger' ] as $type ) {
 			$class = get_class( Plugin::$instance->elements_manager->get_element_types( $type ) );
 			$element = new $class( [ 'id' => 'abc123', 'elType' => $type ] );
@@ -121,9 +136,6 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 	}
 
 	public function test_entry_accepts_the_submenu_types_as_children() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$allowed = Plugin::$instance->elements_manager->get_element_types( 'e-menu-entry' )->get_config()['allowed_child_types'] ?? [];
 
@@ -140,9 +152,6 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 	}
 
 	public function test_has_pro_submenu_type__is_false_with_only_the_placeholder_registered() {
-		// Act.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Assert.
 		$this->assertFalse( Submenu_Entitlement::has_pro_submenu_type() );
 		$this->assertTrue( Submenu_Entitlement::is_locked_for( true, Submenu_Entitlement::has_pro_submenu_type() ), 'Pro without the Submenu types' );
@@ -160,7 +169,7 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 		);
 
 		// Act.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$this->rebuild_element_types();
 
 		// Assert.
 		$this->assertTrue( Submenu_Entitlement::has_pro_submenu_type() );
@@ -168,7 +177,6 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 
 	public function test_is_locked_is_decided_by_pro_through_a_filter() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
 
 		// Act & Assert.
@@ -184,9 +192,6 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 	}
 
 	public function test_is_locked_without_pro() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Assert.
 		$this->assertTrue( Submenu_Entitlement::is_locked() );
 	}
@@ -205,9 +210,6 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 	}
 
 	public function test_entry_exposes_the_entitlement_to_the_editor() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$meta = Plugin::$instance->elements_manager->get_element_types( 'e-menu-entry' )->get_config()['meta']['submenu_entitlement'];
 
@@ -218,7 +220,6 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 
 	public function test_submenu_data_survives_a_save_while_pro_is_off() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		( new Pro_Promotion_Data_Preservation() )->register_hooks();
 
 		$item = [ 'id' => 'item001', 'elType' => 'e-menu-item', 'settings' => [], 'elements' => [] ];
@@ -270,7 +271,6 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 
 	public function test_childless_trigger_and_empty_submenu_settings_survive_a_save_while_pro_is_off() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		( new Pro_Promotion_Data_Preservation() )->register_hooks();
 
 		$trigger_settings = [
@@ -309,9 +309,6 @@ class Test_Submenu_Pro_Promotion extends Elementor_Test_Base {
 	}
 
 	public function test_menu_item_controls_serialize_with_the_submenu_toggle() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$json = wp_json_encode( Plugin::$instance->elements_manager->get_element_types( 'e-menu-item' )->get_config()['atomic_controls'] );
 

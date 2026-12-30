@@ -8,7 +8,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -16,16 +16,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Settings are accepted on Core widgets only: saving, rendering and migrating a copy's values read the
- * schema from the widget's class (`Core_Widgets`), and site and third-party definitions have no such class.
+ * schema from the widget's class (`Native_Widgets`), and site and third-party definitions have no such class.
  * Site widgets need a JSON to `Prop_Type` factory first (ED-26749).
  */
 class Settings_Rules {
 	const SETTINGS_KEYS = [ Widget_Definition::SETTINGS_SCHEMA_KEY, Widget_Definition::SETTINGS_CONTROLS_KEY ];
 
-	private Core_Widgets $core_widgets;
+	private Native_Widgets $native_widgets;
 
-	public function __construct( Core_Widgets $core_widgets ) {
-		$this->core_widgets = $core_widgets;
+	public function __construct( Native_Widgets $native_widgets ) {
+		$this->native_widgets = $native_widgets;
 	}
 
 	/**
@@ -65,7 +65,7 @@ class Settings_Rules {
 	 */
 	private function supports_settings( array $definition ): bool {
 		return Widget_Definition::SOURCE_CODE === ( $definition['source'] ?? null )
-			&& $this->core_widgets->has( $definition['id'] );
+			&& $this->native_widgets->has( $definition['id'] );
 	}
 
 	/**

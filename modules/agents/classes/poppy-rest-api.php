@@ -4,6 +4,7 @@ namespace Elementor\Modules\Agents\Classes;
 
 use Elementor\Core\Utils\Api\Response_Builder;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Status;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Poppy_Json;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -17,8 +18,11 @@ class Poppy_Rest_Api {
 
 	private Poppy_Status $status;
 
-	public function __construct( Poppy_Status $status ) {
-		$this->status = $status;
+	private ?Poppy_Json $poppy_json;
+
+	public function __construct( Poppy_Status $status, ?Poppy_Json $poppy_json = null ) {
+		$this->status     = $status;
+		$this->poppy_json = $poppy_json;
 	}
 
 	public function register_hooks(): void {
@@ -34,6 +38,10 @@ class Poppy_Rest_Api {
 	}
 
 	public function get_status(): \WP_REST_Response {
+		if ( $this->poppy_json instanceof Poppy_Json ) {
+			$this->poppy_json->flush_issuer_guard_cache();
+		}
+
 		$document = $this->status->get_document();
 
 		return Response_Builder::make( [

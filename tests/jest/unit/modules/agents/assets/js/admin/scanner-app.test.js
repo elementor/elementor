@@ -478,7 +478,33 @@ describe( 'Agent Ready scanner', () => {
 		await runFirstScan( { isStore: true } );
 
 		// Assert
-		expect( screen.getByText( 'Coming soon' ) ).toBeTruthy();
+		expect( screen.getByText( 'Commerce' ) ).toBeTruthy();
+		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
+	it( 'shows the Commerce stage without Coming soon in the first-run preview on a store', () => {
+		// Act
+		renderScanner( { isStore: true } );
+
+		// Assert
+		expect( screen.getByText( 'Commerce' ) ).toBeTruthy();
+		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
+	it( 'shows no check count for a Commerce stage without counted checks on a store', async () => {
+		// Arrange
+		const scan = getMockScanResult();
+		runSiteScan.mockResolvedValue( {
+			...scan,
+			stages: scan.stages.map( ( stage ) => ( STAGE_COMMERCE === stage.id ? { ...stage, earned: 0, total: 0 } : stage ) ),
+		} );
+
+		// Act
+		await runFirstScan( { isStore: true } );
+
+		// Assert
+		const commerceStage = screen.getByText( 'Commerce' ).parentElement;
+		expect( within( commerceStage ).queryByText( '0 / 0' ) ).toBeNull();
 	} );
 
 	it( 'hides the Commerce stage when the site is not a store', async () => {
@@ -486,7 +512,7 @@ describe( 'Agent Ready scanner', () => {
 		await runFirstScan();
 
 		// Assert
-		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+		expect( screen.queryByText( 'Commerce' ) ).toBeNull();
 	} );
 
 	it( 'hides the Commerce stage from the first-run preview when the site is not a store', () => {
@@ -494,7 +520,7 @@ describe( 'Agent Ready scanner', () => {
 		renderScanner();
 
 		// Assert
-		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+		expect( screen.queryByText( 'Commerce' ) ).toBeNull();
 	} );
 
 	it( 'hides the Commerce filter when the scan has no commerce findings', async () => {
@@ -927,6 +953,26 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.queryByRole( 'button', { name: 'Turn back on' } ) ).toBeNull();
 	} );
 
+	it( 'blocks turning Agent access and discovery on while the Poppy save is pending', () => {
+		// Arrange
+		saveAgentReadySettings.mockReturnValue( new Promise( () => {} ) );
+		const lastReport = getLastReport();
+		lastReport.checks = [
+			{ id: 'pap-discovery', label: 'Discovery', status: 'neutral', message: 'Not set up' },
+			{ id: 'agent-discovery', label: 'Agent discovery', layer: 'discovery', status: 'fail' },
+		];
+		renderScanner( { isActivated: true, lastReport, ...agentAccessOffConfigs } );
+		const [ poppyButton, discoveryButton ] = [ 'Personal agent file (Poppy)', 'Agent discovery' ]
+			.map( ( title ) => within( screen.getByText( title, { selector: '.scanner-fix-title' } ).closest( '[role="button"]' ) ).getByRole( 'button', { name: 'Create for me' } ) );
+
+		// Act
+		fireEvent.click( poppyButton );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Turn back on' } ).disabled ).toBe( true );
+		expect( discoveryButton.disabled ).toBe( true );
+	} );
+
 	it( 're-enables modules from the off banner when Agent Ready is already activated', async () => {
 		// Arrange
 		renderScanner( { isActivated: true, lastReport: getLastReport(), ...agentAccessOffConfigs } );
@@ -1263,6 +1309,61 @@ describe( 'Agent Ready scanner', () => {
 	} );
 } );
 
+describe( 'Poppy rows', () => {
+	const FAILING_CHECK_COUNT = 5;
+
+	const getPoppyReport = () => {
+		const report = getLastReport();
+
+		return {
+			...report,
+			checks: [
+				...Array.from( { length: FAILING_CHECK_COUNT }, ( _, index ) => ( { id: `custom-${ index }`, label: `Custom ${ index }`, layer: 'accessibility', status: 'fail', earned: 0, possible: 1, scorable: true } ) ),
+				{ id: 'pap-discovery', label: 'Discovery', status: 'neutral', message: 'Not set up' },
+				{ id: 'pap-interfaces', label: 'PAP interfaces', status: 'neutral' },
+				{ id: 'pap-auth-config', label: 'PAP auth', status: 'na' },
+			],
+		};
+	};
+
+	const showAllNotActivatedChecks = () => {
+		renderScanner( { lastReport: getPoppyReport() } );
+		showFixChecks();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show all' } ) );
+	};
+
+	it( 'lists not applicable Poppy checks behind the toggle', () => {
+		// Arrange
+		renderScanner( { lastReport: getPoppyReport() } );
+		expect( screen.queryByText( 'PAP auth' ) ).toBeNull();
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: '1 not applicable' } ) );
+
+		// Assert
+		expect( screen.getByText( 'PAP auth' ) ).toBeTruthy();
+	} );
+
+	it( 'offers no AI action on Poppy rows from the not activated card', () => {
+		// Act
+		showAllNotActivatedChecks();
+
+		// Assert
+		expect( screen.getByText( 'PAP interfaces' ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: /^Explain with AI/ } ) ).toBeNull();
+	} );
+
+	it( 'disables Create for me with a reason before activation', () => {
+		// Act
+		showAllNotActivatedChecks();
+
+		// Assert
+		const button = within( getRowByTitle( 'Personal agent file (Poppy)' ) ).getByRole( 'button', { name: 'Create for me' } );
+		expect( button.disabled ).toBe( true );
+		expect( getActionReason( button ) ).toBe( NOT_ACTIVATED_REASON );
+	} );
+} );
+
 describe( 'getScoreTier', () => {
 	it( 'uses the Figma boundaries for low, mid and high scores', () => {
 		// Assert
@@ -1281,14 +1382,13 @@ describe( 'stage health', () => {
 		expect( getStagePassPercent( { earned: 5, total: 6 } ) ).toBe( 83 );
 	} );
 
-	it( 'has no pass percent or tier for coming soon or empty stages', () => {
+	it( 'has no pass percent or tier for empty stages', () => {
 		// Arrange
-		const comingSoon = { earned: 0, total: 0, isComingSoon: true };
+		const emptyStage = { earned: 0, total: 0 };
 
 		// Assert
-		expect( getStagePassPercent( comingSoon ) ).toBeNull();
-		expect( getStageHealthTier( comingSoon ) ).toBeNull();
-		expect( getStageHealthTier( { earned: 0, total: 0 } ) ).toBeNull();
+		expect( getStagePassPercent( emptyStage ) ).toBeNull();
+		expect( getStageHealthTier( emptyStage ) ).toBeNull();
 	} );
 
 	it( 'maps the pass percent to low, mid and high tiers', () => {

@@ -61,6 +61,15 @@ export function createCustomizationDialogsRegistry() {
 			getInitialState: () => ( { enabled: false } ),
 		},
 		{
+			key: KIT_SECTION_ITEMS.TEMPLATES_COMPOSITE_WIDGETS,
+			parentKey: KIT_SECTIONS.TEMPLATES,
+			title: 'Widgets',
+			order: 6,
+			settingKey: 'compositeWidgets',
+			isAvailable: () => false,
+			getInitialState: () => ( { enabled: false } ),
+		},
+		{
 			key: KIT_SECTIONS.SETTINGS,
 			title: 'Settings',
 		},
