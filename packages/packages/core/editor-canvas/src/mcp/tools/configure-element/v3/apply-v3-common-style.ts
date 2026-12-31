@@ -45,21 +45,34 @@ const formatCustomCssBlock = ( declarations: Record< string, string > ): string 
 	return `selector {\n${ body }\n}`;
 };
 
-const mergeCustomCssText = ( existing: string | undefined, declarations: Record< string, string > ): string => {
+const mergeCustomCssText = (
+	existing: string | undefined,
+	declarations: Record< string, string >,
+	keysToRemove: string[] = []
+): string => {
 	const trimmedExisting = existing?.trim();
+	const hasDeclarations = Object.keys( declarations ).length > 0;
 	if ( ! trimmedExisting ) {
-		return formatCustomCssBlock( declarations );
+		return hasDeclarations ? formatCustomCssBlock( declarations ) : '';
 	}
 
 	const match = SELECTOR_BLOCK_PATTERN.exec( trimmedExisting );
 	if ( ! match ) {
-		return `${ trimmedExisting }\n\n${ formatCustomCssBlock( declarations ) }`;
+		return hasDeclarations ? `${ trimmedExisting }\n\n${ formatCustomCssBlock( declarations ) }` : trimmedExisting;
 	}
 
-	const mergedDeclarations = {
-		...parseSelectorDeclarations( match[ 1 ] ),
-		...declarations,
-	};
+	const removalSet = new Set( keysToRemove );
+	const mergedDeclarations = Object.fromEntries(
+		Object.entries( {
+			...parseSelectorDeclarations( match[ 1 ] ),
+			...declarations,
+		} ).filter( ( [ key ] ) => ! removalSet.has( key ) )
+	);
+
+	if ( 0 === Object.keys( mergedDeclarations ).length ) {
+		return trimmedExisting.replace( SELECTOR_BLOCK_PATTERN, '' ).trim();
+	}
+
 	const replacement = formatCustomCssBlock( mergedDeclarations );
 
 	return trimmedExisting.replace( SELECTOR_BLOCK_PATTERN, replacement );
@@ -184,16 +197,21 @@ const applySizingStyles = ( ctx: StyleContext ): void => {
 };
 
 const applyCustomCssFallback = ( ctx: StyleContext ): void => {
-	const unmappedNonNull = Object.entries( ctx.style ).filter(
-		( [ key, value ] ) => ! ctx.claimedKeys.has( key ) && null !== value
-	);
-	if ( 0 === unmappedNonNull.length ) {
+	const unmappedEntries = Object.entries( ctx.style ).filter( ( [ key ] ) => ! ctx.claimedKeys.has( key ) );
+	const unmappedNonNull = unmappedEntries.filter( ( [ , value ] ) => null !== value );
+	const unmappedNullKeys = unmappedEntries
+		.filter( ( [ , value ] ) => null === value )
+		.map( ( [ key ] ) => key.trim() );
+
+	if ( 0 === unmappedNonNull.length && 0 === unmappedNullKeys.length ) {
 		return;
 	}
 
 	if ( ! ( 'custom_css' in ctx.controls ) ) {
-		const skipped = unmappedNonNull.map( ( [ key ] ) => key ).join( ', ' );
-		ctx.warnings.push( `${ PRO_SKIPPED_CSS_MESSAGE } ${ skipped }.` );
+		if ( unmappedNonNull.length > 0 ) {
+			const skipped = unmappedNonNull.map( ( [ key ] ) => key ).join( ', ' );
+			ctx.warnings.push( `${ PRO_SKIPPED_CSS_MESSAGE } ${ skipped }.` );
+		}
 		return;
 	}
 
@@ -213,12 +231,13 @@ const applyCustomCssFallback = ( ctx: StyleContext ): void => {
 		ctx.warnings.push( `Rejected unsafe custom CSS declarations: ${ rejectedKeys.join( ', ' ) }.` );
 	}
 
-	if ( Object.keys( safeDeclarations ).length > 0 ) {
-		const existing = ctx.existingSettings?.custom_css;
-		ctx.settings.custom_css = mergeCustomCssText(
-			'string' === typeof existing ? existing : undefined,
-			safeDeclarations
-		);
+	if ( Object.keys( safeDeclarations ).length > 0 || unmappedNullKeys.length > 0 ) {
+		const existing =
+			'string' === typeof ctx.existingSettings?.custom_css ? ctx.existingSettings.custom_css : undefined;
+		const merged = mergeCustomCssText( existing, safeDeclarations, unmappedNullKeys );
+		if ( Object.keys( safeDeclarations ).length > 0 || merged !== ( existing?.trim() ?? '' ) ) {
+			ctx.settings.custom_css = merged;
+		}
 	}
 };
 

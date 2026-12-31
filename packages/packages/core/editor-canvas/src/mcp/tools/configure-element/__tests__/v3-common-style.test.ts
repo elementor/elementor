@@ -67,6 +67,40 @@ describe( 'applyV3CommonStyle', () => {
 		);
 	} );
 
+	it( 'removes null-valued declarations from an existing custom_css selector block', () => {
+		// Arrange
+		const existing = 'selector {\n  box-shadow: 0 2px 4px black;\n  filter: blur(2px);\n}';
+
+		// Act
+		const { settings } = applyV3CommonStyle(
+			{
+				'box-shadow': null,
+			},
+			widgetControls,
+			{ elementType: 'heading', existingSettings: { custom_css: existing } }
+		);
+
+		// Assert
+		expect( settings.custom_css ).toBe( 'selector {\n  filter: blur(2px);\n}' );
+	} );
+
+	it( 'clears the selector block when all declarations are reset to null', () => {
+		// Arrange
+		const existing = 'selector {\n  box-shadow: 0 2px 4px black;\n}';
+
+		// Act
+		const { settings } = applyV3CommonStyle(
+			{
+				'box-shadow': null,
+			},
+			widgetControls,
+			{ elementType: 'heading', existingSettings: { custom_css: existing } }
+		);
+
+		// Assert
+		expect( settings.custom_css ).toBe( '' );
+	} );
+
 	it( 'rejects unsafe custom_css values including style breakout, javascript:, and expression(', () => {
 		// Arrange & Act
 		const { settings, warnings } = applyV3CommonStyle(

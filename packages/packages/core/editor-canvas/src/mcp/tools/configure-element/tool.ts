@@ -72,6 +72,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 					elementType,
 					propertiesToChange,
 					style,
+					breakpoint,
 				} );
 			}
 			resolveLocalStyleMeta( breakpoint );

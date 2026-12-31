@@ -320,6 +320,77 @@ describe( 'configure-element handler V3 elements', () => {
 			} )
 		).rejects.toThrow( /Unknown element type/ );
 	} );
+
+	it( 'writes V3 styles to responsive controls when breakpoint is provided and warns on non-responsive controls', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: {
+				get: () => 'heading',
+				toJSON: () => ( {
+					_padding_mobile: { top: '4', right: '8', bottom: '4', left: '8', unit: 'px', isLinked: false },
+				} ),
+			},
+			controls: {
+				_padding: { type: 'dimensions' },
+				_padding_mobile: { type: 'dimensions' },
+				_opacity: { type: 'slider' },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: {},
+			style: { 'padding-top': '12px', opacity: '0.5' },
+			breakpoint: 'mobile',
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( result.warnings ).toContain( '_opacity' );
+		expect( result.warnings ).toContain( 'mobile' );
+		expect( updateElementSettings ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: ELEMENT_ID,
+				props: {
+					_padding_mobile: {
+						top: '12',
+						right: '8',
+						bottom: '4',
+						left: '8',
+						unit: 'px',
+						isLinked: false,
+					},
+				},
+				withHistory: true,
+			} )
+		);
+	} );
+
+	it( 'rejects an unknown breakpoint for V3 elements', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: { get: () => 'heading' },
+			controls: { _padding: { type: 'dimensions' } },
+		} as never );
+		const handler = getHandler();
+
+		// Act & Assert
+		await expect(
+			handler( {
+				elementId: ELEMENT_ID,
+				elementType: 'heading',
+				propertiesToChange: {},
+				style: { padding: '10px' },
+				breakpoint: 'watch',
+			} )
+		).rejects.toThrow( /Unknown breakpoint "watch"/ );
+		expect( updateElementSettings ).not.toHaveBeenCalled();
+	} );
 } );
 
 describe( 'configure-element handler Submenu entitlement', () => {
