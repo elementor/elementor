@@ -6,7 +6,8 @@ import { timeouts } from '../../../config/timeouts';
 const STYLE_ID = 'fade-then-hover';
 const ENTRANCE_DURATION_MS = 300;
 const ELEMENT_HEIGHT_PX = 200;
-const RESTING_OPACITY_PERCENT = 70;
+const HIDDEN_OPACITY_PERCENT = 0;
+const FRAMES_AFTER_CLEANUP = 5;
 const HOVER_OPACITY_PERCENT = 40;
 const HOVER_LIFT_PX = -8;
 const PERCENT = 100;
@@ -47,7 +48,13 @@ const fadeInFromBottom = {
 	},
 };
 
-const elementWithEntranceAndHover = {
+const hoverVariant = {
+	meta: { breakpoint: 'desktop', state: 'hover' },
+	props: { opacity: size( HOVER_OPACITY_PERCENT, '%' ), transform: hoverLift },
+	custom_css: null,
+};
+
+const elementWithEntrance = ( restingProps: object, variants: object[] = [] ) => ( {
 	elType: 'e-flexbox',
 	settings: { classes: { $$type: 'classes', value: [ STYLE_ID ] } },
 	styles: {
@@ -58,19 +65,15 @@ const elementWithEntranceAndHover = {
 			variants: [
 				{
 					meta: { breakpoint: 'desktop', state: null },
-					props: { 'min-height': size( ELEMENT_HEIGHT_PX, 'px' ), opacity: size( RESTING_OPACITY_PERCENT, '%' ) },
+					props: { 'min-height': size( ELEMENT_HEIGHT_PX, 'px' ), ...restingProps },
 					custom_css: null,
 				},
-				{
-					meta: { breakpoint: 'desktop', state: 'hover' },
-					props: { opacity: size( HOVER_OPACITY_PERCENT, '%' ), transform: hoverLift },
-					custom_css: null,
-				},
+				...variants,
 			],
 		},
 	},
 	interactions: { version: 1, items: [ fadeInFromBottom ] },
-};
+} );
 
 // The entrance ends where the element already rests, so only the inline value it writes tells that it ran.
 const markWhenFadeEnds = ( page: Page ) => page.addInitScript( () => {
@@ -82,6 +85,12 @@ const markWhenFadeEnds = ( page: Page ) => page.addInitScript( () => {
 		}
 	} ).observe( document, { subtree: true, attributes: true, attributeFilter: [ 'style' ] } );
 } );
+
+const waitForFrames = ( page: Page, count: number ) => page.evaluate( async ( frames ) => {
+	for ( let i = 0; i < frames; i++ ) {
+		await new Promise( ( resolve ) => requestAnimationFrame( resolve ) );
+	}
+}, count );
 
 test.describe( 'Interactions inline styles @v4-tests', () => {
 	test.beforeAll( async ( { browser, apiRequests }, testInfo ) => {
@@ -100,22 +109,24 @@ test.describe( 'Interactions inline styles @v4-tests', () => {
 		await context.close();
 	} );
 
-	test( 'Hover opacity and transform work after a fade in entrance', async ( { page, apiRequests }, testInfo ) => {
-		// Arrange
-		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
+	const visitAfterEntrance = async ( wpAdmin: WpAdminPage, model: object ) => {
+		const { page } = wpAdmin;
 		const editor = await wpAdmin.openNewPage();
-		const elementId = await editor.addElement( elementWithEntranceAndHover, 'document' );
+		const elementId = await editor.addElement( model, 'document' );
 		await editor.publishPage();
 		const pageId = await editor.getPageId();
-		const element = page.locator( `[data-interaction-id="${ elementId }"]` );
 
-		// Act
 		await markWhenFadeEnds( page );
 		await page.goto( `/?p=${ pageId }` );
 		await page.locator( 'html[data-fade-ended]' ).waitFor( { state: 'attached', timeout: timeouts.longAction } );
 
-		// Assert
-		await expect( element ).toHaveCSS( 'opacity', String( RESTING_OPACITY_PERCENT / PERCENT ) );
+		return page.locator( `[data-interaction-id="${ elementId }"]` );
+	};
+
+	test( 'Hover opacity and transform work after a fade in entrance', async ( { page, apiRequests }, testInfo ) => {
+		// Arrange
+		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
+		const element = await visitAfterEntrance( wpAdmin, elementWithEntrance( {}, [ hoverVariant ] ) );
 
 		// Act
 		await element.hover();
@@ -123,5 +134,17 @@ test.describe( 'Interactions inline styles @v4-tests', () => {
 		// Assert
 		await expect( element ).toHaveCSS( 'opacity', String( HOVER_OPACITY_PERCENT / PERCENT ) );
 		await expect( element ).toHaveCSS( 'transform', `matrix(1, 0, 0, 1, 0, ${ HOVER_LIFT_PX })` );
+	} );
+
+	test( 'A hidden element stays visible after its fade in entrance', async ( { page, apiRequests }, testInfo ) => {
+		// Arrange
+		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
+
+		// Act
+		const element = await visitAfterEntrance( wpAdmin, elementWithEntrance( { opacity: size( HIDDEN_OPACITY_PERCENT, '%' ) } ) );
+		await waitForFrames( page, FRAMES_AFTER_CLEANUP );
+
+		// Assert
+		await expect( element ).toHaveCSS( 'opacity', '1' );
 	} );
 } );
