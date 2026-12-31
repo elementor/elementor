@@ -1,0 +1,154 @@
+// Editor boot loader shown to Editor V4 (atomic) users only.
+// The legacy loader lives in `_loader.scss`; this file is self-contained so it can be removed on its own.
+
+$e-atomic-loader-draw-cycle: 1.8s;
+$e-atomic-loader-turn-cycle: 2.8s;
+$e-atomic-loader-ease: cubic-bezier(.45, 0, .55, 1);
+
+.e-atomic-loader {
+	@include absolute-center;
+	display: grid;
+	place-items: center;
+	animation: e-atomic-loader-enter .5s ease-out both;
+}
+
+.e-atomic-loader__mark {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 88px;
+	height: 88px;
+	border-radius: 50%;
+	background-color: var(--e-a-bg-active);
+}
+
+// Same inner proportions as the Elementor logo mark (20% stem, 60% arms, 20% gaps),
+// with a little more air around the glyph than the mark's 50%.
+.e-atomic-loader__glyph {
+	position: relative;
+	width: 40%;
+	height: 40%;
+}
+
+.e-atomic-loader__bar {
+	position: absolute;
+	background-color: var(--e-a-color-txt-hover);
+	opacity: .85;
+
+	&:nth-of-type(1) {
+		inset-inline-start: 0;
+		top: 0;
+		width: 20%;
+		height: 100%;
+	}
+
+	&:not(:nth-of-type(1)) {
+		inset-inline-end: 0;
+		width: 60%;
+		height: 20%;
+	}
+
+	&:nth-of-type(2) {
+		top: 0;
+	}
+
+	&:nth-of-type(3) {
+		top: 40%;
+	}
+
+	&:nth-of-type(4) {
+		bottom: 0;
+	}
+}
+
+.e-atomic-loader__ring {
+	position: absolute;
+	inset: -9px;
+	width: calc(100% + 18px);
+	height: calc(100% + 18px);
+	overflow: visible;
+	transform: rotate(-90deg);
+	animation: e-atomic-loader-turn $e-atomic-loader-turn-cycle linear infinite;
+	will-change: transform;
+}
+
+.e-atomic-loader__ring-track,
+.e-atomic-loader__ring-arc {
+	fill: none;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.e-atomic-loader__ring-track {
+	stroke: var(--e-a-border-color-bold);
+}
+
+.e-atomic-loader__ring-arc {
+	stroke: var(--e-a-color-primary-bold);
+	stroke-dasharray: .02 .98;
+	stroke-dashoffset: 0;
+	animation: e-atomic-loader-draw $e-atomic-loader-draw-cycle $e-atomic-loader-ease infinite;
+
+	// A softer second tone that runs a little ahead of the solid stroke.
+	&--soft {
+		opacity: .35;
+		animation-delay: -.22s;
+	}
+}
+
+@keyframes e-atomic-loader-enter {
+	from {
+		opacity: 0;
+		transform: translate(calc(-50% * var(--direction-multiplier)), calc(-50% + 6px));
+	}
+
+	to {
+		opacity: 1;
+		transform: translate(calc(-50% * var(--direction-multiplier)), -50%);
+	}
+}
+
+@keyframes e-atomic-loader-turn {
+	from {
+		transform: rotate(-90deg);
+	}
+
+	to {
+		transform: rotate(270deg);
+	}
+}
+
+// The head draws forward around the whole circle, then the tail catches up with it:
+// together with the slow turn the arc travels all the way around every cycle.
+@keyframes e-atomic-loader-draw {
+	0% {
+		stroke-dasharray: .02 .98;
+		stroke-dashoffset: 0;
+	}
+
+	50% {
+		stroke-dasharray: .88 .12;
+		stroke-dashoffset: -.1;
+	}
+
+	100% {
+		stroke-dasharray: .02 .98;
+		stroke-dashoffset: -1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.e-atomic-loader,
+	.e-atomic-loader__ring,
+	.e-atomic-loader__ring-arc {
+		animation: none;
+	}
+
+	.e-atomic-loader__ring-arc {
+		stroke-dasharray: .5 .5;
+	}
+
+	.e-atomic-loader__ring-arc--soft {
+		stroke-dasharray: .75 .25;
+	}
+}

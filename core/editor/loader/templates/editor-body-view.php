@@ -1,6 +1,7 @@
 <?php
 namespace Elementor\Core\Editor\Loader\Templates;
 
+use Elementor\Modules\AtomicWidgets\OptIn\Opt_In;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -8,8 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $notice = Plugin::$instance->editor->notice_bar->get_notice();
+$is_atomic_editor = Plugin::$instance->experiments->is_feature_active( Opt_In::EXPERIMENT_NAME );
 ?>
 
+<?php if ( $is_atomic_editor ) {
+	include __DIR__ . '/editor-loading-atomic.php';
+} else { ?>
 <div id="elementor-loading">
 	<div class="elementor-loader-wrapper">
 		<div class="elementor-loader" aria-hidden="true">
@@ -23,6 +28,7 @@ $notice = Plugin::$instance->editor->notice_bar->get_notice();
 		<div class="elementor-loading-title"><?php echo esc_html__( 'Loading', 'elementor' ); ?></div>
 	</div>
 </div>
+<?php } ?>
 
 <h1 class="elementor-screen-only"><?php printf(
 	/* translators: %s: Page title. */
