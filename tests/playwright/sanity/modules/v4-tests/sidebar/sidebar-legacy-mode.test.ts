@@ -29,7 +29,7 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 	const atomicPanelTabs = (): Locator => designSystem.panel.getByRole( 'tablist', { name: 'Elements panel tabs' } );
 	const componentsPanelHeading = (): Locator => designSystem.panel.getByRole( 'heading', { level: 2, name: COMPONENTS, exact: true } );
 	const atomicSwitcherButton = (): Locator => designSystem.panel.getByRole( 'button', { name: 'Atomic elements panel', exact: true } );
-	const legacySwitcherButton = (): Locator => designSystem.panel.getByRole( 'button', { name: 'Legacy elements panel', exact: true } );
+	const legacySwitcherButton = (): Locator => designSystem.panel.getByRole( 'button', { name: 'Classic elements panel', exact: true } );
 
 	const expectRailEnabled = async ( names: string[] ) => {
 		for ( const name of names ) {

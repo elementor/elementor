@@ -2,9 +2,7 @@
 
 namespace Elementor\App\Modules\OnboardingNew\Data;
 
-use Elementor\App\Modules\OnboardingNew\Data\Endpoints\Install_Pro;
 use Elementor\App\Modules\OnboardingNew\Data\Endpoints\Install_Theme;
-use Elementor\App\Modules\OnboardingNew\Data\Endpoints\Pro_Install_Screen;
 use Elementor\App\Modules\OnboardingNew\Data\Endpoints\User_Choices;
 use Elementor\App\Modules\OnboardingNew\Data\Endpoints\User_Progress;
 use Elementor\Data\V2\Base\Controller as Base_Controller;
@@ -22,8 +20,6 @@ class Controller extends Base_Controller {
 	public function register_endpoints(): void {
 		$this->register_endpoint( new User_Progress( $this ) );
 		$this->register_endpoint( new User_Choices( $this ) );
-		$this->register_endpoint( new Pro_Install_Screen( $this ) );
-		$this->register_endpoint( new Install_Pro( $this ) );
 		$this->register_endpoint( new Install_Theme( $this ) );
 	}
 

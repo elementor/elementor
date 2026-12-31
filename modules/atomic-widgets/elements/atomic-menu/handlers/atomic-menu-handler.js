@@ -57,6 +57,46 @@ register( {
 				}
 
 				this.$watch( 'open', () => this.syncOverlayScroll() );
+				this.syncHorizontalOverflow();
+
+				if ( items && 'undefined' !== typeof ResizeObserver ) {
+					this.overflowObserver = new ResizeObserver( () => this.syncHorizontalOverflow() );
+					this.overflowObserver.observe( items );
+				}
+			},
+
+			syncHorizontalOverflow() {
+				const items = getItems( this.$el );
+
+				if ( ! items ) {
+					return;
+				}
+
+				if ( 'true' !== this.$el.dataset.eHorizontalScroll ) {
+					items.removeAttribute( 'data-e-overflowing' );
+
+					return;
+				}
+
+				const first = items.firstElementChild;
+				const last = items.lastElementChild;
+
+				if ( ! first || ! last ) {
+					items.removeAttribute( 'data-e-overflowing' );
+
+					return;
+				}
+
+				const firstRect = first.getBoundingClientRect();
+				const lastRect = last.getBoundingClientRect();
+				const contentWidth = Math.max( firstRect.right, lastRect.right ) - Math.min( firstRect.left, lastRect.left );
+				const overflowing = items.scrollWidth > items.clientWidth || contentWidth > items.clientWidth + 1;
+
+				if ( overflowing ) {
+					items.setAttribute( 'data-e-overflowing', 'true' );
+				} else {
+					items.removeAttribute( 'data-e-overflowing' );
+				}
 			},
 
 			isScrollableOverlay() {
@@ -88,6 +128,8 @@ register( {
 			},
 
 			destroy() {
+				this.overflowObserver?.disconnect();
+				this.overflowObserver = null;
 				this.open = false;
 				this.syncOverlayScroll();
 			},
@@ -118,6 +160,8 @@ register( {
 					if ( this.open ) {
 						this.syncOverlayScroll();
 					}
+
+					this.syncHorizontalOverflow();
 				},
 				'@keydown.escape.window'() {
 					this.close( { restoreFocus: true } );
