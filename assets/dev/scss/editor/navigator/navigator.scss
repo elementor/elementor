@@ -125,8 +125,33 @@ body {
 			height: calc(100% - 35px);
 		}
 
-		.elementor-nerd-box {
-			padding: 25px;
+		.elementor-navigator__empty {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 8px;
+			padding: 64px 20px 44px;
+			text-align: center;
+			color: var(--e-a-color-txt-muted);
+
+			&__icon {
+				width: 35px;
+				height: 35px;
+				margin-block-end: 4px;
+			}
+
+			&__title {
+				font-size: 14px;
+				font-weight: 600;
+				line-height: 1.4;
+				color: var(--e-a-color-txt);
+			}
+
+			&__message {
+				max-width: 200px;
+				font-size: 12px;
+				line-height: 1.5;
+			}
 		}
 
 		> .elementor-navigator__element-section {
