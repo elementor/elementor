@@ -33,6 +33,7 @@ class Icon_Button {
 
 	const ID = 'elementor/core/icon-button';
 	const KEYWORDS = [ 'button', 'icon', 'cta', 'link', 'click' ];
+	const NEW_UNTIL_VERSION = '4.5';
 	const INHERIT = 'inherit';
 	const CURRENT_COLOR = 'currentColor';
 	const TRANSPARENT = 'transparent';

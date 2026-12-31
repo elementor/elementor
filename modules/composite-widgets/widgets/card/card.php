@@ -27,6 +27,7 @@ class Card implements Has_Frontend_Handlers {
 
 	const ID = 'elementor/core/card';
 	const KEYWORDS = [ 'card', 'box', 'image', 'teaser', 'blog', 'product', 'service', 'feature', 'team', 'link' ];
+	const NEW_UNTIL_VERSION = '4.5';
 	const SCRIPT_HANDLE = 'elementor-card-handler';
 
 	const DEFAULT_LINK = '#';
@@ -35,7 +36,7 @@ class Card implements Has_Frontend_Handlers {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Card', 'elementor' ) )
 			->description( __( 'A card with an image, small label, title, text and a button with a link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating or list goes in its slot, above the button; the slot is off until it is turned on in the widget settings. With no setup the image zooms on hover; the hover effect is a preset. For an entrance, add an interaction to the root.', 'elementor' ) )
-			->icon( 'eicon-image-box' )
+			->icon( 'eicon-atomic-card' )
 			->category( 'v4-elements' )
 			->detachable( true )
 			->template( self::template() )

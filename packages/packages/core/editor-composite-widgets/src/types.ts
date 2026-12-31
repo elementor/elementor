@@ -162,6 +162,7 @@ export type CompositeWidgetDefinition = {
 	icon?: string;
 	category?: string;
 	keywords?: string[];
+	new_until_version?: string;
 	template: CompositeWidgetTemplateNode;
 	general?: CompositeWidgetGeneralEntry[];
 	interactions?: CompositeWidgetInteractions;

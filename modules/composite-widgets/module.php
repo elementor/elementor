@@ -53,6 +53,7 @@ class Module extends BaseModule {
 	];
 	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'interactions', 'style', Widget_Definition::SETTINGS_KEY, Widget_Definition::INITIAL_STATES_KEY, Widget_Definition::EVENTS_KEY ];
 	const EDITOR_KEYWORDS_KEY = 'keywords';
+	const EDITOR_NEW_UNTIL_VERSION_KEY = 'new_until_version';
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
 	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style', Widget_Definition::INITIAL_STATES_KEY ];
 	const INSERTABLE_KEY = 'insertable';
@@ -348,6 +349,7 @@ class Module extends BaseModule {
 			fn ( array $definition ) => array_merge(
 				array_intersect_key( Repeaters::with_prototypes( $definition ), $keys ),
 				$this->build_editor_keywords( $definition ),
+				$this->build_editor_new_until_version( $definition ),
 				[
 					self::EDITOR_WIDGET_STYLES_KEY => $this->build_editor_widget_styles( $definition ),
 					self::INSERTABLE_KEY => self::can_insert( $definition ),
@@ -372,6 +374,15 @@ class Module extends BaseModule {
 		$keywords = $this->get_native_widgets()->get_keywords( $definition['id'] );
 
 		return empty( $keywords ) ? [] : [ self::EDITOR_KEYWORDS_KEY => $keywords ];
+	}
+
+	/**
+	 * The panel "New" badge, by the atomic bases' rule: shown while Core's major.minor is not past this version.
+	 */
+	private function build_editor_new_until_version( array $definition ): array {
+		$new_until_version = $this->get_native_widgets()->get_new_until_version( $definition['id'] );
+
+		return '' === $new_until_version ? [] : [ self::EDITOR_NEW_UNTIL_VERSION_KEY => $new_until_version ];
 	}
 
 	/**

@@ -56,6 +56,7 @@ export function toTile( definition: CompositeWidgetDefinition ): RegisteredEleme
 		title: definition.title,
 		icon: definition.icon,
 		keywords: definition.keywords,
+		newUntilVersion: definition.new_until_version,
 		groupId: GROUP_BY_WIDGET[ definition.id ] ?? CONTENT_GROUP_ID,
 		favoritable: false,
 		custom,

@@ -159,6 +159,20 @@ class Native_Widgets {
 		return defined( $class . '::KEYWORDS' ) ? $class::KEYWORDS : [];
 	}
 
+	/**
+	 * Core minor version through which the panel "New" badge shows, the rule the atomic bases use for their
+	 * NEW_ATOMIC_WIDGETS. Empty when the widget declares none.
+	 */
+	public function get_new_until_version( string $id ): string {
+		if ( ! $this->has( $id ) ) {
+			return '';
+		}
+
+		$class = $this->get_classes()[ $id ];
+
+		return defined( $class . '::NEW_UNTIL_VERSION' ) ? $class::NEW_UNTIL_VERSION : '';
+	}
+
 	private function get_definition( string $id ): ?array {
 		if ( ! $this->has( $id ) ) {
 			return null;

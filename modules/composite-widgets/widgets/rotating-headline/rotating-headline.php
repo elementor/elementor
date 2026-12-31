@@ -32,6 +32,7 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 
 	const ID = 'elementor/core/rotating-headline';
 	const KEYWORDS = [ 'rotating', 'changing', 'typing', 'animated', 'headline', 'heading', 'hero', 'tagline', 'words', 'text' ];
+	const NEW_UNTIL_VERSION = '4.5';
 	const SCRIPT_HANDLE = 'elementor-rotating-headline-handler';
 
 	const MIN_WORDS = 1;
@@ -48,7 +49,7 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Rotating headline', 'elementor' ) )
 			->description( __( 'A headline with one highlighted word that keeps changing in place, like "We design [websites / brands / shops] that people remember". Use it for hero headlines and taglines that list services, audiences or benefits ("rotating text", "changing word", "typing headline"); not for text that scrolls past or reveals as the visitor scrolls. It animates by itself with no setup, and screen readers hear it as one heading with all the words, an H2 unless the HTML tag of its root says otherwise: set that tag to another h1-h6 to change the level, or to div when it is not a heading, and keep the parts inside it as span. Keep the words short and of similar length. The words are a list of up to eight; the start word, time per word, change speed, loop, typing cursor and pause on hover are widget settings, and the animation is a style preset.', 'elementor' ) )
-			->icon( 'eicon-animated-headline' )
+			->icon( 'eicon-atomic-rotating-headline' )
 			->category( 'v4-elements' )
 			->detachable( true )
 			->template( self::template() )

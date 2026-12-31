@@ -143,6 +143,7 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 				custom: widget.custom,
 				disabled: widget.disabled,
 				keywords: [],
+				isNew: this.isWidgetNew( widget ),
 			} );
 		} );
 

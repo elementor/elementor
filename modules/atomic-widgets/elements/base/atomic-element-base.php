@@ -28,6 +28,7 @@ abstract class Atomic_Element_Base extends Element_Base {
 		'e-background-video' => '4.3',
 		'e-accordion' => '4.3',
 		'e-list' => '4.4',
+		'e-menu' => '4.5',
 	];
 
 	protected $version = '0.0';
