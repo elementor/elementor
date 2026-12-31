@@ -3,6 +3,7 @@
 namespace Elementor\Modules\AtomicWidgets\PropsResolver\Transformers\Styles;
 
 use Elementor\Modules\AtomicWidgets\PropsResolver\Props_Resolver_Context;
+use Elementor\Modules\AtomicWidgets\CssConverter\ValueParsers\Css_Token_Splitter;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Transformer_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,6 +20,9 @@ class Font_Family_Transformer extends Transformer_Base {
 	 *   - Any other CSS function like `local(...)`
 	 *
 	 * We only wrap values that actually need it (multi-word font names like "Open Sans").
+	 * A font stack is formatted one family at a time: wrapping the whole comma-separated
+	 * value in quotes names a single family that does not exist, and double-quoting a value
+	 * that already contains quotes produces invalid CSS.
 	 */
 	public function transform( $value, Props_Resolver_Context $context ) {
 		if ( ! is_string( $value ) ) {
@@ -31,11 +35,26 @@ class Font_Family_Transformer extends Transformer_Base {
 			return $trimmed;
 		}
 
-		// Only multi-word font names (e.g. `Open Sans`) need to be wrapped in quotes.
-		// Single-token values like `var(--x)`, `sans-serif` or `inherit` must stay unquoted to remain valid CSS.
-		return preg_match( '/\s/', $trimmed )
-			? '"' . $trimmed . '"'
-			: $trimmed;
+		$families = Css_Token_Splitter::split_by_comma( $trimmed );
+
+		return implode( ', ', array_map( [ $this, 'format_family' ], $families ) );
+	}
+
+	/**
+	 * Formats one family of a font stack, quoting multi-word names only.
+	 *
+	 * @param string $family One comma-separated family, already trimmed.
+	 * @return string
+	 */
+	private function format_family( string $family ): string {
+		if ( '' === $family || $this->is_already_quoted( $family ) ) {
+			return $family;
+		}
+
+		// Multi-word names need quotes; functions such as var() or local() must stay unquoted.
+		return preg_match( '/\s/', $family ) && ! preg_match( '/[()]/', $family )
+			? '"' . $family . '"'
+			: $family;
 	}
 
 	private function is_already_quoted( string $value ): bool {
