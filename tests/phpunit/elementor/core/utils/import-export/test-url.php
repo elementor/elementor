@@ -114,6 +114,20 @@ class Test_Url extends Elementor_Test_Base {
 		$this->assertEquals( '/' . $this->page->post_name . '/?' . $query_args . '#anchor', $modified_url );
 	}
 
+	public function test_migrate__keeps_encoded_query_values() {
+		// Arrange
+		$this->wp_rewrite->set_permalink_structure( static::PERMALINK_STRUCTURE_POST_NAME );
+
+		$base_url = 'https://test.local';
+		$url = $base_url . '/' . $this->page->post_name . '?topic=R%26D&plus=A%2BB&hash=A%23B';
+
+		// Act
+		$modified_url = Url::migrate( $url, $base_url );
+
+		// Assert
+		$this->assertEquals( '/' . $this->page->post_name . '/?topic=R%26D&plus=A%2BB&hash=A%23B', $modified_url );
+	}
+
 	/**
 	 * General tests regardless the permalink structure
 	 */
