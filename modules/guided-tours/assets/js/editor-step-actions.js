@@ -114,11 +114,18 @@ const openLegacyElements = async () => {
 	}
 };
 
+const openAiPanel = async () => {
+	await window.elementorV2?.editorAngie?.openAngie?.( { prompt: '' } );
+};
+
 const ACTIONS = new Map( [
 	[ 'open-atomic-elements', openAtomicElements ],
 	[ 'open-my-widgets', openMyWidgets ],
 	[ 'open-legacy-elements', openLegacyElements ],
+	[ 'open-ai-panel', openAiPanel ],
 ] );
+
+export const isEditorAction = ( action ) => ACTIONS.has( action );
 
 export const runStepAction = async ( action ) => {
 	const run = ACTIONS.get( action );

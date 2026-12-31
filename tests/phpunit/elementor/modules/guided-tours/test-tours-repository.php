@@ -136,6 +136,40 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 		$this->assertSame( $expected, $result['steps'][0]['next_url'] ?? null );
 	}
 
+	/**
+	 * @dataProvider provide_cta_targets
+	 */
+	public function test_get_eligible_tour__normalizes_cta_target( ?string $cta_target, ?string $expected ): void {
+		// Arrange
+		$tour = $this->get_tour();
+		$tour['completion'] = [
+			'title' => 'Done',
+			'description' => 'You made it.',
+			'cta_label' => 'Go',
+		];
+
+		if ( null !== $cta_target ) {
+			$tour['completion']['cta_target'] = $cta_target;
+		}
+
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ] = $tour;
+
+		// Act
+		$result = ( new Tours_Repository() )->get_eligible_tour( 'dashboard', [ 'administrator' ] );
+
+		// Assert
+		$this->assertSame( $expected, $result['completion']['cta_target'] ?? null );
+	}
+
+	public function provide_cta_targets(): array {
+		return [
+			'action' => [ 'open-ai-panel', 'open-ai-panel' ],
+			'admin url' => [ 'admin.php?page=elementor-home', 'admin.php?page=elementor-home' ],
+			'invalid' => [ 'https://evil.test', null ],
+			'missing' => [ null, null ],
+		];
+	}
+
 	public function provide_next_urls(): array {
 		return [
 			'admin script' => [ 'options-general.php', 'options-general.php' ],

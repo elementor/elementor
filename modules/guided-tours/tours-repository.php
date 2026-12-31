@@ -26,6 +26,7 @@ class Tours_Repository {
 	private const ALLOWED_LAUNCH_MODES = [ self::LAUNCH_MODE_AUTO, self::LAUNCH_MODE_MENU ];
 
 	const ALLOWED_STEP_ACTIONS = [ 'open-atomic-elements', 'open-my-widgets', 'open-legacy-elements' ];
+	const ALLOWED_CTA_ACTIONS = [ ...self::ALLOWED_STEP_ACTIONS, 'open-ai-panel' ];
 
 	private $is_experiment_active;
 
@@ -223,10 +224,10 @@ class Tours_Repository {
 		}
 
 		$normalized = array_map( 'sanitize_text_field', array_intersect_key( $completion, array_flip( $fields ) ) );
-		$cta_url = $this->normalize_admin_url( $completion['cta_url'] ?? '' );
+		$cta_target = $this->normalize_cta_target( $completion['cta_target'] ?? '' );
 
-		if ( $cta_url ) {
-			$normalized['cta_url'] = $cta_url;
+		if ( $cta_target ) {
+			$normalized['cta_target'] = $cta_target;
 		}
 
 		$image = isset( $completion['image'] ) && is_string( $completion['image'] ) ? esc_url_raw( $completion['image'], [ 'https' ] ) : '';
@@ -236,6 +237,12 @@ class Tours_Repository {
 		}
 
 		return $normalized;
+	}
+
+	private function normalize_cta_target( $cta_target ): string {
+		return in_array( $cta_target, self::ALLOWED_CTA_ACTIONS, true )
+			? $cta_target
+			: $this->normalize_admin_url( $cta_target );
 	}
 
 	private function normalize_step( $step ): array {

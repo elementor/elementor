@@ -7,6 +7,7 @@ import {
 
 jest.mock( 'elementor/modules/guided-tours/assets/js/editor-step-actions', () => ( {
 	captureEditorPanelState: jest.fn(),
+	isEditorAction: ( action ) => action.startsWith( 'open-' ),
 	restoreEditorPanelState: jest.fn(),
 	runStepAction: jest.fn(),
 } ) );
@@ -777,6 +778,22 @@ describe( 'GuidedTours', () => {
 			expect( restoreEditorPanelState ).toHaveBeenCalledWith( SNAPSHOT );
 			expect( modalAtRestore ).toBeNull();
 			expect( document.querySelector( '.elementor-guided-tour-modal' ) ).not.toBeNull();
+		} );
+
+		it.each( [
+			[ 'open-ai-panel', 1, 0 ],
+			[ 'admin.php?page=elementor-home', 0, 1 ],
+			[ undefined, 0, 0 ],
+		] )( 'opens the completion CTA target %s', ( target, actionCalls, navigationCalls ) => {
+			// Arrange.
+			const guidedTours = new GuidedTours( createEditorConfig(), driverFactory, request );
+
+			// Act.
+			guidedTours.goToCompletionTarget( { cta_target: target } );
+
+			// Assert.
+			expect( runStepAction ).toHaveBeenCalledTimes( actionCalls );
+			expect( window.location.assign ).toHaveBeenCalledTimes( navigationCalls );
 		} );
 
 		it( 'does not dismiss or restore when restarting an active tour', async () => {
