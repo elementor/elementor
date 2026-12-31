@@ -1,4 +1,4 @@
-import { BanIcon } from '@elementor/icons';
+import { BanIcon, TrashIcon } from '@elementor/icons';
 import Box from '@elementor/ui/Box';
 import Button from '@elementor/ui/Button';
 import IconButton from '@elementor/ui/IconButton';
@@ -16,7 +16,7 @@ import { wpAdminSwitchSx } from '../wp-admin-sx';
 
 const ROW_PADDING_Y = 1.625;
 
-export const BotAccessRow = ( { bot, catalogBot, isDisabled, onTogglePermission, onSetRow } ) => {
+export const BotAccessRow = ( { bot, catalogBot, isDisabled, onTogglePermission, onSetRow, onRemove } ) => {
 	const isMuted = isRowAllBlocked( bot );
 	const textColor = isMuted ? 'text.disabled' : 'text.primary';
 	const vendorColor = isMuted ? 'text.disabled' : 'text.secondary';
@@ -60,6 +60,7 @@ export const BotAccessRow = ( { bot, catalogBot, isDisabled, onTogglePermission,
 			<Stack
 				direction="row"
 				justifyContent="flex-end"
+				spacing={ 0.5 }
 				width={ BOT_TABLE_COLUMN_WIDTHS.action }
 				flexShrink={ 0 }
 			>
@@ -84,6 +85,15 @@ export const BotAccessRow = ( { bot, catalogBot, isDisabled, onTogglePermission,
 						<BanIcon fontSize="small" />
 					</IconButton>
 				) }
+				<IconButton
+					size="small"
+					disabled={ isDisabled }
+					onClick={ () => onRemove( bot.token ) }
+					/* Translators: %s: Bot name. */
+					aria-label={ sprintf( __( 'Remove %s', 'elementor' ), catalogBot.name ) }
+				>
+					<TrashIcon fontSize="small" />
+				</IconButton>
 			</Stack>
 		</Stack>
 	);
@@ -104,4 +114,5 @@ BotAccessRow.propTypes = {
 	isDisabled: PropTypes.bool.isRequired,
 	onTogglePermission: PropTypes.func.isRequired,
 	onSetRow: PropTypes.func.isRequired,
+	onRemove: PropTypes.func.isRequired,
 };

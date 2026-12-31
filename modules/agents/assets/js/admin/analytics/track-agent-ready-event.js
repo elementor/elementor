@@ -4,6 +4,7 @@ import {
 	EVENT_BOT_PERMISSION_CHANGED,
 	EVENT_CHECK_SITE_CLICKED,
 	EVENT_CUSTOM_CRAWLER_ADDED,
+	EVENT_CUSTOM_CRAWLER_REMOVED,
 	EVENT_DASHBOARD_CTA_CLICKED,
 	EVENT_FEATURE_CONFLICT_DETECTED,
 	EVENT_FEATURE_TOGGLED,
@@ -116,6 +117,17 @@ export const trackCustomCrawlerAdded = ( { crawlerToken } ) => dispatch( EVENT_C
 	interaction_type: 'click',
 	target_type: TARGET_TYPE_BUTTON,
 	target_name: 'add_custom_crawler_button',
+	crawler_token: crawlerToken,
+	interaction_result: 'success',
+	target_location: 'bot_access_table',
+	location_l2: 'bot_access',
+} );
+
+export const trackCustomCrawlerRemoved = ( { crawlerToken } ) => dispatch( EVENT_CUSTOM_CRAWLER_REMOVED, {
+	window_name: WINDOW_SETTINGS,
+	interaction_type: 'click',
+	target_type: TARGET_TYPE_BUTTON,
+	target_name: 'remove_custom_crawler_button',
 	crawler_token: crawlerToken,
 	interaction_result: 'success',
 	target_location: 'bot_access_table',
