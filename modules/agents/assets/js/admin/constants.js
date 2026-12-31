@@ -42,7 +42,7 @@ export const BOT_TABLE_COLUMN_WIDTHS = {
 	[ BOT_PERMISSION_SEARCH ]: 150,
 	[ BOT_PERMISSION_AI_INPUT ]: 150,
 	[ BOT_PERMISSION_AI_TRAIN ]: 160,
-	action: 132,
+	action: 176,
 };
 export const LLMS_FILE_NAME = 'llms.txt';
 export const LLMS_VISIBLE_POST_TYPES_LIMIT = 4;

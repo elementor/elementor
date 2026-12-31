@@ -28,4 +28,22 @@ class Test_Edge_Purge_Urls extends Elementor_Test_Base {
 		$this->assertContains( home_url( '/.well-known/' . Agent_Skills::INDEX_SLUG ), $urls );
 		$this->assertContains( home_url( '/.well-known/' . Agent_Skills::LEGACY_SLUG ), $urls );
 	}
+
+	public function test_get_urls__includes_extra_post_markdown_url() {
+		// Arrange
+		$settings = new Agent_Ready_Settings( new Content_Generator( new Prompt_Injection_Sanitizer() ) );
+		$settings->ensure_option_exists();
+		$settings->activate();
+		$router = new Well_Known_Router( $settings );
+		$purge  = new Edge_Purge_Urls( $router );
+		$extra  = [ home_url( '/about.md' ) ];
+
+		// Act
+		$urls = $purge->get_urls( $extra );
+
+		// Assert
+		$this->assertContains( home_url( '/about.md' ), $urls );
+		$this->assertContains( home_url( '/llms.txt' ), $urls );
+		$this->assertContains( home_url( '/index.md' ), $urls );
+	}
 }
