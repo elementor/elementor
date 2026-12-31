@@ -49,7 +49,7 @@ class Module extends BaseModule {
 
 		$version_picker = new Version_Picker( ELEMENTOR_VERSION, Utils::has_pro() ? ELEMENTOR_PRO_VERSION : null );
 
-		( new Widgets_Library_REST_API( new Catalog(), $version_picker ) )->register_hooks();
+		( new Widgets_Library_REST_API( new Catalog(), $version_picker, new Consent() ) )->register_hooks();
 
 		add_filter( 'elementor/editor/v2/packages', fn ( array $packages ) => array_merge( $packages, self::PACKAGES ) );
 		add_action( 'elementor/editor/templates/panel/elements/categories/before', fn () => $this->render_classic_panel_button() );

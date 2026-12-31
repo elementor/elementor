@@ -3,6 +3,7 @@
 namespace Elementor\Testing\Modules\WidgetsLibrary;
 
 use Elementor\Modules\WidgetsLibrary\Catalog;
+use Elementor\Modules\WidgetsLibrary\Consent;
 use Elementor\Modules\WidgetsLibrary\Version_Picker;
 use Elementor\Modules\WidgetsLibrary\Widgets_Library_REST_API;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -54,7 +55,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 
 	public function test_get__returns_the_list_without_zip_data() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 
 		// Act.
 		$response = $this->send_request();
@@ -78,7 +79,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 
 	public function test_get__keeps_the_line_breaks_of_the_description() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 		$description = "A plan with a price\n\nAnd a list of features";
 		$this->catalog = [ 'widgets' => [ array_merge( $this->widget(), [ 'description' => $description ] ) ] ];
 
@@ -91,7 +92,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 
 	public function test_get__reads_the_catalog_from_the_cache_on_the_second_request() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 		$this->send_request();
 
 		// Act.
@@ -104,7 +105,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 
 	public function test_get__retry_skips_the_cached_failure() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 		$this->catalog_status = \WP_Http::SERVICE_UNAVAILABLE;
 		$this->send_request();
 		$this->catalog_status = \WP_Http::OK;
@@ -123,7 +124,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 
 	public function test_get__repeated_retries_request_the_catalog_once_until_the_limit_expires() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 		$this->catalog_status = \WP_Http::SERVICE_UNAVAILABLE;
 		$this->send_request();
 
@@ -145,7 +146,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 
 	public function test_get__leaves_out_widgets_the_site_does_not_support() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 		$unsupported_widget = array_merge( $this->widget(), [ 'id' => 'unsupported', 'versions' => [ $this->version( '1.0.0', '4.8.0' ) ] ] );
 		$this->catalog = [ 'widgets' => [ $unsupported_widget, $this->widget() ] ];
 
@@ -158,7 +159,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 
 	public function test_get__returns_an_empty_list_when_no_widget_is_supported() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 		$this->register_route( new Version_Picker( '4.5.0', null ) );
 
 		// Act.
@@ -174,7 +175,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 	 */
 	public function test_get__skips_a_malformed_widget( $malformed_widget ) {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 		$this->catalog = [ 'widgets' => [ $malformed_widget, $this->widget() ] ];
 
 		// Act.
@@ -214,7 +215,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 
 	public function test_get__ignores_only_the_malformed_version_of_a_widget() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 		$this->catalog = [ 'widgets' => [ array_merge( $this->widget(), [ 'versions' => [ 'broken', $this->version( '1.0.1', '4.6.0' ) ] ] ) ] ];
 
 		// Act.
@@ -229,7 +230,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 	 */
 	public function test_get__responds_with_503_when_the_catalog_cannot_be_loaded( $catalog, int $status ) {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_consenting_editor();
 		$this->catalog = $catalog;
 		$this->catalog_status = $status;
 
@@ -273,10 +274,105 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 		$this->assertSame( [], $this->requested_urls );
 	}
 
+	/**
+	 * @dataProvider list_params_provider
+	 */
+	public function test_get__requests_nothing_before_the_user_consents( array $params ) {
+		// Arrange.
+		$this->act_as_editor();
+
+		// Act.
+		$response = $this->send_request( $params );
+
+		// Assert.
+		$this->assertSame( \WP_Http::FORBIDDEN, $response->get_status() );
+		$this->assertSame( Widgets_Library_REST_API::ERROR_CONSENT_REQUIRED, $response->get_data()['code'] );
+		$this->assertSame( [], $this->requested_urls );
+	}
+
+	public function list_params_provider(): array {
+		return [
+			'first load' => [ [] ],
+			'retry' => [ [ 'retry' => 'true' ] ],
+		];
+	}
+
+	public function test_get__asks_again_when_the_consent_version_is_outdated() {
+		// Arrange.
+		$this->act_as_editor();
+		update_user_meta( get_current_user_id(), Consent::META_KEY, [ 'version' => Consent::VERSION - 1 ] );
+
+		// Act.
+		$response = $this->send_request();
+
+		// Assert.
+		$this->assertSame( Widgets_Library_REST_API::ERROR_CONSENT_REQUIRED, $response->get_data()['code'] );
+	}
+
+	public function test_consent__is_saved_and_the_list_loads() {
+		// Arrange.
+		$this->act_as_editor();
+
+		// Act.
+		$consent_response = $this->send_consent();
+		$first_response = $this->send_request();
+		$second_response = $this->send_request();
+
+		// Assert.
+		$this->assertSame( \WP_Http::OK, $consent_response->get_status() );
+		$this->assertSame( \WP_Http::OK, $first_response->get_status() );
+		$this->assertSame( \WP_Http::OK, $second_response->get_status() );
+	}
+
+	public function test_consent__does_not_apply_to_another_user() {
+		// Arrange.
+		$this->act_as_consenting_editor();
+		wp_set_current_user( $this->factory()->user->create( [ 'role' => 'editor' ] ) );
+
+		// Act.
+		$response = $this->send_request();
+
+		// Assert.
+		$this->assertSame( Widgets_Library_REST_API::ERROR_CONSENT_REQUIRED, $response->get_data()['code'] );
+		$this->assertSame( [], $this->requested_urls );
+	}
+
+	public function test_consent__is_unauthorized_when_logged_out() {
+		// Arrange.
+		wp_set_current_user( 0 );
+
+		// Act.
+		$response = $this->send_consent();
+
+		// Assert.
+		$this->assertSame( \WP_Http::UNAUTHORIZED, $response->get_status() );
+	}
+
+	public function test_consent__is_forbidden_for_a_subscriber() {
+		// Arrange.
+		$this->act_as_subscriber();
+
+		// Act.
+		$response = $this->send_consent();
+
+		// Assert.
+		$this->assertSame( \WP_Http::FORBIDDEN, $response->get_status() );
+		$this->assertFalse( metadata_exists( 'user', get_current_user_id(), Consent::META_KEY ) );
+	}
+
+	private function act_as_consenting_editor(): void {
+		$this->act_as_editor();
+		( new Consent() )->give();
+	}
+
+	private function send_consent(): \WP_REST_Response {
+		return rest_do_request( new \WP_REST_Request( \WP_REST_Server::CREATABLE, self::ROUTE . '/consent' ) );
+	}
+
 	private function register_route( Version_Picker $version_picker ): void {
 		remove_all_actions( 'rest_api_init' );
 
-		( new Widgets_Library_REST_API( new Catalog(), $version_picker ) )->register_hooks();
+		( new Widgets_Library_REST_API( new Catalog(), $version_picker, new Consent() ) )->register_hooks();
 
 		global $wp_rest_server;
 		$wp_rest_server = new \WP_REST_Server();
