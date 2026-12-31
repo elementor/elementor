@@ -46,6 +46,7 @@ export type StyleDefinitionPseudoState =
 	| 'focus'
 	| 'active'
 	| 'checked'
+	| 'empty'
 	| StyleDefinitionAdditionalPseudoState;
 
 export type StyleDefinitionClassState = ClassState[ 'value' ];
