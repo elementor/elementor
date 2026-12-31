@@ -13,32 +13,41 @@ import {
 import { initBreakpoints } from './interactions-breakpoints.js';
 import * as motionEngine from './motion-engine.js';
 
-/**
- * Puts back what the element had inline before the animation. An effect that ends at the element's resting place leaves
- * `transform: none` or `opacity: 1`, which would win over the element's own, hover and state styles.
- *
- * @param {HTMLElement}                                                element
- * @param {{ transition: string, transform: string, opacity: string }} inlineStyles
- */
-function restoreInlineStyles( element, { transition, transform, opacity } ) {
-	element.style.transition = transition;
+function getRestingState( element ) {
+	const { opacity, transform } = window.getComputedStyle( element );
 
+	return {
+		isOpaque: 1 === Number( opacity || 1 ),
+		isUntransformed: [ '', 'none' ].includes( transform ),
+	};
+}
+
+// An effect that ends at rest leaves `transform: none` or `opacity: 1` inline, which would win over hover, state and
+// breakpoint styles. They're removed only from an element that was at rest before any effect: on one with its own
+// transform or opacity, removing them would change what is on screen.
+function releaseRestingStyles( element, { transform, opacity, restingState: { isOpaque, isUntransformed } } ) {
 	// Motion writes the final values a frame after it reports the end.
 	requestAnimationFrame( () => requestAnimationFrame( () => {
-		if ( 'none' === element.style.transform ) {
+		if ( isUntransformed && 'none' === element.style.transform ) {
 			element.style.transform = transform;
 		}
 
-		if ( '1' === element.style.opacity ) {
+		if ( isOpaque && '1' === element.style.opacity ) {
 			element.style.opacity = opacity;
 		}
 	} ) );
+}
+
+function restoreInlineStyles( element, inlineStyles ) {
+	element.style.transition = inlineStyles.transition;
+	releaseRestingStyles( element, inlineStyles );
 }
 
 function scrollOutAnimation( element, inlineStyles, animConfig, keyframes, resetKeyframes, options ) {
 	const viewOptions = { amount: 0.85, root: null };
 
 	motionEngine.animate( element, resetKeyframes, { duration: 0 } );
+	releaseRestingStyles( element, inlineStyles );
 
 	const stop = motionEngine.inView( element, () => {
 		return () => {
@@ -70,7 +79,7 @@ function defaultAnimation( element, inlineStyles, keyframes, options ) {
 	} );
 }
 
-function applyAnimation( element, animConfig ) {
+function applyAnimation( element, animConfig, restingState ) {
 	const baseline = getTransformBaselineFromComputedStyle( element );
 	const keyframes = preserveTransformKeyframes(
 		getKeyframes( animConfig.effect, animConfig.type, animConfig.direction ),
@@ -89,7 +98,7 @@ function applyAnimation( element, animConfig ) {
 
 	// WHY - Transition can be set on elements but once it sets it destroys all animations, so we basically put it aside.
 	const { transition, transform, opacity } = element.style;
-	const inlineStyles = { transition, transform, opacity };
+	const inlineStyles = { transition, transform, opacity, restingState };
 
 	element.style.transition = 'none';
 	if ( 'scrollOut' === animConfig.trigger ) {
@@ -106,11 +115,13 @@ function processElementInteractions( element, interactions ) {
 		return;
 	}
 
+	const restingState = getRestingState( element );
+
 	interactions.forEach( ( interaction ) => {
 		const animConfig = extractAnimationConfig( interaction );
 
 		if ( animConfig && ! skipInteraction( animConfig ) ) {
-			applyAnimation( element, animConfig );
+			applyAnimation( element, animConfig, restingState );
 		}
 	} );
 }

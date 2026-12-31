@@ -247,7 +247,9 @@ describe( 'Interactions', () => {
 		{ trigger: 'load', effect: 'fade', type: 'in', property: 'opacity', finalValue: '1', expected: '' },
 		{ trigger: 'scrollIn', effect: 'fade', type: 'in', property: 'opacity', finalValue: '1', expected: '' },
 		{ trigger: 'scrollOut', effect: 'fade', type: 'in', property: 'opacity', finalValue: '1', expected: '' },
-		{ trigger: 'load', effect: 'fade', type: 'in', property: 'opacity', initialValue: '0.7', finalValue: '1', expected: '0.7' },
+		{ trigger: 'load', effect: 'fade', type: 'in', property: 'opacity', initialValue: '0.7', finalValue: '1', expected: '1' },
+		{ trigger: 'load', effect: 'fade', type: 'in', property: 'opacity', initialValue: '0', finalValue: '1', expected: '1' },
+		{ trigger: 'load', effect: 'slide', type: 'in', property: 'transform', initialValue: 'rotate(10deg)', finalValue: 'none', expected: 'none' },
 		{ trigger: 'load', effect: 'fade', type: 'out', property: 'opacity', finalValue: '0', expected: '0' },
 	] )( 'leaves the inline $property "$expected" after a $trigger "$effect $type" effect that ended at "$finalValue"', async ( {
 		trigger, effect, type, property, initialValue = '', finalValue, expected,
@@ -299,6 +301,88 @@ describe( 'Interactions', () => {
 		expect( element.style[ property ] ).toBe( expected );
 		expect( element.style.transition ).toBe( 'opacity 1s' );
 	} );
+
+	it( 'releases the inline values a scroll out setup writes, before the element is scrolled', async () => {
+		// Arrange.
+		const animate = jest.fn( ( target ) => {
+			requestAnimationFrame( () => {
+				target.style.opacity = '1';
+				target.style.transform = 'none';
+			} );
+
+			return Promise.resolve();
+		} );
+		installMotionMocks( { animate, inView: jest.fn( () => jest.fn() ), scroll: jest.fn() } );
+		const element = addElementWithInteractions( [ buildInteraction( 'scrollOut', 'fade', 'bottom' ) ] );
+
+		// Act.
+		jest.isolateModules( () => {
+			require( 'elementor/modules/interactions/assets/js/interactions.js' );
+		} );
+
+		await waitForFrames( 4 );
+
+		// Assert.
+		expect( element.style.opacity ).toBe( '' );
+		expect( element.style.transform ).toBe( '' );
+	} );
+
+	it( 'reads the resting state once, before the first effect changes what the element shows', async () => {
+		// Arrange.
+		const animate = jest.fn( ( target ) => Promise.resolve().then( () => {
+			requestAnimationFrame( () => {
+				target.style.opacity = '1';
+			} );
+		} ) );
+		let enterViewport;
+		const inView = jest.fn( ( target, callback ) => {
+			enterViewport = callback;
+
+			return jest.fn();
+		} );
+		installMotionMocks( { animate, inView, scroll: jest.fn() } );
+		const getComputedStyleSpy = jest.spyOn( window, 'getComputedStyle' ).mockImplementation( () => ( {
+			opacity: animate.mock.calls.length ? '0' : '1',
+			transform: 'none',
+		} ) );
+		const element = addElementWithInteractions( [ buildInteraction( 'load', 'fade' ), buildInteraction( 'scrollIn', 'fade' ) ] );
+
+		// Act.
+		jest.isolateModules( () => {
+			require( 'elementor/modules/interactions/assets/js/interactions.js' );
+		} );
+		await waitForFrames( 4 );
+		enterViewport();
+		await waitForFrames( 4 );
+
+		// Assert.
+		expect( animate ).toHaveBeenCalledTimes( 2 );
+		expect( element.style.opacity ).toBe( '' );
+
+		getComputedStyleSpy.mockRestore();
+	} );
+
+	function buildInteraction( trigger, effect, direction = '' ) {
+		return {
+			trigger,
+			breakpoints: { excluded: [] },
+			animation: { effect, type: 'in', direction, timing_config: { duration: 600, delay: 0 } },
+		};
+	}
+
+	function addElementWithInteractions( interactions ) {
+		const element = document.createElement( 'div' );
+		element.setAttribute( 'data-interaction-id', 'resting' );
+		document.body.appendChild( element );
+
+		const script = document.createElement( 'script' );
+		script.id = 'elementor-interactions-data';
+		script.type = 'application/json';
+		script.textContent = JSON.stringify( [ { elementId: 'resting', interactions } ] );
+		document.body.appendChild( script );
+
+		return element;
+	}
 
 	async function waitForFrames( count ) {
 		for ( let i = 0; i < count; i++ ) {
