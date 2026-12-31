@@ -42,7 +42,7 @@ describe( 'Duplicate', () => {
 	} );
 
 	it( 'is disabled for a content type whose create is locked', () => {
-		mockUserCapabilities( { edit_posts: true } );
+		mockUserCapabilities( { edit_posts: true, manage_options: true } );
 		registerSiteContentType( createPopupsContentType( { isCreateLocked: () => true } ) );
 
 		renderDuplicate();
@@ -51,7 +51,7 @@ describe( 'Duplicate', () => {
 	} );
 
 	it( 'is enabled for an unlocked content type the user can create', () => {
-		mockUserCapabilities( { edit_posts: true } );
+		mockUserCapabilities( { edit_posts: true, manage_options: true } );
 		registerSiteContentType( createPopupsContentType( { isCreateLocked: () => false } ) );
 
 		renderDuplicate();
