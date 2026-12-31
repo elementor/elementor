@@ -19,6 +19,6 @@ export const variableTransformer = createTransformer( ( idOrLabel: string, { key
 		return formatGridTrackRepeat( count );
 	}
 
-	const id = service.findIdByLabel( targetVariable.label );
+	const id = variables[ idOrLabel ] ? idOrLabel : service.findIdByLabel( targetVariable.label );
 	return resolveCssVariable( id, targetVariable );
 } );

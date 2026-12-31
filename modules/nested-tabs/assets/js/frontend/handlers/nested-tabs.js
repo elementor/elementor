@@ -217,22 +217,22 @@ export default class NestedTabs extends Base {
 		this.elements.$tabTitles.on( this.getTabEvents() );
 		this.elements.$headingContainer.on( this.getHeadingEvents() );
 
-		elementorFrontend.elements.$window.on( 'resize', this.onResizeUpdateHorizontalScrolling.bind( this ) );
-		elementorFrontend.elements.$window.on( 'resize', this.setTouchMode.bind( this ) );
+		elementorFrontend.elements.$window.on( 'resize', this.onResizeUpdateHorizontalScrolling );
+		elementorFrontend.elements.$window.on( 'resize', this.setTouchMode );
 		elementorFrontend.elements.$window.on( 'elementor/nested-tabs/activate', this.reInitSwipers );
-		elementorFrontend.elements.$window.on( 'elementor/nested-elements/activate-by-keyboard', this.changeActiveTabByKeyboard.bind( this ) );
-		elementorFrontend.elements.$window.on( 'elementor/nested-container/atomic-repeater', this.linkContainer.bind( this ) );
+		elementorFrontend.elements.$window.on( 'elementor/nested-elements/activate-by-keyboard', this.changeActiveTabByKeyboard );
+		elementorFrontend.elements.$window.on( 'elementor/nested-container/atomic-repeater', this.linkContainer );
 	}
 
 	unbindEvents() {
 		this.elements.$tabTitles.off();
 		this.elements.$headingContainer.off();
 		this.elements.$tabContents.children().off();
-		elementorFrontend.elements.$window.off( 'resize', this.onResizeUpdateHorizontalScrolling.bind( this ) );
-		elementorFrontend.elements.$window.off( 'resize', this.setTouchMode.bind( this ) );
+		elementorFrontend.elements.$window.off( 'resize', this.onResizeUpdateHorizontalScrolling );
+		elementorFrontend.elements.$window.off( 'resize', this.setTouchMode );
 		elementorFrontend.elements.$window.off( 'elementor/nested-tabs/activate', this.reInitSwipers );
-		elementorFrontend.elements.$window.off( 'elementor/nested-elements/activate-by-keyboard', this.changeActiveTabByKeyboard.bind( this ) );
-		elementorFrontend.elements.$window.off( 'elementor/nested-container/atomic-repeater', this.linkContainer.bind( this ) );
+		elementorFrontend.elements.$window.off( 'elementor/nested-elements/activate-by-keyboard', this.changeActiveTabByKeyboard );
+		elementorFrontend.elements.$window.off( 'elementor/nested-container/atomic-repeater', this.linkContainer );
 	}
 
 	/**
@@ -255,6 +255,16 @@ export default class NestedTabs extends Base {
 			element.swiper.initialized = false;
 			element.swiper.init();
 		}
+	}
+
+	__construct( ...args ) {
+		super.__construct( ...args );
+
+		// Bind once, so `unbindEvents` removes the same function references that `bindEvents` added.
+		this.onResizeUpdateHorizontalScrolling = this.onResizeUpdateHorizontalScrolling.bind( this );
+		this.setTouchMode = this.setTouchMode.bind( this );
+		this.changeActiveTabByKeyboard = this.changeActiveTabByKeyboard.bind( this );
+		this.linkContainer = this.linkContainer.bind( this );
 	}
 
 	onInit( ...args ) {
