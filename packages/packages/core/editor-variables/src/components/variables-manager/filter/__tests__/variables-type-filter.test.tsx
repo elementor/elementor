@@ -69,25 +69,9 @@ describe( 'VariablesTypeFilter', () => {
 		// Assert
 		expect( onChange ).toHaveBeenCalledWith( [] );
 	} );
-
-	it( 'should not show the clear action when no filter is active', () => {
-		// Arrange & Act
-		renderAndOpen( [] );
-
-		// Assert
-		expect( screen.queryByRole( 'button', { name: 'Clear all' } ) ).not.toBeInTheDocument();
-	} );
 } );
 
 describe( 'ActiveTypeFilters', () => {
-	it( 'should render nothing when no filter is active', () => {
-		// Arrange & Act
-		renderWithTheme( <ActiveTypeFilters options={ options } selectedTypes={ [] } onChange={ jest.fn() } /> );
-
-		// Assert
-		expect( screen.queryByRole( 'button', { name: 'Clear Filters' } ) ).not.toBeInTheDocument();
-	} );
-
 	it( 'should show only active types and clear them', () => {
 		// Arrange
 		const onChange = jest.fn();

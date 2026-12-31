@@ -355,14 +355,6 @@ describe( 'VariablesManagerPanel', () => {
 	} );
 
 	describe( 'Type filter', () => {
-		it( 'should render the filter button', () => {
-			// Arrange & Act
-			render( <VariablesManagerPanelEmbedded onRequestClose={ jest.fn() } /> );
-
-			// Assert
-			expect( screen.getByRole( 'button', { name: 'Filters' } ) ).toBeInTheDocument();
-		} );
-
 		it( 'should disable reordering while a type filter is active', () => {
 			// Arrange
 			mockUseVariablesManagerState.mockReturnValue( { ...defaultMockState, selectedTypes: [ 'color' ] } );

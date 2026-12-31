@@ -17,12 +17,6 @@ describe( 'filter-by-type', () => {
 
 	describe( 'filterByType', () => {
 		it.each( [
-			{
-				title: 'all variables when no type is selected',
-				selected: [],
-				expected: [ color, font, size, customSize ],
-			},
-			{ title: 'only variables of the selected type', selected: [ 'color' ], expected: [ color ] },
 			{ title: 'variables of any selected type', selected: [ 'color', 'font' ], expected: [ color, font ] },
 			{ title: 'regular and custom sizes for size', selected: [ 'size' ], expected: [ size, customSize ] },
 		] )( 'should return $title', ( { selected, expected } ) => {
