@@ -24,6 +24,7 @@ const renderWithRelated = ( widget: LibraryWidget, relatedWidgets: LibraryWidget
 			widget={ widget }
 			relatedWidgets={ relatedWidgets }
 			onBack={ jest.fn() }
+			importStatus="idle"
 			onImport={ onImport }
 			onOpen={ onOpen }
 		/>

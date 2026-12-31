@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { renderWithQuery } from 'test-utils';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { createLibraryWidget } from '../../__tests__/create-library-widget';
 import { mockLibraryRequest } from '../../__tests__/mock-library-request';
@@ -181,26 +181,6 @@ describe( 'LibraryContent', () => {
 
 		// Assert.
 		expect( screen.getByRole( 'button', { name: 'Pricing card' } ) ).toBeInTheDocument();
-	} );
-
-	it( 'should open the import dialog from a card without opening its page', async () => {
-		// Arrange.
-		mockLibraryRequest().resolveWith( [ pricing, accordion ] );
-		renderWithQuery( <LibraryContent /> );
-
-		// Act.
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Import to site Accordion' } ) );
-
-		// Assert.
-		const dialog = screen.getByRole( 'dialog', { name: 'Add this widget to your site?' } );
-		expect( within( dialog ).getByText( 'Collapsible items' ) ).toBeInTheDocument();
-
-		// Act.
-		fireEvent.click( within( dialog ).getByRole( 'button', { name: 'Cancel' } ) );
-
-		// Assert.
-		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Accordion' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should open a related widget at the top and return to the card that was opened first', async () => {

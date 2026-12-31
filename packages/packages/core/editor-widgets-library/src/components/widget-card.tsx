@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useId } from 'react';
 import { Card, CardActionArea, CardActions, CardContent, Stack, Typography } from '@elementor/ui';
 
-import { type LibraryWidget } from '../types';
+import { type ImportStatus, type LibraryWidget } from '../types';
 import { ImportButton } from './import-button';
 import { WidgetCover } from './widget-cover';
 
@@ -18,12 +18,13 @@ const CLAMPED_DESCRIPTION_SX = {
 
 type WidgetCardProps = {
 	widget: LibraryWidget;
+	importStatus: ImportStatus;
 	shouldFocus: boolean;
 	onClick: () => void;
 	onImport: () => void;
 };
 
-export function WidgetCard( { widget, shouldFocus, onClick, onImport }: WidgetCardProps ) {
+export function WidgetCard( { widget, importStatus, shouldFocus, onClick, onImport }: WidgetCardProps ) {
 	const titleId = useId();
 	const descriptionId = useId();
 	const importId = useId();
@@ -71,6 +72,7 @@ export function WidgetCard( { widget, shouldFocus, onClick, onImport }: WidgetCa
 			<CardActions sx={ { p: 2 } }>
 				<ImportButton
 					id={ importId }
+					status={ importStatus }
 					fullWidth
 					variant="outlined"
 					aria-labelledby={ `${ importId } ${ titleId }` }

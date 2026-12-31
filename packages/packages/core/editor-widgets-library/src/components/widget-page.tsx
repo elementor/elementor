@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Box, Breadcrumbs, Link, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { type LibraryWidget } from '../types';
+import { type ImportStatus, type LibraryWidget } from '../types';
 import { ImportButton } from './import-button';
 import { RelatedWidgets } from './related-widgets';
 import { ScrollArea } from './scroll-area';
@@ -14,12 +14,13 @@ const COLUMN_SX = { width: '100%', maxWidth: 1000, mx: 'auto' };
 type WidgetPageProps = {
 	widget: LibraryWidget;
 	relatedWidgets: LibraryWidget[];
+	importStatus: ImportStatus;
 	onBack: () => void;
 	onImport: () => void;
 	onOpen: ( id: string ) => void;
 };
 
-export function WidgetPage( { widget, relatedWidgets, onBack, onImport, onOpen }: WidgetPageProps ) {
+export function WidgetPage( { widget, relatedWidgets, importStatus, onBack, onImport, onOpen }: WidgetPageProps ) {
 	const { title, images } = widget;
 
 	return (
@@ -45,7 +46,12 @@ export function WidgetPage( { widget, relatedWidgets, onBack, onImport, onOpen }
 					<Typography variant="h4" component="h2" color="text.primary">
 						{ title }
 					</Typography>
-					<ImportButton variant="contained" onClick={ onImport } sx={ { flexShrink: 0 } } />
+					<ImportButton
+						status={ importStatus }
+						variant="contained"
+						onClick={ onImport }
+						sx={ { flexShrink: 0 } }
+					/>
 				</Stack>
 			</Box>
 			<ScrollArea>

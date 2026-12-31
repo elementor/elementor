@@ -1,15 +1,34 @@
 import * as React from 'react';
 import { useCurrentUserCapabilities } from '@elementor/editor-current-user';
-import { Box, Button, type ButtonProps, Tooltip } from '@elementor/ui';
+import { CheckIcon } from '@elementor/icons';
+import { Box, Button, type ButtonProps, CircularProgress, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-export function ImportButton( props: ButtonProps ) {
+import { type ImportStatus } from '../types';
+
+const LOADER_SIZE = 16;
+
+type ImportButtonProps = ButtonProps & {
+	status: ImportStatus;
+};
+
+export function ImportButton( { status, onClick, ...props }: ImportButtonProps ) {
 	const { isAdmin, capabilities } = useCurrentUserCapabilities();
 	const isForbidden = Boolean( capabilities ) && ! isAdmin;
+	const isIdle = status === 'idle';
 
 	const button = (
-		<Button color="secondary" { ...props } disabled={ isForbidden }>
-			{ __( 'Import to site', 'elementor' ) }
+		// `aria-disabled` instead of `disabled`, so the button keeps the focus while its status changes.
+		<Button
+			color="secondary"
+			{ ...props }
+			disabled={ isForbidden }
+			aria-disabled={ isIdle ? undefined : true }
+			disableRipple={ ! isIdle }
+			startIcon={ getStatusIcon( status ) }
+			onClick={ isIdle ? onClick : undefined }
+		>
+			{ getStatusLabel( status ) }
 		</Button>
 	);
 
@@ -24,4 +43,26 @@ export function ImportButton( props: ButtonProps ) {
 			</Box>
 		</Tooltip>
 	);
+}
+
+function getStatusLabel( status: ImportStatus ) {
+	switch ( status ) {
+		case 'importing':
+			return __( 'Importing', 'elementor' );
+		case 'imported':
+			return __( 'Imported', 'elementor' );
+		case 'idle':
+			return __( 'Import to site', 'elementor' );
+	}
+}
+
+function getStatusIcon( status: ImportStatus ) {
+	switch ( status ) {
+		case 'importing':
+			return <CircularProgress size={ LOADER_SIZE } color="inherit" aria-hidden="true" />;
+		case 'imported':
+			return <CheckIcon />;
+		case 'idle':
+			return null;
+	}
 }

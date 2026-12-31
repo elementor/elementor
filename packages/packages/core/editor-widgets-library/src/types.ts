@@ -9,4 +9,6 @@ export type LibraryWidget = {
 	required_version: string;
 };
 
+export type ImportStatus = 'idle' | 'importing' | 'imported';
+
 export type SortOption = 'newest' | 'name';
