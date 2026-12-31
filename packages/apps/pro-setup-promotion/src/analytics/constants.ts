@@ -1,4 +1,4 @@
-export type ProSetupPromotionState = 'install' | 'activate' | 'connect';
+export type ProSetupPromotionState = 'activate' | 'connect';
 
 export type PopoverCloseTargetName = 'close_button' | 'outside_click' | 'escape_key';
 
@@ -14,7 +14,6 @@ export const CTA_CLICKED_EVENT = 'pro_setup_cta_clicked';
 export const STEP_COMPLETED_EVENT = 'pro_setup_step_completed';
 
 export const CTA_TARGET_NAMES: Record< ProSetupPromotionState, string > = {
-	install: 'install_and_activate',
 	activate: 'activate_pro',
 	connect: 'connect_and_activate',
 };

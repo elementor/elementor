@@ -2,7 +2,6 @@ export const OnboardingEventName = {
 	INITIALIZED: 'ob_onboarding_initialized',
 	LOGIN_TYPE: 'ob_login_type',
 	CONNECT: 'ob_connect',
-	PRO_INSTALL: 'ob_pro_install',
 	STEP_VIEWED: 'ob_step_viewed',
 	PERSONA_SELECTED: 'ob_persona_selected',
 	SITE_TOPIC_SELECTED: 'ob_site_topic_selected',
@@ -21,7 +20,6 @@ export const OnboardingEventName = {
 
 export const STEP_NUMBERS: Record< string, string > = {
 	login: '0',
-	pro_install: '0',
 	theme_selection: '1',
 	site_features: '1',
 };
@@ -47,7 +45,6 @@ export const THEME_VALUE_MAP: Record< string, string > = {
 
 export const STEP_SPEC_NAMES: Record< string, string > = {
 	login: 'login',
-	pro_install: 'pro_install',
 	building_for: 'who_are_you_building_for',
 	site_about: 'what_is_your_site_about',
 	experience_level: 'how_experienced_are_you',
@@ -92,7 +89,6 @@ export interface ObSummarySnapshot {
 	completedSteps: string[];
 	isConnected: boolean;
 	isGuest: boolean;
-	proInstall?: boolean;
 }
 
 export interface ConnectSuccessData {
@@ -108,7 +104,7 @@ export interface ConnectSuccessData {
 export type ErrorReportedTarget =
 	| {
 			targetType: 'install';
-			targetName: 'install_pro_on_this_site' | 'continue_with_hello' | 'install_hello_theme';
+			targetName: 'continue_with_hello' | 'install_hello_theme';
 	  }
 	| { targetType: 'save'; targetName: string }
 	| { targetType: 'request'; targetName: string };
