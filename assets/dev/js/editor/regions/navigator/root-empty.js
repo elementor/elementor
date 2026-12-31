@@ -4,6 +4,6 @@ export default class extends Marionette.ItemView {
 	}
 
 	className() {
-		return 'elementor-nerd-box';
+		return 'elementor-navigator__empty';
 	}
 }
