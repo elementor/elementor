@@ -116,9 +116,9 @@ class Test_Complete_Setup_Endpoint extends Elementor_Test_Base {
 		);
 	}
 
-	public function test_complete_setup_returns_invalid_state_when_install_not_actionable_for_user(): void {
+	public function test_complete_setup_returns_invalid_state_when_activate_not_actionable_for_user(): void {
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
-		$this->force_setup_state( Setup_State::STATE_INSTALL );
+		$this->force_setup_state( Setup_State::STATE_ACTIVATE );
 
 		$result = $this->endpoint->create_items( new WP_REST_Request( 'POST' ) );
 
