@@ -175,6 +175,14 @@ class Module extends BaseModule {
 	private Module_Availability $module_availability;
 	private Dashboard_Overview_Block $dashboard_overview_block;
 
+	/**
+	 * Request-local `.md` URLs captured on `pre_post_update` while the DB still
+	 * holds the previous row, keyed by post ID.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $pending_markdown_purge_urls = [];
+
 	public function get_name() {
 		return 'agents';
 	}
@@ -245,6 +253,7 @@ class Module extends BaseModule {
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
 		] );
 
 		if ( $has_content_modules || $this->settings->is_poppy_enabled() ) {
@@ -255,10 +264,13 @@ class Module extends BaseModule {
 		}
 
 		if ( $has_content_modules ) {
+			add_action( 'wp_trash_post', [ $this, 'on_wp_trash_post' ], 10, 2 );
+			add_action( 'pre_post_update', [ $this, 'on_pre_post_update' ], 10, 2 );
 			add_action( 'save_post', [ $this, 'on_post_change' ], 10, 2 );
+			add_action( 'wp_after_insert_post', [ $this, 'on_post_after_insert' ], 10, 4 );
 			add_action( 'trashed_post', [ $this, 'on_post_state_change' ] );
 			add_action( 'untrashed_post', [ $this, 'on_post_state_change' ] );
-			add_action( 'before_delete_post', [ $this, 'on_post_state_change' ] );
+			add_action( 'before_delete_post', [ $this, 'on_before_delete_post' ], 10, 2 );
 			add_action( 'elementor/document/after_save', [ $this, 'on_elementor_document_save' ] );
 
 			foreach ( self::WOOCOMMERCE_LLMS_OPTIONS as $option ) {
@@ -276,6 +288,12 @@ class Module extends BaseModule {
 			add_action( 'update_option_blog_public', [ $this, 'on_discovery_input_change' ] );
 			add_action( 'update_option_blogname', [ $this, 'on_discovery_input_change' ] );
 			add_action( 'update_option_blogdescription', [ $this, 'on_discovery_input_change' ] );
+
+			foreach ( [ 'permalink_structure', 'page_for_posts' ] as $option ) {
+				add_action( "add_option_{$option}", [ $this, 'on_permalink_input_change' ] );
+				add_action( "update_option_{$option}", [ $this, 'on_permalink_input_change' ] );
+				add_action( "delete_option_{$option}", [ $this, 'on_permalink_input_change' ] );
+			}
 		}
 
 		add_action( 'elementor/ajax/register_actions', [ $this, 'register_ajax_actions' ] );
@@ -308,6 +326,22 @@ class Module extends BaseModule {
 
 		$this->markdown_manual_content = new Markdown_Manual_Content( $this->generator );
 		$this->markdown_endpoint       = new Markdown_Endpoint( $this->settings, $this->markdown_manual_content );
+
+		$this->generator->set_markdown_url_resolver( function ( \WP_Post $post ) {
+			if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+				return null;
+			}
+
+			$page_for_posts = (int) get_option( 'page_for_posts' );
+
+			if ( $page_for_posts && $page_for_posts === (int) $post->ID ) {
+				return null;
+			}
+
+			return $this->markdown_endpoint->is_markdown_access_allowed( $post )
+				? $this->markdown_endpoint->get_markdown_url( $post )
+				: null;
+		} );
 
 		$this->register_component( new Mcp_Discovery() );
 		$this->register_component( new Openapi_Spec( $this->settings ) );
@@ -865,6 +899,7 @@ class Module extends BaseModule {
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
 		] ) ) {
 			return;
 		}
@@ -885,7 +920,126 @@ class Module extends BaseModule {
 	}
 
 	/**
-	 * Invalidate cache when a post is trashed, untrashed, or permanently deleted.
+	 * Capture the published `.md` URL before trash renames the slug to `__trashed`.
+	 *
+	 * @param int    $post_id
+	 * @param string $previous_status
+	 */
+	public function on_wp_trash_post( $post_id, $previous_status = '' ): void {
+		$this->capture_markdown_url_for_purge( (int) $post_id );
+	}
+
+	/**
+	 * Capture the current `.md` URL before WordPress writes the updated row.
+	 *
+	 * @param int   $post_id
+	 * @param array $data
+	 */
+	public function on_pre_post_update( $post_id, $data = [] ): void {
+		$post_id = (int) $post_id;
+
+		if ( isset( $this->pending_markdown_purge_urls[ $post_id ] ) ) {
+			return;
+		}
+
+		$this->capture_markdown_url_for_purge( $post_id );
+	}
+
+	/**
+	 * @param int $post_id
+	 */
+	private function capture_markdown_url_for_purge( int $post_id ): void {
+		try {
+			if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+				return;
+			}
+
+			if ( wp_is_post_revision( $post_id ) ) {
+				return;
+			}
+
+			$post = get_post( $post_id );
+
+			if ( ! ( $post instanceof \WP_Post ) ) {
+				return;
+			}
+
+			if ( in_array( $post->post_type, Content_Generator::EXCLUDED_POST_TYPES, true ) ) {
+				return;
+			}
+
+			$md_url = $this->markdown_endpoint->get_markdown_url( $post );
+
+			if ( $md_url ) {
+				$this->pending_markdown_purge_urls[ $post_id ] = $md_url;
+			}
+
+			wp_cache_delete( $post_id, 'posts' );
+		} catch ( \Throwable $e ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break post saves.
+			error_log( 'Elementor Agents markdown pre-update capture error: ' . $e->getMessage() );
+		}
+	}
+
+	/**
+	 * Purge a post's dedicated `.md` URL when status, visibility, password, or
+	 * other permalink inputs change. This is the single markdown purge path for
+	 * trash/status transitions so `trashed_post` does not double-purge.
+	 *
+	 * @param int           $post_id
+	 * @param \WP_Post      $post
+	 * @param bool          $update
+	 * @param \WP_Post|null $post_before
+	 */
+	public function on_post_after_insert( $post_id, $post, $update, $post_before = null ): void {
+		$post_id = (int) $post_id;
+
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return;
+		}
+
+		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+			unset( $this->pending_markdown_purge_urls[ $post_id ] );
+			return;
+		}
+
+		if ( wp_is_post_revision( $post_id ) ) {
+			unset( $this->pending_markdown_purge_urls[ $post_id ] );
+			return;
+		}
+
+		if ( in_array( $post->post_type, Content_Generator::EXCLUDED_POST_TYPES, true ) ) {
+			unset( $this->pending_markdown_purge_urls[ $post_id ] );
+			return;
+		}
+
+		if ( ! $this->did_post_markdown_url_inputs_change( $post, $update, $post_before ) ) {
+			unset( $this->pending_markdown_purge_urls[ $post_id ] );
+			return;
+		}
+
+		$urls = [];
+
+		$current_md_url = $this->get_markdown_url_for_purge( $post );
+
+		if ( $current_md_url ) {
+			$urls[] = $current_md_url;
+		}
+
+		if ( isset( $this->pending_markdown_purge_urls[ $post_id ] ) ) {
+			$urls[] = $this->pending_markdown_purge_urls[ $post_id ];
+			unset( $this->pending_markdown_purge_urls[ $post_id ] );
+		}
+
+		$this->purge_markdown_urls( $urls );
+	}
+
+	/**
+	 * Invalidate cache when a post is trashed or untrashed.
+	 *
+	 * Markdown edge purge for trash/status changes is handled solely by
+	 * `on_post_after_insert` to avoid double-purging. Permanent deletes use
+	 * `on_before_delete_post`.
 	 *
 	 * @param int $post_id
 	 */
@@ -894,6 +1048,7 @@ class Module extends BaseModule {
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
 		] ) ) {
 			return;
 		}
@@ -903,6 +1058,55 @@ class Module extends BaseModule {
 		}
 
 		$this->invalidate_cache( $post_id );
+	}
+
+	/**
+	 * Invalidate cache and purge `.md` when a non-trashed post is permanently deleted.
+	 *
+	 * Skips trash so force-delete after trash does not double-purge with a `__trashed` URL;
+	 * trash already purged once via `on_post_after_insert`.
+	 *
+	 * @param int           $post_id
+	 * @param \WP_Post|null $post
+	 */
+	public function on_before_delete_post( $post_id, $post = null ): void {
+		$post_id = (int) $post_id;
+
+		$this->on_post_state_change( $post_id );
+
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			$post = get_post( $post_id );
+		}
+
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return;
+		}
+
+		if ( 'trash' === $post->post_status ) {
+			return;
+		}
+
+		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+			return;
+		}
+
+		if ( wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+
+		if ( in_array( $post->post_type, Content_Generator::EXCLUDED_POST_TYPES, true ) ) {
+			return;
+		}
+
+		if ( 'publish' !== $post->post_status ) {
+			return;
+		}
+
+		$md_url = $this->get_markdown_url_for_purge( $post );
+
+		if ( $md_url ) {
+			$this->purge_markdown_urls( [ $md_url ] );
+		}
 	}
 
 	/**
@@ -1001,11 +1205,31 @@ class Module extends BaseModule {
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
 		] ) ) {
 			return;
 		}
 
 		$this->invalidate_cache( 0 );
+	}
+
+	/**
+	 * Permalink structure / posts-page changes also need an edge purge so
+	 * cached `.md` variants are dropped alongside llms discovery caches.
+	 */
+	public function on_permalink_input_change(): void {
+		$this->on_discovery_input_change();
+
+		if ( ! $this->should_notify_edge() ) {
+			return;
+		}
+
+		try {
+			$this->purge_edge_urls();
+		} catch ( \Throwable $e ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break option saves.
+			error_log( 'Elementor Agents markdown edge purge error: ' . $e->getMessage() );
+		}
 	}
 
 	/**
@@ -1029,7 +1253,12 @@ class Module extends BaseModule {
 		}
 
 		if ( $should_notify_edge ) {
-			$this->purge_edge_urls();
+			try {
+				$this->purge_edge_urls( $this->get_markdown_urls_for_exclusion_delta( null, $value ) );
+			} catch ( \Throwable $e ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break settings saves.
+				error_log( 'Elementor Agents markdown edge purge error: ' . $e->getMessage() );
+			}
 		}
 	}
 
@@ -1052,11 +1281,21 @@ class Module extends BaseModule {
 
 		if ( Agent_Ready_Settings::OPTION === $option ) {
 			$this->clear_caches_for_newly_active_modules( $old_value, $new_value );
+			$this->maybe_invalidate_llms_for_markdown_toggle( $old_value, $new_value );
 			$this->maybe_flush_poppy_issuer_guard_on_toggle( $old_value, $new_value );
 		}
 
 		if ( $should_notify_edge ) {
-			$this->purge_edge_urls();
+			try {
+				$extra_urls = Agent_Ready_Settings::OPTION === $option
+					? $this->get_markdown_urls_for_exclusion_delta( $old_value, $new_value )
+					: [];
+
+				$this->purge_edge_urls( $extra_urls );
+			} catch ( \Throwable $e ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break settings saves.
+				error_log( 'Elementor Agents markdown edge purge error: ' . $e->getMessage() );
+			}
 		}
 	}
 
@@ -1135,6 +1374,29 @@ class Module extends BaseModule {
 		if ( isset( $this->well_known_router ) ) {
 			$this->well_known_router->flush_all_caches();
 		}
+	}
+
+	/**
+	 * When the Markdown endpoint setting flips, clear llms.txt / llms-full.txt so
+	 * regenerated listings pick up HTML vs `.md` URLs immediately.
+	 *
+	 * @param mixed $old_value
+	 * @param mixed $new_value
+	 */
+	private function maybe_invalidate_llms_for_markdown_toggle( $old_value, $new_value ): void {
+		if ( ! is_array( $old_value ) || ! is_array( $new_value ) ) {
+			return;
+		}
+
+		$was_enabled = ! empty( $old_value[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['enabled'] );
+		$is_enabled  = ! empty( $new_value[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['enabled'] );
+
+		if ( $was_enabled === $is_enabled ) {
+			return;
+		}
+
+		$this->generator->clear_all_post_caches();
+		$this->cache->invalidate();
 	}
 
 	/**
@@ -1381,6 +1643,7 @@ class Module extends BaseModule {
 		if ( ! $force_signal && ! $this->settings->has_any_active( [
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
 		] ) ) {
 			return;
 		}
@@ -1415,7 +1678,11 @@ class Module extends BaseModule {
 		return false;
 	}
 
-	private function purge_edge_urls(): void {
+	/**
+	 * @param string[] $extra_urls
+	 * @param bool     $purge_all
+	 */
+	private function purge_edge_urls( array $extra_urls = [], bool $purge_all = true ): void {
 		if ( ! isset( $this->edge_purge_urls ) ) {
 			return;
 		}
@@ -1428,7 +1695,119 @@ class Module extends BaseModule {
 		 * @param string[] $urls      Absolute URLs of Agent Ready resources.
 		 * @param bool     $purge_all Whether every Agent Ready response on the site is stale.
 		 */
-		do_action( 'elementor/agents/purge_urls', $this->edge_purge_urls->get_urls(), true );
+		do_action( 'elementor/agents/purge_urls', $this->edge_purge_urls->get_urls( $extra_urls ), $purge_all );
+	}
+
+	/**
+	 * @param \WP_Post      $post
+	 * @param bool          $update
+	 * @param \WP_Post|null $post_before
+	 */
+	private function did_post_markdown_url_inputs_change( \WP_Post $post, $update, $post_before ): bool {
+		if ( ! $update ) {
+			return 'publish' === $post->post_status;
+		}
+
+		if ( ! ( $post_before instanceof \WP_Post ) ) {
+			return false;
+		}
+
+		return $post->post_status !== $post_before->post_status
+			|| (string) $post->post_password !== (string) $post_before->post_password
+			|| (string) $post->post_name !== (string) $post_before->post_name
+			|| (int) $post->post_parent !== (int) $post_before->post_parent
+			|| (string) $post->post_type !== (string) $post_before->post_type
+			|| (string) $post->post_date !== (string) $post_before->post_date;
+	}
+
+	/**
+	 * @param string[] $urls
+	 */
+	private function purge_markdown_urls( array $urls ): void {
+		try {
+			if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ) ) {
+				return;
+			}
+
+			if ( ! $this->should_notify_edge() ) {
+				return;
+			}
+
+			$urls = array_values( array_unique( array_filter( $urls ) ) );
+
+			if ( empty( $urls ) ) {
+				return;
+			}
+
+			$this->purge_edge_urls( $urls, false );
+		} catch ( \Throwable $e ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break post saves.
+			error_log( 'Elementor Agents markdown edge purge error: ' . $e->getMessage() );
+		}
+	}
+
+	/**
+	 * Resolve a `.md` purge URL from the live post row (no object-cache seeding).
+	 */
+	private function get_markdown_url_for_purge( ?\WP_Post $post ): ?string {
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return null;
+		}
+
+		return $this->markdown_endpoint->get_markdown_url( $post );
+	}
+
+	/**
+	 * @param mixed $old_settings
+	 * @param mixed $new_settings
+	 * @return string[]
+	 */
+	private function get_markdown_urls_for_exclusion_delta( $old_settings, $new_settings ): array {
+		try {
+			$old_ids = $this->get_markdown_excluded_ids_from_settings( $old_settings );
+			$new_ids = $this->get_markdown_excluded_ids_from_settings( $new_settings );
+			$changed = array_unique( array_merge(
+				array_diff( $old_ids, $new_ids ),
+				array_diff( $new_ids, $old_ids )
+			) );
+
+			$urls = [];
+
+			foreach ( $changed as $post_id ) {
+				$post = get_post( (int) $post_id );
+
+				$md_url = $this->get_markdown_url_for_purge( $post instanceof \WP_Post ? $post : null );
+
+				if ( $md_url ) {
+					$urls[] = $md_url;
+				}
+			}
+
+			return array_values( array_unique( $urls ) );
+		} catch ( \Throwable $e ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- must not break settings saves.
+			error_log( 'Elementor Agents markdown exclusion purge error: ' . $e->getMessage() );
+
+			return [];
+		}
+	}
+
+	/**
+	 * @param mixed $settings
+	 * @return int[]
+	 */
+	private function get_markdown_excluded_ids_from_settings( $settings ): array {
+		if ( ! is_array( $settings ) ) {
+			return [];
+		}
+
+		$ids = $settings[ Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT ]['excluded_post_ids'] ?? [];
+
+		if ( ! is_array( $ids ) ) {
+			return [];
+		}
+
+		return array_map( 'intval', $ids );
 	}
 
 	private function flush_poppy_document(): void {
