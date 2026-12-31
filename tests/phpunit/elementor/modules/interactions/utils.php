@@ -153,4 +153,17 @@ trait Interactions_Utils {
 			'value' => $value,
 		];
 	}
+
+	public function create_code_effect_ref( string $ref = 'effect-1', ?array $params = null ): array {
+		$value = [ 'ref' => [ '$$type' => 'string', 'value' => $ref ] ];
+
+		if ( null !== $params ) {
+			$value['params'] = [ '$$type' => 'code-effect-params', 'value' => $params ];
+		}
+
+		return [
+			'$$type' => 'code-effect-ref',
+			'value' => $value,
+		];
+	}
 }
