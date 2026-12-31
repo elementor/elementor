@@ -8,6 +8,7 @@ import {
 	UnsupportedPropertyError,
 } from '../../../utils/do-update-element-property';
 import { initConfigureElementTool } from '../tool';
+import { scopeStyleSettingsToBreakpoint } from '../v3/configure-v3-element';
 
 jest.mock( '@elementor/editor-elements', () => ( {
 	getContainer: jest.fn(),
@@ -390,6 +391,111 @@ describe( 'configure-element handler V3 elements', () => {
 			} )
 		).rejects.toThrow( /Unknown breakpoint "watch"/ );
 		expect( updateElementSettings ).not.toHaveBeenCalled();
+	} );
+
+	it( 'enables typography_typography on base control when writing responsive typography fields', () => {
+		// Arrange
+		const controls = {
+			typography_typography: { type: 'popover_toggle' },
+			typography_font_size: { type: 'slider' },
+			typography_font_size_mobile: { type: 'slider' },
+		};
+
+		// Act
+		const result = scopeStyleSettingsToBreakpoint(
+			{
+				typography_typography: 'custom',
+				typography_font_size: { size: 16, unit: 'px' },
+			},
+			controls,
+			'mobile'
+		);
+
+		// Assert
+		expect( result.settings ).toEqual( {
+			typography_typography: 'custom',
+			typography_font_size_mobile: { size: 16, unit: 'px' },
+		} );
+		expect( result.warnings ).toEqual( [] );
+	} );
+
+	it( 'warns explicitly when mobile border is set without desktop border enabled', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: {
+				get: () => 'heading',
+				toJSON: () => ( {} ),
+			},
+			controls: {
+				_border_border: { type: 'select' },
+				_border_width: { type: 'dimensions' },
+				_border_width_mobile: { type: 'dimensions' },
+				_border_color: { type: 'color' },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: {},
+			style: { border: '1px solid red' },
+			breakpoint: 'mobile',
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( result.warnings ).toContain( '_border_border' );
+		expect( result.warnings ).toContain( 'will not apply unless "_border_border" is enabled on desktop' );
+		expect( updateElementSettings ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: ELEMENT_ID,
+				props: {
+					_border_width_mobile: {
+						top: '1',
+						right: '1',
+						bottom: '1',
+						left: '1',
+						unit: 'px',
+						isLinked: true,
+					},
+				},
+				withHistory: true,
+			} )
+		);
+	} );
+
+	it( 'omits the desktop-enabler warning when desktop border is already enabled', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: {
+				get: () => 'heading',
+				toJSON: () => ( { _border_border: 'solid' } ),
+			},
+			controls: {
+				_border_border: { type: 'select' },
+				_border_width: { type: 'dimensions' },
+				_border_width_mobile: { type: 'dimensions' },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: {},
+			style: { border: '2px solid red' },
+			breakpoint: 'mobile',
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( result.warnings ).toContain( '_border_border' );
+		expect( result.warnings ).not.toContain( 'will not apply' );
 	} );
 } );
 

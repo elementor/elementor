@@ -8,6 +8,13 @@ import { normalizeV3Props } from './normalize-v3-control-value';
 import { RESPONSIVE_SUFFIXES, type V3Container, type V3ControlsMap, type V3StyleMap } from './types';
 
 const VALID_RESPONSIVE_SUFFIXES = new Set< string >( RESPONSIVE_SUFFIXES );
+const DESKTOP_DEPENDENT_SWITCHER_SUFFIXES = [ 'border_border', 'background_background' ] as const;
+
+const isTypographySwitcherControl = ( key: string ): boolean =>
+	'typography_typography' === key || key.endsWith( '_typography_typography' );
+
+const isDesktopDependentSwitcherControl = ( key: string ): boolean =>
+	DESKTOP_DEPENDENT_SWITCHER_SUFFIXES.some( ( suffix ) => key === suffix || key.endsWith( `_${ suffix }` ) );
 
 const normalizeBreakpoint = ( breakpoint?: string ): string | undefined => {
 	if ( ! breakpoint || 'desktop' === breakpoint ) {
@@ -36,10 +43,11 @@ const resolveExistingSettingsForBreakpoint = (
 	return scoped;
 };
 
-const scopeStyleSettingsToBreakpoint = (
+export const scopeStyleSettingsToBreakpoint = (
 	styleSettings: Record< string, unknown >,
 	controls: V3ControlsMap,
-	breakpoint: string | undefined
+	breakpoint: string | undefined,
+	existingBaseSettings?: Record< string, unknown >
 ): { settings: Record< string, unknown >; warnings: string[] } => {
 	if ( ! breakpoint ) {
 		return { settings: styleSettings, warnings: [] };
@@ -50,6 +58,12 @@ const scopeStyleSettingsToBreakpoint = (
 		const responsiveKey = `${ key }_${ breakpoint }`;
 		if ( responsiveKey in controls ) {
 			settings[ responsiveKey ] = value;
+		} else if ( isTypographySwitcherControl( key ) && Boolean( value ) && key in controls ) {
+			settings[ key ] = value;
+		} else if ( isDesktopDependentSwitcherControl( key ) && ! existingBaseSettings?.[ key ] ) {
+			warnings.push(
+				`Control "${ key }" does not support breakpoint "${ breakpoint }" and was skipped. Dependent responsive styles will not apply unless "${ key }" is enabled on desktop.`
+			);
 		} else {
 			warnings.push( `Control "${ key }" does not support breakpoint "${ breakpoint }" and was skipped.` );
 		}
@@ -82,7 +96,8 @@ export const configureV3Element = ( opts: {
 	);
 	warnings.push( ...propWarnings );
 
-	const existingSettings = resolveExistingSettingsForBreakpoint( container.settings?.toJSON?.(), resolvedBreakpoint );
+	const baseExistingSettings = container.settings?.toJSON?.();
+	const existingSettings = resolveExistingSettingsForBreakpoint( baseExistingSettings, resolvedBreakpoint );
 	const { settings: rawCommonStyleSettings, warnings: styleWarnings } = applyV3CommonStyle( style, controls, {
 		elementType,
 		existingSettings,
@@ -92,7 +107,8 @@ export const configureV3Element = ( opts: {
 	const { settings: commonStyleSettings, warnings: breakpointWarnings } = scopeStyleSettingsToBreakpoint(
 		rawCommonStyleSettings,
 		controls,
-		resolvedBreakpoint
+		resolvedBreakpoint,
+		baseExistingSettings
 	);
 	warnings.push( ...breakpointWarnings );
 
