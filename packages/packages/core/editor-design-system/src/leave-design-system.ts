@@ -1,11 +1,12 @@
-import { reloadCurrentDocument } from '@elementor/editor-documents';
+import { getV1CurrentDocument, getV1DocumentsManager, reloadCurrentDocument } from '@elementor/editor-documents';
 import { setElementsPanelRestoreTab } from '@elementor/editor-elements-panel';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
-import { changeEditMode, getCurrentEditMode } from '@elementor/editor-v1-adapters';
+import { __privateRunCommand as runCommand, changeEditMode, getCurrentEditMode } from '@elementor/editor-v1-adapters';
 
 import { endSession, hasActiveSession, readCurrentDocumentId, selectElement } from './design-system-session';
 
 const DESIGN_SYSTEM_EDIT_MODE = 'design-system';
+const KIT_DOCUMENT_TYPE = 'kit';
 
 export async function leaveDesignSystem( { restoreContext }: { restoreContext: boolean } ) {
 	const session = endSession();
@@ -51,7 +52,35 @@ export function leaveDesignSystemForNavigation( proceed: () => void ) {
 		return;
 	}
 
+	if ( isSiteSettingsOpenOverPage() ) {
+		void returnToPageForNavigation( proceed );
+
+		return;
+	}
+
+	leaveForDestination( proceed );
+}
+
+function leaveForDestination( proceed: () => void ) {
 	leaveDesignSystem( { restoreContext: false } )
 		.catch( () => {} )
 		.then( proceed );
+}
+
+function isSiteSettingsOpenOverPage() {
+	const currentDocument = getV1CurrentDocument();
+	const isKitOpen = currentDocument?.config.type === KIT_DOCUMENT_TYPE;
+	const hasPageToReturnTo = currentDocument?.id !== getV1DocumentsManager().getInitialId();
+
+	return isKitOpen && hasPageToReturnTo;
+}
+
+async function returnToPageForNavigation( proceed: () => void ) {
+	await runCommand( 'panel/global/close' ).catch( () => {} );
+
+	if ( isSiteSettingsOpenOverPage() ) {
+		return;
+	}
+
+	leaveForDestination( proceed );
 }

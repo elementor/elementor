@@ -1,6 +1,6 @@
 import apiFetch from '@wordpress/api-fetch';
 
-import { getSiteContentType, getSiteContentTypes } from '../content-types';
+import { getSiteContentType, getSiteContentTypeCapability, getSiteContentTypes } from '../content-types';
 import { DEFAULT_SITE_CONTENT_SORT, getRestOrderForSiteContentSort } from '../site-content-sort';
 import { type Post } from '../types';
 
@@ -27,7 +27,7 @@ export function getPanelPostTypeSlugs(): Slug[] {
 }
 
 export function getPostTypeCreateCapability( postTypeSlug: Slug ): string {
-	return getSiteContentType( postTypeSlug ).capability;
+	return getSiteContentTypeCapability( getSiteContentType( postTypeSlug ) );
 }
 
 export function getAccessiblePanelPostTypes( capabilities: Record< string, boolean > ): Slug[] {

@@ -2,6 +2,7 @@
 namespace Elementor\Modules\ProInstall;
 
 use Elementor\Core\Admin\Menu\Interfaces\Admin_Menu_Item_With_Page;
+use Elementor\Core\Common\Modules\Connect\Apps\Library;
 use Elementor\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,7 +13,7 @@ class Pro_Install_Menu_Item implements Admin_Menu_Item_With_Page {
 
 	private Connect_Page_Renderer $renderer;
 
-	public function __construct( Connect $connect, array $script_config ) {
+	public function __construct( Library $connect, array $script_config ) {
 		$page_url = admin_url( 'admin.php?page=elementor-connect-account' );
 		$this->renderer = new Connect_Page_Renderer( $connect, $page_url, $script_config );
 	}
