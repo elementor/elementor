@@ -3,7 +3,6 @@
 namespace Elementor\Modules\ProSetupPromotion\Data\Endpoints;
 
 use Elementor\Data\V2\Base\Endpoint as Endpoint_Base;
-use Elementor\Modules\ProInstall\Plugin_Installer;
 use Elementor\Modules\ProSetupPromotion\Setup_State;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -51,10 +50,6 @@ class Complete_Setup extends Endpoint_Base {
 		try {
 			$state = Setup_State::resolve();
 
-			if ( Setup_State::STATE_INSTALL === $state ) {
-				return $this->install_and_activate_pro();
-			}
-
 			if ( Setup_State::STATE_ACTIVATE === $state ) {
 				return $this->activate_pro();
 			}
@@ -81,55 +76,6 @@ class Complete_Setup extends Endpoint_Base {
 		}
 	}
 
-	private function install_and_activate_pro() {
-		if ( ! current_user_can( 'install_plugins' ) || ! current_user_can( 'activate_plugins' ) ) {
-			return new \WP_Error(
-				'insufficient_permissions',
-				__( 'You do not have permission to install plugins.', 'elementor' ),
-				[ 'status' => 403 ]
-			);
-		}
-
-		$connect = Plugin::$instance->common->get_component( 'connect' );
-
-		if ( ! $connect ) {
-			return new \WP_Error(
-				'connect_unavailable',
-				__( 'Connect module is not available.', 'elementor' ),
-				[ 'status' => 500 ]
-			);
-		}
-
-		$pro_install_app = $connect->get_app( 'pro-install' );
-
-		if ( ! $pro_install_app || ! $pro_install_app->is_connected() ) {
-			return new \WP_Error(
-				'not_connected',
-				__( 'Connect your Elementor account to install Pro.', 'elementor' ),
-				[ 'status' => 400 ]
-			);
-		}
-
-		$download_link = $pro_install_app->get_download_link();
-
-		if ( empty( $download_link ) ) {
-			return new \WP_Error(
-				'no_subscription',
-				__( 'We couldn\'t find an eligible Pro subscription on your connected account.', 'elementor' ),
-				[ 'status' => 400 ]
-			);
-		}
-
-		$plugin_installer = new Plugin_Installer( 'elementor-pro', $download_link );
-		$result = $plugin_installer->install();
-
-		if ( is_wp_error( $result ) ) {
-			return $this->log_and_generic_installer_error( $result, 'install' );
-		}
-
-		return $this->success_response( 'install' );
-	}
-
 	private function activate_pro() {
 		if ( ! current_user_can( 'activate_plugins' ) ) {
 			return new \WP_Error(
@@ -151,45 +97,27 @@ class Complete_Setup extends Endpoint_Base {
 			);
 		}
 
-		$plugin_installer = new Plugin_Installer( 'elementor-pro' );
-		$result = $plugin_installer->activate();
+		$result = activate_plugin( Utils::get_elementor_pro_file_path() );
 
 		if ( is_wp_error( $result ) ) {
-			if ( in_array( $result->get_error_code(), [ 'already_active', 'plugin_already_active' ], true ) ) {
-				return $this->success_response( 'activate' );
-			}
-
-			return $this->log_and_generic_installer_error( $result, 'activate' );
-		}
-
-		if ( true !== $result ) {
-			return new \WP_Error(
-				'activate_failed',
-				__( 'We couldn\'t activate Elementor Pro. Please try again.', 'elementor' ),
-				[ 'status' => 500 ]
-			);
+			return $this->log_and_generic_activation_error( $result );
 		}
 
 		return $this->success_response( 'activate' );
 	}
 
-	private function log_and_generic_installer_error( \WP_Error $result, string $action ): \WP_Error {
+	private function log_and_generic_activation_error( \WP_Error $result ): \WP_Error {
 		Plugin::$instance->logger->get_logger()->error(
-			'Pro setup promotion installer failed.',
+			'Pro setup promotion activation failed.',
 			[
-				'action' => $action,
 				'code' => $result->get_error_code(),
 				'message' => $result->get_error_message(),
 			]
 		);
 
-		$message = 'install' === $action
-			? __( 'We couldn\'t install Elementor Pro. Please try again.', 'elementor' )
-			: __( 'We couldn\'t activate Elementor Pro. Please try again.', 'elementor' );
-
 		return new \WP_Error(
-			$action . '_failed',
-			$message,
+			'activate_failed',
+			__( 'We couldn\'t activate Elementor Pro. Please try again.', 'elementor' ),
 			[ 'status' => 500 ]
 		);
 	}

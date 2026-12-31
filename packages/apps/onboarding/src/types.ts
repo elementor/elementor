@@ -58,7 +58,6 @@ export interface OnboardingConfig {
 	hadUnexpectedExit: boolean;
 	steps: Step[];
 	isConnected: boolean;
-	shouldShowProInstallScreen: boolean;
 	isHelloThemeActive?: boolean;
 	urls: {
 		dashboard: string;
@@ -87,8 +86,6 @@ export interface OnboardingState {
 	isConnected: boolean;
 	isGuest: boolean;
 	userName: string;
-	shouldShowProInstallScreen: boolean;
-	hasProInstallScreenDismissed: boolean;
 	urls: {
 		dashboard: string;
 		editor: string;

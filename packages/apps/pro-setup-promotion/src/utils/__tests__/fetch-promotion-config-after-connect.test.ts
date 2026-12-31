@@ -31,13 +31,13 @@ describe( 'fetchPromotionConfigAfterConnect', () => {
 		const fetchConfig = jest
 			.fn()
 			.mockResolvedValueOnce( { state: 'connect' } )
-			.mockResolvedValueOnce( { state: 'install' } );
+			.mockResolvedValueOnce( { state: 'activate' } );
 
 		const resultPromise = fetchPromotionConfigAfterConnect( fetchConfig );
 
 		await jest.runAllTimersAsync();
 
-		await expect( resultPromise ).resolves.toEqual( { state: 'install' } );
+		await expect( resultPromise ).resolves.toEqual( { state: 'activate' } );
 		expect( fetchConfig ).toHaveBeenCalledTimes( 2 );
 	} );
 
@@ -45,13 +45,13 @@ describe( 'fetchPromotionConfigAfterConnect', () => {
 		const fetchConfig = jest
 			.fn()
 			.mockRejectedValueOnce( new Error( 'network' ) )
-			.mockResolvedValueOnce( { state: 'install' } );
+			.mockResolvedValueOnce( { state: 'activate' } );
 
 		const resultPromise = fetchPromotionConfigAfterConnect( fetchConfig );
 
 		await jest.runAllTimersAsync();
 
-		await expect( resultPromise ).resolves.toEqual( { state: 'install' } );
+		await expect( resultPromise ).resolves.toEqual( { state: 'activate' } );
 		expect( fetchConfig ).toHaveBeenCalledTimes( 2 );
 	} );
 } );
