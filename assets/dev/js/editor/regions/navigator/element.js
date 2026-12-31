@@ -135,6 +135,17 @@ export default class extends Marionette.CompositeView {
 		return elementor.hooks.applyFilters( 'navigator/element/show-children', true, this.model );
 	}
 
+	/**
+	 * The models listed under this row. The filter can list other descendants, also when the children themselves are hidden.
+	 *
+	 * @return {Array} The models to list.
+	 */
+	getStructureChildren() {
+		const children = this.shouldShowChildrenInStructure() ? this.collection?.models ?? [] : [];
+
+		return elementor.hooks.applyFilters( 'navigator/element/children', children, this.model );
+	}
+
 	initialize() {
 		this.collection = this.isProPromotion()
 			? new Backbone.Collection()
@@ -172,8 +183,14 @@ export default class extends Marionette.CompositeView {
 		this.updateSelection();
 	}
 
+	showCollection() {
+		this.getStructureChildren().forEach( ( child, index ) => {
+			this.addChild( child, this.getChildView( child ), index );
+		} );
+	}
+
 	addChild( child, ChildView, index ) {
-		if ( ! this.shouldShowChildrenInStructure() ) {
+		if ( ! this.shouldShowChildrenInStructure() && ! this.getStructureChildren().includes( child ) ) {
 			return;
 		}
 
@@ -215,7 +232,7 @@ export default class extends Marionette.CompositeView {
 
 	hasChildren() {
 		if ( ! this.shouldShowChildrenInStructure() ) {
-			return false;
+			return this.getStructureChildren().length > 0;
 		}
 
 		return this.model.get( 'elements' )?.length || 'widget' !== this.model.get( 'elType' );

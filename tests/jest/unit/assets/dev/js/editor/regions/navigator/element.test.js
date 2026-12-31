@@ -98,6 +98,96 @@ describe( 'Navigator element icon', () => {
 	} );
 } );
 
+describe( 'Navigator element children', () => {
+	const SHOW_CHILDREN_FILTER = 'navigator/element/show-children';
+	const CHILDREN_FILTER = 'navigator/element/children';
+
+	let NavigatorElement;
+	let addChildToView;
+
+	beforeAll( async () => {
+		addChildToView = jest.fn();
+
+		const CompositeView = class {};
+		CompositeView.prototype.addChild = addChildToView;
+		global.Marionette = { CompositeView };
+
+		jest.resetModules();
+		NavigatorElement = ( await import( 'elementor/assets/dev/js/editor/regions/navigator/element' ) ).default;
+	} );
+
+	afterAll( () => {
+		delete global.Marionette;
+	} );
+
+	afterEach( () => {
+		addChildToView.mockClear();
+		delete global.elementor;
+	} );
+
+	const createView = ( { children, showChildren = true, listed } ) => {
+		const filters = {
+			[ SHOW_CHILDREN_FILTER ]: () => showChildren,
+			[ CHILDREN_FILTER ]: ( value ) => listed ?? value,
+		};
+
+		global.elementor = {
+			hooks: { applyFilters: ( name, value ) => filters[ name ]?.( value ) ?? value },
+			widgetsCache: {},
+		};
+
+		const view = Object.create( NavigatorElement.prototype );
+
+		view.model = { get: ( key ) => ( { elType: 'e-flexbox', elements: children } )[ key ] };
+		view.collection = { models: children };
+		view.getChildView = () => NavigatorElement;
+
+		return view;
+	};
+
+	const getAddedChildren = () => addChildToView.mock.calls.map( ( [ child ] ) => child );
+
+	it( 'lists its own children by default', () => {
+		// Arrange.
+		const children = [ { id: 'a' }, { id: 'b' } ];
+		const view = createView( { children } );
+
+		// Act.
+		view.showCollection();
+
+		// Assert.
+		expect( getAddedChildren() ).toEqual( children );
+	} );
+
+	it( 'lists nothing when its children are hidden', () => {
+		// Arrange.
+		const view = createView( { children: [ { id: 'a' } ], showChildren: false } );
+
+		// Act.
+		view.showCollection();
+		view.addChild( view.collection.models[ 0 ], NavigatorElement, 0 );
+
+		// Assert.
+		expect( getAddedChildren() ).toEqual( [] );
+		expect( view.hasChildren() ).toBe( false );
+	} );
+
+	it( 'lists the filtered descendants while its own children are hidden', () => {
+		// Arrange.
+		const child = { id: 'a' };
+		const descendant = { id: 'deep' };
+		const view = createView( { children: [ child ], showChildren: false, listed: [ descendant ] } );
+
+		// Act.
+		view.showCollection();
+		view.addChild( child, NavigatorElement, 0 );
+
+		// Assert.
+		expect( getAddedChildren() ).toEqual( [ descendant ] );
+		expect( view.hasChildren() ).toBe( true );
+	} );
+} );
+
 describe( 'Navigator element lifecycle events', () => {
 	const RENDER_EVENT = 'elementor/navigator/element/render';
 	const DESTROY_EVENT = 'elementor/navigator/element/destroy';

@@ -1,5 +1,5 @@
-import { shouldShowChildren } from '../../legacy/navigator';
-import { type LegacyModel } from '../../legacy/types';
+import { getStructureChildren } from '../../legacy/navigator';
+import { type LegacyCollection, type LegacyModel } from '../../legacy/types';
 import { collectStructureFilter } from '../filter-tree';
 
 jest.mock( '../../legacy/navigator' );
@@ -12,9 +12,11 @@ const node = ( id: string, children: LegacyModel[] = [], elType: string | null =
 
 const root = ( children: LegacyModel[] ) => node( 'document', children, null );
 
+const getOwnChildren = ( model: LegacyModel ) => ( model.get( 'elements' ) as LegacyCollection ).models;
+
 describe( 'collectStructureFilter', () => {
 	beforeEach( () => {
-		jest.mocked( shouldShowChildren ).mockReturnValue( true );
+		jest.mocked( getStructureChildren ).mockImplementation( getOwnChildren );
 	} );
 
 	afterEach( () => {
@@ -44,12 +46,32 @@ describe( 'collectStructureFilter', () => {
 	it( 'skips children the Structure panel does not list', () => {
 		// Arrange.
 		const tree = root( [ node( 'loop', [ node( 'loop-item' ) ] ) ] );
-		jest.mocked( shouldShowChildren ).mockImplementation( ( model ) => 'loop' !== model.get( 'id' ) );
+		jest.mocked( getStructureChildren ).mockImplementation( ( model ) =>
+			'loop' === model.get( 'id' ) ? [] : getOwnChildren( model )
+		);
 
 		// Act.
 		const { matchIds } = collectStructureFilter( tree, ( model ) => 'loop-item' === model.get( 'id' ) );
 
 		// Assert.
 		expect( matchIds.size ).toBe( 0 );
+	} );
+
+	it( 'follows the listed descendants and leaves out the hidden ones between', () => {
+		// Arrange.
+		const listed = node( 'listed', [ node( 'content' ) ] );
+		const tree = root( [ node( 'locked', [ node( 'hidden', [ listed ] ) ] ) ] );
+		jest.mocked( getStructureChildren ).mockImplementation( ( model ) =>
+			'locked' === model.get( 'id' ) ? [ listed ] : getOwnChildren( model )
+		);
+
+		// Act.
+		const { matchIds, contextIds } = collectStructureFilter( tree, ( model ) =>
+			[ 'hidden', 'content' ].includes( model.get( 'id' ) as string )
+		);
+
+		// Assert.
+		expect( [ ...matchIds ] ).toEqual( [ 'content' ] );
+		expect( [ ...contextIds ].sort() ).toEqual( [ 'document', 'listed', 'locked' ] );
 	} );
 } );
