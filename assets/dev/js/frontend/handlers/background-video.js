@@ -217,7 +217,7 @@ export default class BackgroundVideo extends elementorModules.frontend.handlers.
 
 		const playOnce = this.getElementSettings( 'background_play_once' );
 
-		if ( -1 !== videoLink.indexOf( 'vimeo.com' ) ) {
+		if ( videoLink.match( /^(?:https?:\/\/)?(?:www\.)?(?:player\.)?vimeo\.com\// ) ) {
 			this.videoType = 'vimeo';
 			this.apiProvider = elementorFrontend.utils.vimeo;
 		} else if ( videoLink.match( /^(?:https?:\/\/)?(?:www\.)?(?:m\.)?(?:youtu\.be\/|youtube\.com)/ ) ) {
