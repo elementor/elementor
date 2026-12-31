@@ -23,6 +23,8 @@ class Styles_Renderer {
 
 	private string $selector_prefix;
 
+	private ?array $schema = null;
+
 	/**
 	 * @param array<string, array{direction: 'min' | 'max', value: int, is_enabled: boolean}> $breakpoints
 	 * @param string                                                                          $selector_prefix
@@ -56,6 +58,7 @@ class Styles_Renderer {
 	 */
 	public function render( array $styles ): string {
 		$css_style = [];
+		$this->schema = null;
 
 		foreach ( $styles as $style_def ) {
 			$style = $this->style_definition_to_css_string( $style_def );
@@ -141,7 +144,7 @@ class Styles_Renderer {
 
 
 	private function props_to_css_string( array $props ): string {
-		$schema = Style_Schema::get();
+		$schema = $this->schema ??= Style_Schema::get();
 
 		return Collection::make( Render_Props_Resolver::for_styles()->resolve( $schema, $props ) )
 			->filter( fn( $value ) => $this->is_renderable_value( $value ) )
