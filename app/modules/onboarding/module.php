@@ -29,6 +29,7 @@ class Module extends BaseModule {
 	const ONBOARDING_OPTION = 'elementor_onboarded';
 	const PRO_PLUGIN_NAME = 'Elementor Pro';
 	const AFTER_WP_PACKAGE_CHECK_PRIORITY = 11;
+	const INVALID_PRO_PACKAGE_ERROR = 'invalid_pro_package';
 
 	const EXPERIMENT_EMPHASIZE_CONNECT_BENEFITS = 'emphasizeConnectBenefits101';
 	const EXPERIMENT_OFFER_THEME_CHOICES_HELLO_BIZ = 'offerThemeChoicesHelloBiz201';
@@ -443,10 +444,12 @@ class Module extends BaseModule {
 		remove_filter( 'upgrader_source_selection', [ self::class, 'validate_pro_package' ], self::AFTER_WP_PACKAGE_CHECK_PRIORITY );
 
 		if ( ! $upload_result || is_wp_error( $upload_result ) ) {
+			$is_invalid_package = is_wp_error( $skin->result ) && self::INVALID_PRO_PACKAGE_ERROR === $skin->result->get_error_code();
+
 			$result = [
 				'status' => 'error',
 				'payload' => [
-					'error_message' => $error_message,
+					'error_message' => $is_invalid_package ? $skin->result->get_error_message() : $error_message,
 				],
 			];
 		} else {
@@ -492,7 +495,7 @@ class Module extends BaseModule {
 			return $source;
 		}
 
-		return new \WP_Error( 'invalid_pro_package', esc_html__( 'The uploaded file is not Elementor Pro.', 'elementor' ) );
+		return new \WP_Error( self::INVALID_PRO_PACKAGE_ERROR, esc_html__( 'The uploaded file is not Elementor Pro.', 'elementor' ) );
 	}
 
 	private function maybe_update_onboarding_db_option() {
