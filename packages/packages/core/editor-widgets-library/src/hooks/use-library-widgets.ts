@@ -2,13 +2,14 @@ import { useRef } from 'react';
 import { useQuery } from '@elementor/query';
 
 import { apiClient } from '../api';
+import { isConsentRequiredError } from '../utils/is-consent-required-error';
 
 const QUERY_KEY = [ 'widgets-library' ];
 
 export function useLibraryWidgets() {
 	const isRetryRef = useRef( false );
 
-	const { data, isPending, refetch } = useQuery( {
+	const { data, error, isPending, refetch } = useQuery( {
 		// eslint-disable-next-line @tanstack/query/exhaustive-deps -- a retry returns the same data, so it shares the cache entry.
 		queryKey: QUERY_KEY,
 		queryFn: () => {
@@ -27,5 +28,5 @@ export function useLibraryWidgets() {
 		return refetch();
 	};
 
-	return { data, isPending, retry };
+	return { data, isPending, isConsentRequired: isConsentRequiredError( error ), reload: refetch, retry };
 }

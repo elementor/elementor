@@ -4,15 +4,24 @@ import { __ } from '@wordpress/i18n';
 
 import { useLibraryWidgets } from '../hooks/use-library-widgets';
 import { LibraryBrowser } from './library-browser';
+import { LibraryConsent } from './library-consent';
 import { LibraryLayout } from './library-layout';
 import { LibraryMessage } from './library-message';
 import { LibrarySkeleton } from './library-skeleton';
 
 export function LibraryContent() {
-	const { data: widgets, isPending, retry } = useLibraryWidgets();
+	const { data: widgets, isPending, isConsentRequired, reload, retry } = useLibraryWidgets();
 
 	if ( isPending ) {
 		return <LibrarySkeleton />;
+	}
+
+	if ( isConsentRequired ) {
+		return (
+			<LibraryLayout>
+				<LibraryConsent onAgree={ reload } />
+			</LibraryLayout>
+		);
 	}
 
 	if ( ! widgets ) {
