@@ -88,8 +88,6 @@ class Module extends BaseModule {
 		// clear the theme selection so the user can re-select.
 		$this->maybe_invalidate_theme_selection( $progress, $choices );
 
-		$is_connected = $this->is_user_connected();
-
 		Plugin::$instance->app->set_settings( 'onboarding', [
 			'version' => self::VERSION,
 			'restUrl' => rest_url( 'elementor/v1/onboarding/' ),
@@ -97,12 +95,11 @@ class Module extends BaseModule {
 			'progress' => $this->validate_progress_for_steps( $progress, $steps ),
 			'choices' => $choices->to_array(),
 			'hadUnexpectedExit' => $progress->had_unexpected_exit( self::has_user_finished_onboarding() ),
-			'isConnected' => $is_connected,
+			'isConnected' => $this->is_user_connected(),
 			'userName' => $this->get_user_display_name(),
 			'steps' => $steps,
 			'uiTheme' => $this->get_ui_theme_preference(),
 			'translations' => $this->get_translated_strings(),
-			'shouldShowProInstallScreen' => $is_connected ? $this->should_show_pro_install_screen() : false,
 			'isHelloThemeActive' => $this->is_hello_theme_active(),
 			'urls' => [
 				'dashboard' => admin_url(),
@@ -173,28 +170,6 @@ class Module extends BaseModule {
 		}
 
 		return $connect->get_app( 'library' );
-	}
-
-	public static function should_show_pro_install_screen(): bool {
-		if ( Utils::has_pro() || Utils::is_pro_installed_and_not_active() ) {
-			return false;
-		}
-
-		$connect = Plugin::$instance->common->get_component( 'connect' );
-
-		if ( ! $connect ) {
-			return false;
-		}
-
-		$pro_install_app = $connect->get_app( 'pro-install' );
-
-		if ( ! $pro_install_app || ! $pro_install_app->is_connected() ) {
-			return false;
-		}
-
-		$download_link = $pro_install_app->get_download_link();
-
-		return ! empty( $download_link );
 	}
 
 	private function get_ui_theme_preference(): string {

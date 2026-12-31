@@ -43,14 +43,6 @@ window.trackOpenConnectPageEvent = function() {
 	} );
 };
 
-window.trackProInstallEvent = function() {
-	trackEditorEvent( 'pro_install', {
-		location: 'Elementor WP-admin pages',
-		secondaryLocation: 'Connect account page',
-		trigger: 'click',
-	} );
-};
-
 // Attach events on DOM ready
 document.addEventListener( 'DOMContentLoaded', () => {
 	window.trackOpenConnectPageEvent();
@@ -64,10 +56,5 @@ document.addEventListener( 'DOMContentLoaded', () => {
 	const connectButton = document.querySelector( '#elementor-connect-license' );
 	if ( connectButton ) {
 		connectButton.addEventListener( 'click', window.trackConnectAccountEvent );
-	}
-
-	const proInstallButton = document.querySelector( '#elementor-connect-install-pro' );
-	if ( proInstallButton ) {
-		proInstallButton.addEventListener( 'click', window.trackProInstallEvent );
 	}
 } );
