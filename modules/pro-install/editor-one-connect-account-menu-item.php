@@ -3,6 +3,7 @@
 namespace Elementor\Modules\ProInstall;
 
 use Elementor\Core\Admin\EditorOneMenu\Interfaces\Menu_Item_Interface;
+use Elementor\Core\Common\Modules\Connect\Apps\Library;
 use Elementor\Modules\EditorOne\Classes\Menu_Config;
 use Elementor\Plugin;
 
@@ -15,7 +16,7 @@ class Editor_One_Connect_Account_Menu_Item implements Menu_Item_Interface {
 	private $connect;
 	private $script_config;
 
-	public function __construct( Connect $connect, array $script_config ) {
+	public function __construct( Library $connect, array $script_config ) {
 		$this->connect = $connect;
 		$this->script_config = $script_config;
 	}

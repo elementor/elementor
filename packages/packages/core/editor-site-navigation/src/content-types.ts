@@ -47,6 +47,14 @@ export type SiteContentType = {
 
 const DEFAULT_PRIORITY = 0;
 
+/**
+ * Core's template library (`includes/template-library/sources/local.php`) answers 403 to every REST request whose route
+ * contains this base unless the user has `manage_options`. A type listed from it is unusable for anyone else, whatever
+ * capability it registers, so it needs that capability to be shown at all.
+ */
+const TEMPLATE_LIBRARY_REST_BASE = 'elementor_library';
+const TEMPLATE_LIBRARY_REST_CAPABILITY = 'manage_options';
+
 function getDefaultContentTypes(): SiteContentType[] {
 	return [
 		{
@@ -122,6 +130,15 @@ export function getSiteContentTypes(): SiteContentType[] {
 	return Array.from( registeredContentTypes.values() ).sort(
 		( first, second ) => ( first.priority ?? DEFAULT_PRIORITY ) - ( second.priority ?? DEFAULT_PRIORITY )
 	);
+}
+
+// The capability the user needs to see and create a type, including what its REST base requires.
+export function getSiteContentTypeCapability( contentType: SiteContentType ): string {
+	if ( contentType.restBase === TEMPLATE_LIBRARY_REST_BASE ) {
+		return TEMPLATE_LIBRARY_REST_CAPABILITY;
+	}
+
+	return contentType.capability;
 }
 
 export function isSiteContentCreateLocked( slug: string ): boolean {
