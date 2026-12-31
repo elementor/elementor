@@ -1,0 +1,171 @@
+// Loaders shown to Editor V4 (atomic) users only: the editor boot screen and the preview reload spinner.
+// The legacy loaders live in `_loader.scss` and `_global.scss`; this file is self-contained so it can be removed on its own.
+
+$e-atomic-ring-draw-cycle: 1.8s;
+$e-atomic-ring-turn-cycle: 2.8s;
+$e-atomic-ring-ease: cubic-bezier(.45, 0, .55, 1);
+
+// The ring: a track with a two-tone pink arc that draws all the way around, then unwinds, while the ring turns.
+.e-atomic-ring {
+	display: block;
+	overflow: visible;
+	transform: rotate(-90deg);
+	animation: e-atomic-ring-turn $e-atomic-ring-turn-cycle linear infinite;
+	will-change: transform;
+}
+
+.e-atomic-ring__track,
+.e-atomic-ring__arc {
+	fill: none;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.e-atomic-ring__track {
+	stroke: var(--e-a-border-color-bold);
+}
+
+.e-atomic-ring__arc {
+	stroke: var(--e-a-color-primary-bold);
+	stroke-dasharray: .02 .98;
+	stroke-dashoffset: 0;
+	animation: e-atomic-ring-draw $e-atomic-ring-draw-cycle $e-atomic-ring-ease infinite;
+
+	// A softer second tone that runs a little ahead of the solid stroke.
+	&--soft {
+		opacity: .35;
+		animation-delay: -.22s;
+	}
+}
+
+// Editor boot screen.
+.e-atomic-loader {
+	@include absolute-center;
+	display: grid;
+	place-items: center;
+	animation: e-atomic-loader-enter .5s ease-out both;
+}
+
+.e-atomic-loader__mark {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 88px;
+	height: 88px;
+	border-radius: 50%;
+	background-color: var(--e-a-bg-active);
+}
+
+.e-atomic-loader__ring {
+	position: absolute;
+	inset: -9px;
+	width: calc(100% + 18px);
+	height: calc(100% + 18px);
+}
+
+// Same inner proportions as the Elementor logo mark (20% stem, 60% arms, 20% gaps),
+// with a little more air around the glyph than the mark's 50%.
+.e-atomic-loader__glyph {
+	position: relative;
+	width: 40%;
+	height: 40%;
+}
+
+.e-atomic-loader__bar {
+	position: absolute;
+	background-color: var(--e-a-color-txt-hover);
+	opacity: .85;
+
+	&:nth-of-type(1) {
+		inset-inline-start: 0;
+		top: 0;
+		width: 20%;
+		height: 100%;
+	}
+
+	&:not(:nth-of-type(1)) {
+		inset-inline-end: 0;
+		width: 60%;
+		height: 20%;
+	}
+
+	&:nth-of-type(2) {
+		top: 0;
+	}
+
+	&:nth-of-type(3) {
+		top: 40%;
+	}
+
+	&:nth-of-type(4) {
+		bottom: 0;
+	}
+}
+
+// Preview reload / document switch: the ring alone, at the size of the legacy spinner icon.
+.e-atomic-preview-loading__ring {
+	width: 50px;
+	height: 50px;
+
+	.e-atomic-ring__track,
+	.e-atomic-ring__arc {
+		stroke-width: 2.5;
+	}
+}
+
+@keyframes e-atomic-loader-enter {
+	from {
+		opacity: 0;
+		transform: translate(calc(-50% * var(--direction-multiplier)), calc(-50% + 6px));
+	}
+
+	to {
+		opacity: 1;
+		transform: translate(calc(-50% * var(--direction-multiplier)), -50%);
+	}
+}
+
+@keyframes e-atomic-ring-turn {
+	from {
+		transform: rotate(-90deg);
+	}
+
+	to {
+		transform: rotate(270deg);
+	}
+}
+
+// The head draws forward around the whole circle, then the tail catches up with it:
+// together with the slow turn the arc travels all the way around every cycle.
+@keyframes e-atomic-ring-draw {
+	0% {
+		stroke-dasharray: .02 .98;
+		stroke-dashoffset: 0;
+	}
+
+	50% {
+		stroke-dasharray: .88 .12;
+		stroke-dashoffset: -.1;
+	}
+
+	100% {
+		stroke-dasharray: .02 .98;
+		stroke-dashoffset: -1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.e-atomic-loader,
+	.e-atomic-ring,
+	.e-atomic-ring__arc {
+		animation: none;
+	}
+
+	.e-atomic-ring__arc {
+		stroke-dasharray: .5 .5;
+	}
+
+	.e-atomic-ring__arc--soft {
+		stroke-dasharray: .75 .25;
+	}
+}

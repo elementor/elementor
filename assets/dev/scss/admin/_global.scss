@@ -216,6 +216,7 @@ body {
 	transition: all 0.5s ease;
 
 	@import "../editor/loader";
+	@import "../editor/loader-atomic";
 }
 
 #elementor-go-to-edit-page-link {
@@ -246,7 +247,8 @@ body {
 
 	&:not(.elementor-animate) {
 
-		.elementor-loader-wrapper {
+		.elementor-loader-wrapper,
+		.e-atomic-loader {
 			display: none;
 		}
 	}

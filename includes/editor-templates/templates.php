@@ -2,6 +2,7 @@
 namespace Elementor;
 
 use Elementor\Plugin;
+use Elementor\Core\Editor\Loader\Editor_Loading;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -54,17 +55,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 </script>
 
 <script type="text/template" id="tmpl-elementor-template-library-loading">
-	<div class="elementor-loader-wrapper">
-		<div class="elementor-loader">
-			<div class="elementor-loader-boxes">
-				<div class="elementor-loader-box"></div>
-				<div class="elementor-loader-box"></div>
-				<div class="elementor-loader-box"></div>
-				<div class="elementor-loader-box"></div>
-			</div>
-		</div>
-		<div class="elementor-loading-title"><?php echo esc_html__( 'Loading', 'elementor' ); ?></div>
-	</div>
+	<?php Editor_Loading::print_loader(); ?>
 </script>
 
 <script type="text/template" id="tmpl-elementor-template-library-templates">

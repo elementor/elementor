@@ -15,6 +15,7 @@ use Elementor\User;
 use Elementor\Utils;
 use Elementor\Core\Utils\Hints;
 use Elementor\Core\DocumentTypes\Page;
+use Elementor\Core\Editor\Loader\Editor_Loading;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -238,17 +239,7 @@ class Admin extends App {
 					<i class="eicon-elementor-square" aria-hidden="true"></i>
 					<?php echo esc_html__( 'Edit with Elementor', 'elementor' ); ?>
 				</div>
-				<div class="elementor-loader-wrapper">
-					<div class="elementor-loader">
-						<div class="elementor-loader-boxes">
-							<div class="elementor-loader-box"></div>
-							<div class="elementor-loader-box"></div>
-							<div class="elementor-loader-box"></div>
-							<div class="elementor-loader-box"></div>
-						</div>
-					</div>
-					<div class="elementor-loading-title"><?php echo esc_html__( 'Loading', 'elementor' ); ?></div>
-				</div>
+				<?php Editor_Loading::print_loader(); ?>
 			</a>
 		</div>
 		<?php
