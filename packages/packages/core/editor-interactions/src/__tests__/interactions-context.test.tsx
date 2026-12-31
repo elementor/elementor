@@ -11,6 +11,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import { InteractionsProvider, useInteractionsContext } from '../contexts/interactions-context';
 import { useElementInteractions } from '../hooks/use-element-interactions';
+import { registerInteractionsControl } from '../interactions-controls-registry';
 import type { ElementInteractions, InteractionItemPropValue } from '../types';
 import { createInteractionItemValue } from './utils';
 
@@ -65,6 +66,53 @@ describe( 'InteractionsContext', () => {
 			expect( playElementInteractions ).toHaveBeenCalledTimes( 2 );
 			expect( playElementInteractions ).toHaveBeenNthCalledWith( 1, mockElementId, 'interaction-id-1' );
 			expect( playElementInteractions ).toHaveBeenNthCalledWith( 2, mockElementId, 'interaction-id-2' );
+		} );
+	} );
+
+	describe( 'hidden interactions', () => {
+		const historyMock = mockHistoryManager();
+		const createItemWithEffect = ( id: string, effect: string ): InteractionItemPropValue => ( {
+			$$type: 'interaction-item',
+			value: createInteractionItemValue( { interactionId: id, effect } ),
+		} );
+		const visibleItem = createItemWithEffect( 'visible-id', 'fade' );
+		const hiddenItem = createItemWithEffect( 'hidden-id', 'code' );
+
+		beforeEach( () => {
+			historyMock.beforeEach();
+			registerInteractionsControl( { type: 'effect', component: () => null, options: [ 'fade' ] } );
+			jest.mocked( getElementInteractions ).mockReturnValue( {
+				version: 1,
+				items: [ visibleItem, hiddenItem ],
+			} as unknown as ElementInteractions );
+			( useElementInteractions as jest.Mock ).mockReturnValue( { version: 1, items: [ visibleItem ] } );
+		} );
+
+		afterEach( () => {
+			historyMock.afterEach();
+		} );
+
+		it.each( [
+			{
+				action: 'editing',
+				visible: [ createItemWithEffect( 'visible-id', 'fade' ) ],
+				expected: [ visibleItem, hiddenItem ],
+			},
+			{ action: 'deleting', visible: [], expected: [ hiddenItem ] },
+		] )( 'should keep hidden interactions when $action the visible ones', ( { visible, expected } ) => {
+			// Arrange.
+			const { result } = renderHook( () => useInteractionsContext(), { wrapper } );
+
+			// Act.
+			act( () => {
+				result.current.setInteractions( { version: 1, items: visible } as unknown as ElementInteractions );
+			} );
+
+			// Assert.
+			expect( updateElementInteractions ).toHaveBeenCalledWith( {
+				elementId: mockElementId,
+				interactions: { version: 1, items: expected },
+			} );
 		} );
 	} );
 

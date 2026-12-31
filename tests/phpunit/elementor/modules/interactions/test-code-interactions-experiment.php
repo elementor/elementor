@@ -24,6 +24,8 @@ class Test_Code_Interactions_Experiment extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		remove_filter( Module::CODE_INTERACTIONS_AVAILABLE_FILTER, '__return_false' );
+
 		Plugin::$instance->experiments->set_feature_default_state(
 			Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
 			Experiments_Manager::STATE_INACTIVE
@@ -68,6 +70,16 @@ class Test_Code_Interactions_Experiment extends TestCase {
 
 		// Act & Assert
 		$this->assertTrue( Module::is_code_interactions_active() );
+	}
+
+	public function test_is_code_interactions_active__is_false_when_turned_off_by_the_availability_filter() {
+		// Arrange
+		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( Module::CODE_INTERACTIONS_EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+		add_filter( Module::CODE_INTERACTIONS_AVAILABLE_FILTER, '__return_false' );
+
+		// Act & Assert
+		$this->assertFalse( Module::is_code_interactions_active() );
 	}
 
 	public function test_is_code_interactions_active__is_false_when_atomic_elements_is_inactive() {

@@ -20,6 +20,7 @@ class Module extends BaseModule {
 	const EXPERIMENT_NAME = AtomicWidgetsModule::EXPERIMENT_NAME;
 	const CODE_INTERACTIONS_EXPERIMENT_NAME = 'e_code_interactions';
 	const MODULE_NAME = 'e-interactions';
+	const CODE_INTERACTIONS_AVAILABLE_FILTER = 'elementor/interactions/code_interactions_available';
 
 	const HANDLE_MOTION_JS            = 'motion-js';
 	const HANDLE_SHARED_UTILS         = 'elementor-interactions-shared-utils';
@@ -66,7 +67,8 @@ class Module extends BaseModule {
 
 	public static function is_code_interactions_active(): bool {
 		return Plugin::$instance->experiments->is_feature_active( AtomicWidgetsModule::EXPERIMENT_NAME )
-			&& Plugin::$instance->experiments->is_feature_active( self::CODE_INTERACTIONS_EXPERIMENT_NAME );
+			&& Plugin::$instance->experiments->is_feature_active( self::CODE_INTERACTIONS_EXPERIMENT_NAME )
+			&& (bool) apply_filters( self::CODE_INTERACTIONS_AVAILABLE_FILTER, true );
 	}
 
 	public static function get_code_interactions_experiment_data(): array {

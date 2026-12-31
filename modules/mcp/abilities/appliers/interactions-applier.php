@@ -176,11 +176,7 @@ class Interactions_Applier {
 			}
 
 			if ( $this->is_code_effect_item( $plain_item ) && ! ( $this->is_code_interactions_active )() ) {
-				$warnings->add(
-					'code_effect_experiment_inactive',
-					sprintf( 'Interaction at index %d was not saved: code effects are not available because the code interactions experiment is not active.', $item_index ),
-					$config_id
-				);
+				$this->keep_unavailable_code_effect( $plain_item, $item_index, $config_id, $warnings, $built );
 				continue;
 			}
 
@@ -244,6 +240,24 @@ class Interactions_Applier {
 		}
 
 		return $built;
+	}
+
+	private function keep_unavailable_code_effect( array $plain_item, $item_index, string $config_id, Warnings_Bag $warnings, array &$built ): void {
+		$stored_item = $this->find_stored_code_effect_item( $plain_item );
+
+		if ( null !== $stored_item ) {
+			$built[ $item_index ] = $stored_item;
+		}
+
+		$warnings->add(
+			'code_effect_experiment_inactive',
+			sprintf(
+				'Interaction at index %d was not saved: code effects are not available on this site. %s',
+				$item_index,
+				$this->rejection_outcome( $stored_item )
+			),
+			$config_id
+		);
 	}
 
 	private function warn_about_ignored_fields( array $plain_item, array $resolved, $item_index, string $config_id, Warnings_Bag $warnings ): void {

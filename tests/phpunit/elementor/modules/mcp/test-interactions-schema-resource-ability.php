@@ -28,6 +28,7 @@ class Test_Interactions_Schema_Resource_Ability extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		remove_filter( Interactions_Module::CODE_INTERACTIONS_AVAILABLE_FILTER, '__return_false' );
 		Plugin::$instance->experiments->set_feature_default_state(
 			Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
 			Experiments_Manager::STATE_INACTIVE
@@ -43,6 +44,41 @@ class Test_Interactions_Schema_Resource_Ability extends TestCase {
 	}
 
 	public function test_execute__hides_the_code_effect_while_the_experiment_is_inactive() {
+		// Act.
+		$animation = $this->animation_schema();
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'code_effect', $animation['properties'] );
+		$this->assertNotContains( 'code', $animation['properties']['effect']['enum'] );
+	}
+
+	public function test_execute__hides_the_code_effect_when_turned_off_by_the_availability_filter() {
+		// Arrange.
+		Plugin::$instance->experiments->set_feature_default_state(
+			Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_ACTIVE
+		);
+		add_filter( Interactions_Module::CODE_INTERACTIONS_AVAILABLE_FILTER, '__return_false' );
+
+		// Act.
+		$animation = $this->animation_schema();
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'code_effect', $animation['properties'] );
+		$this->assertNotContains( 'code', $animation['properties']['effect']['enum'] );
+	}
+
+	public function test_execute__hides_the_code_effect_without_pro_even_when_the_experiment_is_active() {
+		// Arrange.
+		if ( Utils::has_pro() ) {
+			$this->markTestSkipped( 'Only relevant when Pro is not installed.' );
+		}
+
+		Plugin::$instance->experiments->set_feature_default_state(
+			Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_ACTIVE
+		);
+
 		// Act.
 		$animation = $this->animation_schema();
 

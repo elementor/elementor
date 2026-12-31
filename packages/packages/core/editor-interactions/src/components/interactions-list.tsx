@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Repeater, type SetRepeaterValuesMeta } from '@elementor/editor-controls';
+import { getElementInteractions } from '@elementor/editor-elements';
 import { InfoCircleFilledIcon, PlayerPlayIcon } from '@elementor/icons';
 import { Alert, AlertTitle, Box, IconButton, Tooltip } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
@@ -8,6 +9,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useInteractionsContext } from '../contexts/interactions-context';
 import { InteractionItemContextProvider } from '../contexts/interactions-item-context';
 import type { ElementInteractions, InteractionItemPropValue, InteractionItemValue } from '../types';
+import { getHiddenInteractions } from '../utils/filter-interactions';
 import { findListenersOf, getFiredEvents } from '../utils/interaction-events';
 import { buildDisplayLabel, createDefaultInteractionItem, extractString } from '../utils/prop-value-utils';
 import {
@@ -68,8 +70,10 @@ export function InteractionsList( props: InteractionListProps ) {
 	}, [ triggerCreateOnShowEmpty, interactions.items, handleUpdateInteractions ] );
 
 	const isMaxNumberOfInteractionsReached = useMemo( () => {
-		return interactions.items?.length >= MAX_NUMBER_OF_INTERACTIONS;
-	}, [ interactions.items?.length ] );
+		const hiddenCount = getHiddenInteractions( getElementInteractions( elementId ) ).length;
+
+		return interactions.items?.length + hiddenCount >= MAX_NUMBER_OF_INTERACTIONS;
+	}, [ interactions.items?.length, elementId ] );
 
 	const infotipContent = isMaxNumberOfInteractionsReached ? (
 		<Alert color="secondary" icon={ <InfoCircleFilledIcon /> } size="small">

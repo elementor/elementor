@@ -11,6 +11,7 @@ import { undoable } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
 
 import { useElementInteractions } from '../hooks/use-element-interactions';
+import { withHiddenInteractions } from '../utils/filter-interactions';
 
 type InteractionsContextValue = {
 	elementId: string;
@@ -71,9 +72,10 @@ export const InteractionsProvider = ( { children, elementId }: { children: React
 	);
 
 	const setInteractions = ( value: ElementInteractions | undefined ) => {
-		const normalizedValue = value && value.items?.length === 0 ? undefined : value;
+		const valueToStore = withHiddenInteractions( value, getElementInteractions( elementId ) );
+		const normalizedValue = valueToStore.items.length ? valueToStore : undefined;
 		const prevItemCount = interactions.items?.length ?? 0;
-		const newItemCount = normalizedValue?.items?.length ?? 0;
+		const newItemCount = value?.items?.length ?? 0;
 
 		if ( newItemCount > prevItemCount ) {
 			undoableSetInteractions( { interactions: normalizedValue, operationType: 'apply' } );

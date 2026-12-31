@@ -15,7 +15,9 @@ import {
 } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
 
+import { MAX_INTERACTIONS_PER_ELEMENT } from '../mcp/constants';
 import type { ElementInteractions } from '../types';
+import { getHiddenInteractions, withHiddenInteractions } from '../utils/filter-interactions';
 import { isSupportedInteractionItem } from '../utils/is-supported-interaction-item';
 import { regenerateInteractionIds } from '../utils/regenerate-interaction-ids';
 import { getClipboardElements } from './get-clipboard-elements';
@@ -26,6 +28,15 @@ function isAtomicContainer( container: V1Element ): boolean {
 	const elementConfig = widgetsCache?.[ type ];
 
 	return Boolean( elementConfig?.atomic_props_schema );
+}
+
+function replaceVisibleInteractions(
+	pasted: ElementInteractions,
+	previous: ElementInteractions | undefined
+): ElementInteractions {
+	const availableSlots = MAX_INTERACTIONS_PER_ELEMENT - getHiddenInteractions( previous ).length;
+
+	return withHiddenInteractions( { ...pasted, items: pasted.items.slice( 0, availableSlots ) }, previous );
 }
 
 type PasteInteractionsCommandArgs = {
@@ -74,7 +85,7 @@ export function initPasteInteractionsCommand() {
 
 					updateElementInteractions( {
 						elementId,
-						interactions: pasted,
+						interactions: replaceVisibleInteractions( pasted, previous ),
 					} );
 
 					return { elementId, previous: previous ?? { version: 1, items: [] } };

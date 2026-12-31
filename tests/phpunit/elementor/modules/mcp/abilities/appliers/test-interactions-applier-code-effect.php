@@ -520,6 +520,20 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
 	}
 
+	public function test_apply__keeps_the_stored_code_effect_when_code_interactions_are_unavailable() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-stored', 0, [ 'Alpha' ] );
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'Beta' ) ], null, 'int-stored' );
+
+		// Act.
+		$result = $this->make_applier( false, [ 'int-stored' => $stored ] )->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertSame( 'code_effect_experiment_inactive', $result['warnings']->all()[0]['code'] ?? null );
+		$this->assertSame( [ $stored ], $index['hero']['interactions']['items'] );
+	}
+
 	public function test_apply__maps_selected_by_stored_order_without_unfiltered_html() {
 		// Arrange.
 		$stored = $this->stored_code_effect_item( 'int-guard', 2, [ 'Alpha', 'Beta', 'Gamma' ] );
