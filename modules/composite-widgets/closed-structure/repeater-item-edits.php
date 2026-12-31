@@ -67,17 +67,6 @@ class Repeater_Item_Edits {
 		return null;
 	}
 
-	public static function get_add_error( array $entry, int $item_count ): ?\WP_Error {
-		if ( ! self::is_full( $entry, $item_count ) ) {
-			return null;
-		}
-
-		return self::limit_error(
-			/* translators: 1: repeater id, 2: maximum item count */
-			sprintf( __( 'An item can’t be added: repeater "%1$s" takes at most %2$d items.', 'elementor' ), $entry[ Repeaters::REPEATER_KEY ], $entry[ Repeaters::MAX_KEY ] )
-		);
-	}
-
 	/**
 	 * @return array<string, string> Element id of each item of the root => its repeater id.
 	 */
@@ -109,20 +98,16 @@ class Repeater_Item_Edits {
 	}
 
 	private static function duplicate_error( array $item ): ?\WP_Error {
-		if ( ! self::is_full( $item['entry'], self::count_items( $item ) ) ) {
+		$max = $item['entry'][ Repeaters::MAX_KEY ] ?? null;
+
+		if ( null === $max || self::count_items( $item ) < $max ) {
 			return null;
 		}
 
 		return self::limit_error(
 			/* translators: 1: element ID, 2: repeater id, 3: maximum item count */
-			sprintf( __( 'Item "%1$s" can’t be duplicated: repeater "%2$s" takes at most %3$d items.', 'elementor' ), $item['element']['id'], $item['entry'][ Repeaters::REPEATER_KEY ], $item['entry'][ Repeaters::MAX_KEY ] )
+			sprintf( __( 'Item "%1$s" can’t be duplicated: repeater "%2$s" takes at most %3$d items.', 'elementor' ), $item['element']['id'], $item['entry'][ Repeaters::REPEATER_KEY ], $max )
 		);
-	}
-
-	private static function is_full( array $entry, int $item_count ): bool {
-		$max = $entry[ Repeaters::MAX_KEY ] ?? null;
-
-		return null !== $max && $item_count >= $max;
 	}
 
 	private static function move_error( array $item, ?string $new_parent_id ): ?\WP_Error {

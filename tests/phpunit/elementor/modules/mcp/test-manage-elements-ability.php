@@ -2355,7 +2355,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertSame( Closed_Structure::ERROR_CODE, $result['results'][0]['code'] );
 	}
 
-	public function test_execute__fills_an_emptied_repeater_with_add_item_and_edits_the_new_item() {
+	public function test_execute__fills_an_emptied_repeater_with_widget_items_and_moves_a_new_item() {
 		// Arrange.
 		$this->act_as_admin();
 		$post_id = $this->create_real_document();
@@ -2366,11 +2366,10 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$added = $ability->execute( [
 			'post_id' => $post_id,
 			'operations' => [
-				[ 'action' => 'add_item', 'element_id' => $list['root'], 'repeater' => 'items' ],
-				[ 'action' => 'add_item', 'element_id' => $list['root'], 'repeater' => 'items' ],
+				[ 'action' => 'update', 'element_id' => $list['root'], 'widget' => [ 'items' => [ 'items' => 2 ] ] ],
 			],
 		] );
-		$second_id = $added['results'][1]['new_element_id'];
+		[ $first_id, $second_id ] = array_column( $added['results'][0]['widget']['added_items'], 'element_id' );
 		$moved = $ability->execute( [
 			'post_id' => $post_id,
 			'operations' => [
@@ -2383,7 +2382,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertSame( 'ok', $moved['status'], wp_json_encode( $moved['results'] ) );
 
 		$items = $this->find_element_in_document( $post_id, $list['container'] )['elements'];
-		$this->assertSame( [ $second_id, $added['results'][0]['new_element_id'] ], array_column( $items, 'id' ) );
+		$this->assertSame( [ $second_id, $first_id ], array_column( $items, 'id' ) );
 		$this->assertSame( 'item_title', $items[0]['elements'][0]['part'] );
 	}
 

@@ -2,7 +2,6 @@
 
 namespace Elementor\Modules\CompositeWidgets\Mcp;
 
-use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
@@ -23,7 +22,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Widget_Instance_Expander {
 	const TAG = 'e-widget';
 	const WIDGET_ID_KEY = 'widget_id';
-	const ITEMS_KEY = 'items';
 	const PART_SEPARATOR = '.';
 	const ERROR_CODE = 'elementor_invalid_widget_instance';
 	const PART_NOT_FOUND_WARNING = 'widget_part_not_found';
@@ -33,7 +31,7 @@ class Widget_Instance_Expander {
 	const NOT_INSERTABLE_ERROR_CODE = 'elementor_widget_not_insertable';
 	const CONFIG_KEYS = [
 		self::WIDGET_ID_KEY,
-		self::ITEMS_KEY,
+		Widget_Items_Choice::ITEMS_KEY,
 		Widget_Preset_Choice::PRESETS_KEY,
 		Widget_Settings_Choice::SETTINGS_KEY,
 	];
@@ -132,7 +130,7 @@ class Widget_Instance_Expander {
 
 			$this->warn_ignored_keys( $config_id, $config, $warnings );
 
-			$instance = $this->factory->create( $definition, $this->get_item_counts( $config_id, $config, $definition, $errors ) );
+			$instance = $this->factory->create( $definition, Widget_Items_Choice::get_counts( $config_id, $config, $definition, $errors ) );
 			Widget_Preset_Choice::apply( $instance, $config_id, $config, $definition, $errors, $warnings );
 			Widget_Settings_Choice::apply( $instance, $config_id, $config, $definition, $errors, $warnings );
 
@@ -188,57 +186,6 @@ class Widget_Instance_Expander {
 
 	public static function get_item_configuration_id( string $configuration_id, string $repeater_id, int $item_index ): string {
 		return Widget_Part_Index::get_item_key( $configuration_id, $repeater_id, $item_index );
-	}
-
-	/**
-	 * @return array<string, int> Repeater id => item count, from `element_config.<id>.items`, within each repeater's min and max.
-	 */
-	private function get_item_counts( string $config_id, array $config, array $definition, array &$errors ): array {
-		$items = $config[ self::ITEMS_KEY ] ?? [];
-
-		if ( ! is_array( $items ) ) {
-			/* translators: 1: configuration-id, 2: element_config key */
-			$errors[] = sprintf( __( '[%1$s] "%2$s" must map a repeater id to an item count, e.g. { "features": 3 }.', 'elementor' ), $config_id, self::ITEMS_KEY );
-			return [];
-		}
-
-		$counts = [];
-
-		foreach ( $items as $repeater_id => $count ) {
-			$entry = Repeaters::find_entry( $definition, (string) $repeater_id );
-
-			if ( ! $entry ) {
-				/* translators: 1: configuration-id, 2: repeater id */
-				$errors[] = sprintf( __( '[%1$s] Unknown repeater "%2$s". Read the widget\'s repeaters from the elementor://composite-widgets resource.', 'elementor' ), $config_id, $repeater_id );
-				continue;
-			}
-
-			if ( ! $this->is_count_in_range( $count, $entry ) ) {
-				$errors[] = $this->get_count_error( $config_id, $entry );
-				continue;
-			}
-
-			$counts[ (string) $repeater_id ] = $count;
-		}
-
-		return $counts;
-	}
-
-	private function is_count_in_range( $count, array $entry ): bool {
-		$max = $entry[ Repeaters::MAX_KEY ] ?? null;
-
-		return is_int( $count ) && $count >= ( $entry[ Repeaters::MIN_KEY ] ?? 0 ) && ( null === $max || $count <= $max );
-	}
-
-	private function get_count_error( string $config_id, array $entry ): string {
-		$min = $entry[ Repeaters::MIN_KEY ] ?? 0;
-		$max = $entry[ Repeaters::MAX_KEY ] ?? null;
-
-		return null === $max
-			/* translators: 1: configuration-id, 2: repeater id, 3: minimum item count */
-			? sprintf( __( '[%1$s] items.%2$s must be a whole number of at least %3$d.', 'elementor' ), $config_id, $entry[ Repeaters::REPEATER_KEY ], $min )
-			/* translators: 1: configuration-id, 2: repeater id, 3: minimum item count, 4: maximum item count */
-			: sprintf( __( '[%1$s] items.%2$s must be a whole number from %3$d to %4$d.', 'elementor' ), $config_id, $entry[ Repeaters::REPEATER_KEY ], $min, $max );
 	}
 
 	private function warn_ignored_keys( string $config_id, array $config, Warnings_Bag $warnings ): void {

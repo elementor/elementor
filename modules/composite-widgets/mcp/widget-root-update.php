@@ -12,19 +12,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * `widget: { presets?, settings? }` on `elementor/manage-elements` `action=update`: updates a placed
- * composite widget root's marker using the same choice appliers as `<e-widget>` insertion.
+ * `widget: { presets?, settings?, items? }` on `elementor/manage-elements` `action=update`: updates a placed
+ * composite widget root using the same choices as `<e-widget>` insertion.
  */
 class Widget_Root_Update {
 	const KEYS = [
 		Widget_Preset_Choice::PRESETS_KEY,
 		Widget_Settings_Choice::SETTINGS_KEY,
+		Widget_Items_Choice::ITEMS_KEY,
 	];
 
 	const INSERT_ONLY_KEYS = [
 		Widget_Instance_Expander::WIDGET_ID_KEY,
-		Widget_Instance_Expander::ITEMS_KEY,
 	];
+
+	const ADDED_ITEMS_KEY = 'added_items';
 
 	/**
 	 * @param array                             $node           Target element node in the document tree (mutated on success).
@@ -33,7 +35,7 @@ class Widget_Root_Update {
 	 * @param Widgets_Definitions_Registry|null $registry
 	 * @param Plain_Values_Resolver|null        $plain_resolver
 	 *
-	 * @return array{ error: ?\WP_Error, warnings: Warnings_Bag }
+	 * @return array{ error: ?\WP_Error, warnings: Warnings_Bag, result?: array } `result` is what the agent needs to go on, e.g. the ids of added items.
 	 */
 	public static function apply(
 		array &$node,
@@ -46,7 +48,7 @@ class Widget_Root_Update {
 
 		if ( empty( $input ) ) {
 			return [
-				'error' => self::error( __( '"widget" must be an object with "presets" and/or "settings".', 'elementor' ) ),
+				'error' => self::error( __( '"widget" must be an object with "presets", "settings" and/or "items".', 'elementor' ) ),
 				'warnings' => $warnings,
 			];
 		}
@@ -67,6 +69,7 @@ class Widget_Root_Update {
 
 		Widget_Preset_Choice::apply( $updated, $element_id, $input, $definition, $errors, $warnings );
 		Widget_Settings_Choice::apply( $updated, $element_id, $input, $definition, $errors, $warnings, $plain_resolver );
+		$added_items = Widget_Items_Choice::add_missing( $updated, $element_id, $input, $definition, $errors );
 
 		if ( ! empty( $errors ) ) {
 			return [
@@ -80,6 +83,7 @@ class Widget_Root_Update {
 		return [
 			'error' => null,
 			'warnings' => $warnings,
+			'result' => empty( $added_items ) ? [] : [ self::ADDED_ITEMS_KEY => $added_items ],
 		];
 	}
 
@@ -102,7 +106,7 @@ class Widget_Root_Update {
 		if ( ! $definition ) {
 			return self::error( sprintf(
 				/* translators: %s: widget ID */
-				__( 'Widget "%s" is not registered, so its presets and settings cannot be updated.', 'elementor' ),
+				__( 'Widget "%s" is not registered, so it cannot be updated.', 'elementor' ),
 				$marker['id']
 			) );
 		}
@@ -119,7 +123,7 @@ class Widget_Root_Update {
 			$warnings->add(
 				Widget_Instance_Expander::KEY_IGNORED_WARNING,
 				/* translators: %s: ignored key */
-				sprintf( __( '"%s" was ignored: "widget" takes only "presets" and "settings".', 'elementor' ), (string) $key ),
+				sprintf( __( '"%s" was ignored: "widget" takes only "presets", "settings" and "items".', 'elementor' ), (string) $key ),
 				$element_id
 			);
 		}
