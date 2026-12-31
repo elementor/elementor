@@ -7,12 +7,15 @@ import { AlertTriangleFilledIcon, ColorFilterIcon, CopyIcon, TrashIcon } from '@
 import { Alert, AlertAction, AlertTitle, Box, Button, Divider, Infotip, Stack, usePopupState } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import { getTypeFilterOptions } from '../../utils/filter-by-type';
 import { trackVariablesManagerEvent, trackVariableSyncToV3 } from '../../utils/tracking';
 import { type ErrorResponse, type MappedError, mapServerError } from '../../utils/validations';
 import { getMenuActionsForVariable, getVariableType } from '../../variables-registry/variable-type-registry';
 import { DeleteConfirmationDialog } from '../ui/delete-confirmation-dialog';
 import { EmptyState } from '../ui/empty-state';
 import { NoSearchResults } from '../ui/no-search-results';
+import { ActiveTypeFilters } from './filter/active-type-filters';
+import { VariablesTypeFilter } from './filter/variables-type-filter';
 import { useAutoEdit } from './hooks/use-auto-edit';
 import { useErrorNavigation } from './hooks/use-error-navigation';
 import { useVariablesManagerState } from './hooks/use-variables-manager-state';
@@ -56,6 +59,7 @@ function VariablesManagerPanelContent( { onRequestClose, onExposeCloseAttempt }:
 
 	const {
 		variables,
+		allVariables,
 		isDirty,
 		searchValue,
 		isSaveDisabled,
@@ -68,6 +72,9 @@ function VariablesManagerPanelContent( { onRequestClose, onExposeCloseAttempt }:
 		handleSave,
 		isSaving,
 		handleSearch,
+		selectedTypes,
+		setSelectedTypes,
+		revealVariable,
 		setIsSaving,
 		setIsSaveDisabled,
 	} = useVariablesManagerState();
@@ -124,9 +131,16 @@ function VariablesManagerPanelContent( { onRequestClose, onExposeCloseAttempt }:
 
 			if ( mappedError && 'label' === mappedError.field ) {
 				if ( duplicatedIds && mappedError.action ) {
-					mappedError.action.callback = createNavigationCallback( duplicatedIds, startAutoEdit, () => {
-						setIsSaveDisabled( false );
-					} );
+					mappedError.action.callback = createNavigationCallback(
+						duplicatedIds,
+						( id ) => {
+							revealVariable( id );
+							startAutoEdit( id );
+						},
+						() => {
+							setIsSaveDisabled( false );
+						}
+					);
 				}
 
 				setServerError( mappedError );
@@ -234,6 +248,9 @@ function VariablesManagerPanelContent( { onRequestClose, onExposeCloseAttempt }:
 	);
 
 	const hasVariables = Object.keys( variables ).length > 0;
+	const hasTypeFilter = selectedTypes.length > 0;
+	const isFiltered = hasTypeFilter || !! searchValue;
+	const typeFilterOptions = getTypeFilterOptions( allVariables );
 
 	return (
 		<>
@@ -272,15 +289,25 @@ function VariablesManagerPanelContent( { onRequestClose, onExposeCloseAttempt }:
 							alignSelf: 'stretch',
 						} }
 					/>
-					<Box sx={ { display: 'flex', flexShrink: 0, alignItems: 'center' } }>
+					<Box sx={ { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 0.5 } }>
+						<VariablesTypeFilter
+							options={ typeFilterOptions }
+							selectedTypes={ selectedTypes }
+							onChange={ setSelectedTypes }
+						/>
 						<VariableManagerCreateMenu
 							outlinedTrigger
 							onCreate={ handleCreateVariable }
-							variables={ variables }
+							variables={ allVariables }
 							menuState={ createMenuState }
 						/>
 					</Box>
 				</Stack>
+				<ActiveTypeFilters
+					options={ typeFilterOptions }
+					selectedTypes={ selectedTypes }
+					onChange={ setSelectedTypes }
+				/>
 				<Divider sx={ { width: '100%' } } />
 				<PanelBody
 					sx={ {
@@ -294,6 +321,8 @@ function VariablesManagerPanelContent( { onRequestClose, onExposeCloseAttempt }:
 						<VariablesManagerTable
 							menuActions={ buildMenuActions }
 							variables={ variables }
+							allVariables={ allVariables }
+							isSortable={ ! hasTypeFilter }
 							onChange={ handleOnChange }
 							autoEditVariableId={ autoEditVariableId }
 							onAutoEditComplete={ handleAutoEditComplete }
@@ -301,15 +330,18 @@ function VariablesManagerPanelContent( { onRequestClose, onExposeCloseAttempt }:
 						/>
 					) }
 
-					{ ! hasVariables && searchValue && (
+					{ ! hasVariables && isFiltered && (
 						<NoSearchResults
 							searchValue={ searchValue }
-							onClear={ () => handleSearch( '' ) }
+							onClear={ () => {
+								handleSearch( '' );
+								setSelectedTypes( [] );
+							} }
 							icon={ <ColorFilterIcon fontSize="large" /> }
 						/>
 					) }
 
-					{ ! hasVariables && ! searchValue && (
+					{ ! hasVariables && ! isFiltered && (
 						<EmptyState
 							title={ __( 'Create your first variable', 'elementor' ) }
 							message={ __(

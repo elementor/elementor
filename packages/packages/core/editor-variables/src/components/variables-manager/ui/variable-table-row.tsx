@@ -21,6 +21,8 @@ export const VariableRow = (
 	props: UnstableSortableItemRenderProps & {
 		row: Row;
 		variables: TVariablesList;
+		allVariables: TVariablesList;
+		isSortable: boolean;
 		handleOnChange: ( variables: TVariablesList ) => void;
 		autoEditVariableId?: string;
 		onAutoEditComplete?: () => void;
@@ -32,6 +34,8 @@ export const VariableRow = (
 	const {
 		row,
 		variables,
+		allVariables,
+		isSortable,
 		handleOnChange,
 		autoEditVariableId,
 		onAutoEditComplete,
@@ -83,9 +87,11 @@ export const VariableRow = (
 			style={ { ...itemStyle, ...triggerStyle } }
 		>
 			<VariableTableCell noPadding width={ 10 } maxWidth={ 10 }>
-				<IconButton size="small" ref={ setTriggerRef } { ...triggerProps } disabled={ isSorting } draggable>
-					<GripVerticalIcon fontSize="inherit" />
-				</IconButton>
+				{ isSortable && (
+					<IconButton size="small" ref={ setTriggerRef } { ...triggerProps } disabled={ isSorting } draggable>
+						<GripVerticalIcon fontSize="inherit" />
+					</IconButton>
+				) }
 			</VariableTableCell>
 			<VariableTableCell>
 				<VariableEditableCell
@@ -116,7 +122,7 @@ export const VariableRow = (
 							focusOnShow
 							selectOnShow={ autoEditVariableId === row.id }
 							showWarningInfotip={ true }
-							variables={ variables }
+							variables={ allVariables }
 						/>
 					) }
 					autoEdit={ autoEditVariableId === row.id }
