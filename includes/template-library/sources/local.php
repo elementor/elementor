@@ -2005,6 +2005,7 @@ class Source_Local extends Source_Base {
 			$bulk_args[] = array_merge(
 				$args,
 				[
+					'source_template_id' => $from_template_id,
 					'title' => $document->get_post()->post_title,
 					'type' => $document::get_type(),
 					'content' => $document->get_elements_data(),
