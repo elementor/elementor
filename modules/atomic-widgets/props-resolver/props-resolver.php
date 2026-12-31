@@ -54,7 +54,7 @@ abstract class Props_Resolver {
 			}
 		}
 
-		if ( $value['$$type'] !== $prop_type::get_key() ) {
+		if ( $value['$$type'] !== $prop_type::get_key() && ! $this->accepts_legacy_type( $prop_type, $value['$$type'] ) ) {
 			return null;
 		}
 
@@ -115,4 +115,8 @@ abstract class Props_Resolver {
 	abstract public function resolve( array $schema, array $props ): array;
 
 	abstract protected function resolve_item( $value, $key, Prop_Type $prop_type );
+
+	private function accepts_legacy_type( Prop_Type $prop_type, $type ): bool {
+		return method_exists( $prop_type, 'accepts_legacy_type' ) && $prop_type->accepts_legacy_type( $type );
+	}
 }

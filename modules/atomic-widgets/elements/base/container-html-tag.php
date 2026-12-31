@@ -4,7 +4,7 @@ namespace Elementor\Modules\AtomicWidgets\Elements\Base;
 
 use Elementor\Modules\AtomicWidgets\Controls\Types\Html_Tag_Control;
 use Elementor\Modules\AtomicWidgets\PropDependencies\Manager as Dependency_Manager;
-use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Html_Tag_Prop_Type;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -32,8 +32,8 @@ class Container_Html_Tag {
 	/**
 	 * @param string $container_name How the description names the container, e.g. "flexbox".
 	 */
-	public static function make_prop( string $container_name ): String_Prop_Type {
-		return String_Prop_Type::make()
+	public static function make_prop( string $container_name ): Html_Tag_Prop_Type {
+		return Html_Tag_Prop_Type::make()
 			->enum( self::get_tags() )
 			->default( 'div' )
 			->description( self::get_description( $container_name ) )
@@ -93,11 +93,11 @@ class Container_Html_Tag {
 				'path' => [ 'link', 'destination' ],
 				'nestedPath' => [ 'group' ],
 				'value' => 'action',
-				'newValue' => String_Prop_Type::generate( 'button' ),
+				'newValue' => Html_Tag_Prop_Type::generate( 'button' ),
 			] )->where( [
 				'operator' => 'not_exist',
 				'path' => [ 'link', 'destination' ],
-				'newValue' => String_Prop_Type::generate( 'a' ),
+				'newValue' => Html_Tag_Prop_Type::generate( 'a' ),
 			] )->get();
 	}
 

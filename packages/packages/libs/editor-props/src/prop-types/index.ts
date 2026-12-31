@@ -6,6 +6,7 @@ export * from './color';
 export * from './cursor';
 export * from './flex';
 export * from './font-family';
+export * from './html-tag';
 export * from './image';
 export * from './image-attachment-id';
 export * from './image-src';
