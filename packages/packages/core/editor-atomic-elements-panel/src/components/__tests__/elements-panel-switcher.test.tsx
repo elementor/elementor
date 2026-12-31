@@ -5,7 +5,7 @@ import {
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
 import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../../consts';
 import { ElementsPanelSwitcher } from '../elements-panel-switcher';
@@ -33,7 +33,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
 
 		// Act.
-		fireEvent.click( screen.getByLabelText( 'Legacy elements panel' ) );
+		fireEvent.click( screen.getByLabelText( 'Classic elements panel' ) );
 
 		// Assert.
 		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
@@ -46,7 +46,7 @@ describe( 'ElementsPanelSwitcher', () => {
 			<ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } />
 		);
 
-		const legacyButton = screen.getByLabelText( 'Legacy elements panel' );
+		const legacyButton = screen.getByLabelText( 'Classic elements panel' );
 		legacyButton.focus();
 
 		// Act.
@@ -58,7 +58,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		);
 
 		// Assert.
-		expect( screen.getByLabelText( 'Legacy elements panel' ) ).toHaveFocus();
+		expect( screen.getByLabelText( 'Classic elements panel' ) ).toHaveFocus();
 	} );
 
 	it( 'should not hand the focus over when the new switcher mounts after the handoff expired', () => {
@@ -70,7 +70,7 @@ describe( 'ElementsPanelSwitcher', () => {
 			<ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } />
 		);
 
-		const legacyButton = screen.getByLabelText( 'Legacy elements panel' );
+		const legacyButton = screen.getByLabelText( 'Classic elements panel' );
 		legacyButton.focus();
 		fireEvent.click( legacyButton );
 		unmount();
@@ -83,7 +83,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		);
 
 		// Assert.
-		expect( screen.getByLabelText( 'Legacy elements panel' ) ).not.toHaveFocus();
+		expect( screen.getByLabelText( 'Classic elements panel' ) ).not.toHaveFocus();
 	} );
 
 	it( 'should not hand the focus over when the switch was not made with the switcher focused', () => {
@@ -93,7 +93,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		);
 
 		// Act. `fireEvent.click` doesn't focus the button, so the focus is not on the switcher.
-		fireEvent.click( screen.getByLabelText( 'Legacy elements panel' ) );
+		fireEvent.click( screen.getByLabelText( 'Classic elements panel' ) );
 		unmount();
 
 		render(
@@ -101,7 +101,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		);
 
 		// Assert.
-		expect( screen.getByLabelText( 'Legacy elements panel' ) ).not.toHaveFocus();
+		expect( screen.getByLabelText( 'Classic elements panel' ) ).not.toHaveFocus();
 	} );
 
 	it( 'should expose the attribute the legacy elements panel uses to avoid stealing the focus', () => {
@@ -134,7 +134,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ true } open={ open } /> );
 
 		// Act.
-		fireEvent.click( screen.getByLabelText( 'Legacy elements panel' ) );
+		fireEvent.click( screen.getByLabelText( 'Classic elements panel' ) );
 
 		// Assert.
 		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.ATOMIC );
@@ -143,7 +143,7 @@ describe( 'ElementsPanelSwitcher', () => {
 
 	it.each( [
 		[ ELEMENTS_PANEL_SELECTION.ATOMIC, 'Atomic elements panel' ],
-		[ ELEMENTS_PANEL_SELECTION.NON_ATOMIC, 'Legacy elements panel' ],
+		[ ELEMENTS_PANEL_SELECTION.NON_ATOMIC, 'Classic elements panel' ],
 	] )( 'should render icon-only options when %s is selected', ( value, selectedName ) => {
 		// Arrange & Act.
 		render( <ElementsPanelSwitcher value={ value } isBlocked={ false } open={ open } /> );
@@ -155,13 +155,39 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( screen.getByRole( 'button', { name: selectedName } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
+	it.each( [
+		[ 'Atomic elements panel', 'Atomic' ],
+		[ 'Classic elements panel', 'Classic' ],
+	] )( 'should show a tooltip above the %s option while hovering it', async ( name, tooltip ) => {
+		// Arrange.
+		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
+
+		const button = screen.getByRole( 'button', { name } );
+
+		// Act.
+		fireEvent.mouseOver( button );
+
+		// Assert.
+		const tooltipElement = await screen.findByRole( 'tooltip' );
+		expect( tooltipElement ).toHaveTextContent( tooltip );
+		/* eslint-disable testing-library/no-node-access */
+		expect( tooltipElement.firstElementChild ).toHaveClass( 'MuiTooltip-tooltipPlacementTop' );
+		/* eslint-enable testing-library/no-node-access */
+
+		// Act.
+		fireEvent.mouseLeave( button );
+
+		// Assert.
+		await waitFor( () => expect( screen.queryByRole( 'tooltip' ) ).not.toBeInTheDocument() );
+	} );
+
 	it( 'should render the legacy option with the widgets fill eicon', () => {
 		// Arrange & Act.
 		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
 
 		// Assert.
 		/* eslint-disable testing-library/no-node-access */
-		const icon = screen.getByRole( 'button', { name: 'Legacy elements panel' } ).querySelector( 'i' );
+		const icon = screen.getByRole( 'button', { name: 'Classic elements panel' } ).querySelector( 'i' );
 		expect( icon ).toHaveClass( 'eicon-widgets-fill' );
 		/* eslint-enable testing-library/no-node-access */
 	} );
@@ -175,7 +201,7 @@ describe( 'ElementsPanelSwitcher', () => {
 			'data-guided-tour',
 			'atomic-elements-switch'
 		);
-		expect( screen.getByRole( 'button', { name: 'Legacy elements panel' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'button', { name: 'Classic elements panel' } ) ).toHaveAttribute(
 			'data-guided-tour',
 			'legacy-elements-switch'
 		);
