@@ -8,12 +8,14 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Closed_Structure_Factory;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/fixtures/closed-structure-factory.php';
 require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Widget_Definition_Validator extends Elementor_Test_Base {
@@ -1040,6 +1042,40 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		// Assert.
 		$this->assert_has_error( $result, 'general.2.repeater', Definition_Error_Codes::REPEATER_DUPLICATE );
 		$this->assert_has_error( $result, 'general.2.container', Definition_Error_Codes::REPEATER_DUPLICATE );
+	}
+
+	public function test_validate__accepts_a_repeater_that_follows_another() {
+		// Act.
+		$result = $this->validator->validate( $this->tabs_definition() );
+
+		// Assert.
+		$this->assertTrue( $result->is_valid(), wp_json_encode( $result->errors()->all() ) );
+	}
+
+	public function test_validate__rejects_invalid_followers() {
+		// Arrange.
+		$unknown = $this->tabs_definition();
+		$unknown['general'][1]['follows'] = 'missing';
+		$itself = $this->tabs_definition();
+		$itself['general'][1]['follows'] = 'panels';
+		$chained = $this->tabs_definition();
+		$chained['general'][0]['follows'] = 'panels';
+		$limited = $this->tabs_definition();
+		$limited['general'][1]['max'] = 3;
+		$unequal = $this->tabs_definition();
+		array_pop( $unequal['template']['elements'][1]['elements'] );
+
+		// Act & Assert.
+		$code = Definition_Error_Codes::REPEATER_FOLLOWS_INVALID;
+		$this->assert_has_error( $this->validator->validate( $unknown ), 'general.1.follows', $code );
+		$this->assert_has_error( $this->validator->validate( $itself ), 'general.1.follows', $code );
+		$this->assert_has_error( $this->validator->validate( $chained ), 'general.1.follows', $code );
+		$this->assert_has_error( $this->validator->validate( $limited ), 'general.1.max', $code );
+		$this->assert_has_error( $this->validator->validate( $unequal ), 'general.1', $code );
+	}
+
+	private function tabs_definition(): array {
+		return array_merge( Closed_Structure_Factory::tabs_definition(), [ 'source' => 'code' ] );
 	}
 
 	public function test_validate__rejects_a_nested_repeater() {

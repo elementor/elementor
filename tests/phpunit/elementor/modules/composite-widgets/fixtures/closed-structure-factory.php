@@ -17,6 +17,8 @@ require_once __DIR__ . '/composite-widget-id.php';
 class Closed_Structure_Factory {
 	const WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'closed-widget';
 	const LIST_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'closed-list';
+	const TABS_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'closed-tabs';
+	const TABS_MAX_ITEMS = 3;
 	const LIST_MIN_ITEMS = 1;
 	const LIST_MAX_ITEMS = 3;
 
@@ -30,13 +32,39 @@ class Closed_Structure_Factory {
 			new Definition_Migrator( Migrations_Orchestrator::make() )
 		);
 
-		foreach ( [ self::definition(), self::list_definition() ] as $definition ) {
+		foreach ( [ self::definition(), self::list_definition(), self::tabs_definition() ] as $definition ) {
 			if ( ! $registry->register( $definition ) ) {
 				throw new \RuntimeException( "The closed-structure test definition {$definition['id']} did not register." );
 			}
 		}
 
 		return $registry;
+	}
+
+	/**
+	 * Two tabs and their two panels, in repeaters where `panels` follows `tabs`.
+	 */
+	public static function tabs_definition(): array {
+		$tab = [ 'elType' => 'e-flexbox', 'part' => 'tab' ];
+		$panel = [ 'elType' => 'e-flexbox', 'part' => 'panel' ];
+
+		return [
+			'id' => self::TABS_WIDGET_ID,
+			'version' => 1,
+			'title' => 'Closed tabs',
+			'template' => [
+				'elType' => 'e-flexbox',
+				'part' => 'root',
+				'elements' => [
+					[ 'elType' => 'e-flexbox', 'part' => 'tab_list', 'elements' => [ $tab, $tab ] ],
+					[ 'elType' => 'e-flexbox', 'part' => 'panel_area', 'elements' => [ $panel, $panel ] ],
+				],
+			],
+			'general' => [
+				[ 'repeater' => 'tabs', 'label' => 'Tabs', 'item' => 'tab', 'container' => 'tab_list', 'item_fields' => [], 'min' => 1, 'max' => self::TABS_MAX_ITEMS ],
+				[ 'repeater' => 'panels', 'label' => 'Panels', 'item' => 'panel', 'container' => 'panel_area', 'item_fields' => [], 'follows' => 'tabs' ],
+			],
+		];
 	}
 
 	private static function definition(): array {

@@ -33,7 +33,7 @@ describe( 'repeater actions', () => {
 
 	beforeEach( () => {
 		fixture = setupRepeaterFixture();
-		actionArgs = { rootId: fixture.root.id, repeater: FEATURES_REPEATER };
+		actionArgs = { rootId: fixture.root.id, repeater: FEATURES_REPEATER, followers: [] };
 	} );
 
 	afterEach( () => {
@@ -55,7 +55,7 @@ describe( 'repeater actions', () => {
 		fixture.features.model.set( 'elements', [] );
 
 		// Act
-		addRepeaterItem( { rootId: fixture.root.id, repeater } );
+		addRepeaterItem( { rootId: fixture.root.id, repeater, followers: [] } );
 
 		// Assert
 		const [ { elements } ] = jest.mocked( createElements ).mock.calls[ 0 ];

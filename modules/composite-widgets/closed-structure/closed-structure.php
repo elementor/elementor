@@ -60,7 +60,30 @@ class Closed_Structure {
 			return $this->element_error( $element_id );
 		}
 
-		return Repeater_Item_Edits::get_edit_error( $item, $action, $new_parent_id );
+		if ( self::MOVE_ACTION !== $action ) {
+			$root = $this->find_root_of( $tree, $element_id );
+			$item = Linked_Items::get_leader_item( $root, $this->get_definition( $root ), $item );
+		}
+
+		return $item ? Repeater_Item_Edits::get_edit_error( $item, $action, $new_parent_id ) : null;
+	}
+
+	/**
+	 * @return array<string, string> Repeater id => element id of the items that change together with this repeater item.
+	 */
+	public function get_linked_item_ids( array $tree, string $element_id ): array {
+		$root = $this->find_root_of( $tree, $element_id );
+
+		return $root ? Linked_Items::get_ids( $root, $this->get_definition( $root ), $element_id ) : [];
+	}
+
+	/**
+	 * @return array{new_parent_id: string, index: int}|null
+	 */
+	public function get_linked_item_move( array $tree, string $moved_id, string $linked_id ): ?array {
+		$root = $this->find_root_of( $tree, $moved_id );
+
+		return $root ? Linked_Items::get_move( $root, $this->get_definition( $root ), $moved_id, $linked_id ) : null;
 	}
 
 	/**
@@ -178,10 +201,15 @@ class Closed_Structure {
 	}
 
 	private function find_repeater_item( array $tree, string $element_id ): ?array {
-		$path = $this->find_path( $tree, $element_id );
-		$root = null === $path ? null : $this->find_closing_root( array_slice( $path, 0, -1 ) );
+		$root = $this->find_root_of( $tree, $element_id );
 
-		return null === $root ? null : Repeater_Item_Edits::find_item( $path, $this->get_definition( $root ) );
+		return null === $root ? null : Repeater_Item_Edits::find_item( $this->find_path( $tree, $element_id ), $this->get_definition( $root ) );
+	}
+
+	private function find_root_of( array $tree, string $element_id ): ?array {
+		$path = $this->find_path( $tree, $element_id );
+
+		return null === $path ? null : $this->find_closing_root( array_slice( $path, 0, -1 ) );
 	}
 
 	private function get_definition( array $root ): array {

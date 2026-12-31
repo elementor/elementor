@@ -17,6 +17,7 @@ use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Closed_Structure_Factory;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -24,6 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/closed-structure-factory.php';
 require_once __DIR__ . '/../fixtures/composite-widgets-registry-factory.php';
 require_once __DIR__ . '/../fixtures/composite-widget-id.php';
 
@@ -412,6 +414,35 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		$this->assertStringContainsString( '"missing"', $unknown->get_error_message() );
 		$this->assertSame( Widget_Instance_Expander::ERROR_CODE, $negative->get_error_code() );
 		$this->assertStringContainsString( 'items.items', $negative->get_error_message() );
+	}
+
+	public function test_execute__sets_the_item_count_of_linked_repeaters_through_the_followed_one() {
+		// Arrange.
+		$this->act_as_admin();
+		$this->registry->register( Closed_Structure_Factory::tabs_definition() );
+		$post_id = $this->create_document();
+		$insert = fn ( array $items ) => $this->make_ability()->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-widget configuration-id="tabs"/>',
+			'element_config' => [
+				'tabs' => [
+					'widget_id' => Closed_Structure_Factory::TABS_WIDGET_ID,
+					'items' => $items,
+				],
+			],
+		] );
+
+		// Act.
+		$follower_error = $insert( [ 'panels' => 3 ] );
+		$insert( [ 'tabs' => 3 ] );
+
+		// Assert.
+		$this->assertSame( Widget_Instance_Expander::ERROR_CODE, $follower_error->get_error_code() );
+		$this->assertStringContainsString( 'items.tabs', $follower_error->get_error_message() );
+
+		[ $tab_list, $panel_area ] = $this->get_saved_elements( $post_id )[0]['elements'];
+		$this->assertCount( 3, $tab_list['elements'] );
+		$this->assertCount( 3, $panel_area['elements'] );
 	}
 
 	public function test_execute__stores_the_preset_choice_on_the_widget_root() {

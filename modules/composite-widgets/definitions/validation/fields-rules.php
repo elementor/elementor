@@ -17,7 +17,7 @@ class Fields_Rules {
 	const SECTION_KEYS = [ 'section', 'fields' ];
 	const GROUP_KEYS = [ 'label', 'removable', 'fields' ];
 	const FIELD_KEYS = [ 'label', 'target', 'removable' ];
-	const REPEATER_KEYS = [ 'repeater', 'label', 'item', 'container', 'item_label', 'item_fields', 'list_fields', 'prototype', 'min', 'max' ];
+	const REPEATER_KEYS = [ 'repeater', 'label', 'item', 'container', 'item_label', 'item_fields', 'list_fields', 'prototype', 'follows', 'min', 'max' ];
 	const ALLOWS_GROUPS = true;
 	const ALLOWS_SETTINGS = true;
 	const ALLOWS_SLOTS = true;
@@ -204,6 +204,7 @@ class Fields_Rules {
 		}
 
 		$this->validate_repeater_items( $repeater, $path );
+		$this->validate_follows( $repeater, $path );
 		$this->validate_targets_inside_item( $repeater, $path );
 	}
 
@@ -262,6 +263,35 @@ class Fields_Rules {
 
 		if ( $is_min_valid && ( $count < $min || ( null !== $max && $count > $max ) ) ) {
 			$this->errors->add( $path, Definition_Error_Codes::REPEATER_RANGE_INVALID );
+		}
+	}
+
+	/**
+	 * A follower pairs with its leader by position, so the lists start equal and only the leader has limits.
+	 */
+	private function validate_follows( array $repeater, string $path ): void {
+		if ( ! array_key_exists( Repeaters::FOLLOWS_KEY, $repeater ) ) {
+			return;
+		}
+
+		$leader_id = $repeater[ Repeaters::FOLLOWS_KEY ];
+		$leader = is_string( $leader_id ) ? Repeaters::find_entry( $this->definition, $leader_id ) : null;
+
+		if ( ! $leader || $leader_id === $repeater[ Repeaters::REPEATER_KEY ] || array_key_exists( Repeaters::FOLLOWS_KEY, $leader ) ) {
+			$this->errors->add( "{$path}." . Repeaters::FOLLOWS_KEY, Definition_Error_Codes::REPEATER_FOLLOWS_INVALID );
+			return;
+		}
+
+		foreach ( [ Repeaters::MIN_KEY, Repeaters::MAX_KEY ] as $limit_key ) {
+			if ( array_key_exists( $limit_key, $repeater ) ) {
+				$this->errors->add( "{$path}.{$limit_key}", Definition_Error_Codes::REPEATER_FOLLOWS_INVALID );
+			}
+		}
+
+		$template = $this->definition['template'];
+
+		if ( count( Repeaters::get_items( $template, $repeater ) ) !== count( Repeaters::get_items( $template, $leader ) ) ) {
+			$this->errors->add( $path, Definition_Error_Codes::REPEATER_FOLLOWS_INVALID );
 		}
 	}
 

@@ -148,18 +148,28 @@ class Widget_Schema_Builder {
 
 	private static function build_repeaters( array $definition ): array {
 		return array_values( array_map(
-			fn ( array $entry ) => [
-				'id' => $entry[ Repeaters::REPEATER_KEY ],
-				'label' => $entry['label'],
-				'item' => $entry[ Repeaters::ITEM_KEY ],
-				'container' => $entry[ Repeaters::CONTAINER_KEY ],
-				'min' => $entry[ Repeaters::MIN_KEY ] ?? 0,
-				'max' => $entry[ Repeaters::MAX_KEY ] ?? null,
-				'item_fields' => self::build_repeater_fields( $entry['item_fields'] ?? [] ),
-				'list_fields' => self::build_repeater_fields( $entry['list_fields'] ?? [] ),
-			],
+			fn ( array $entry ) => self::build_repeater( $entry, Repeaters::get_leader( $definition, $entry ) ),
 			Repeaters::get_entries( $definition )
 		) );
+	}
+
+	private static function build_repeater( array $entry, array $leader ): array {
+		$repeater = [
+			'id' => $entry[ Repeaters::REPEATER_KEY ],
+			'label' => $entry['label'],
+			'item' => $entry[ Repeaters::ITEM_KEY ],
+			'container' => $entry[ Repeaters::CONTAINER_KEY ],
+			'min' => $leader[ Repeaters::MIN_KEY ] ?? 0,
+			'max' => $leader[ Repeaters::MAX_KEY ] ?? null,
+			'item_fields' => self::build_repeater_fields( $entry['item_fields'] ?? [] ),
+			'list_fields' => self::build_repeater_fields( $entry['list_fields'] ?? [] ),
+		];
+
+		if ( isset( $entry[ Repeaters::FOLLOWS_KEY ] ) ) {
+			$repeater[ Repeaters::FOLLOWS_KEY ] = $entry[ Repeaters::FOLLOWS_KEY ];
+		}
+
+		return $repeater;
 	}
 
 	private static function build_repeater_fields( array $fields ): array {

@@ -327,6 +327,10 @@
 					"items": { "$ref": "#/definitions/field" }
 				},
 				"prototype": { "$ref": "#/definitions/templateNode" },
+				"follows": {
+					"$ref": "#/definitions/partName",
+					"description": "Another repeater, which this list follows item by item, for example panels that follow tabs. Items pair by position and are added, removed, duplicated and moved together. The followed repeater sets min and max and can't follow another one, and the template has the same number of items in both."
+				},
 				"min": { "type": "integer", "minimum": 0 },
 				"max": { "type": "integer", "minimum": 1 }
 			}

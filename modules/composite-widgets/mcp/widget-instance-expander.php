@@ -213,12 +213,20 @@ class Widget_Instance_Expander {
 				continue;
 			}
 
+			if ( isset( $entry[ Repeaters::FOLLOWS_KEY ] ) ) {
+				/* translators: 1: configuration-id, 2: repeater id, 3: id of the repeater it follows */
+				$errors[] = sprintf( __( '[%1$s] Repeater "%2$s" follows "%3$s": set items.%3$s, which sets both.', 'elementor' ), $config_id, $repeater_id, $entry[ Repeaters::FOLLOWS_KEY ] );
+				continue;
+			}
+
 			if ( ! $this->is_count_in_range( $count, $entry ) ) {
 				$errors[] = $this->get_count_error( $config_id, $entry );
 				continue;
 			}
 
-			$counts[ (string) $repeater_id ] = $count;
+			foreach ( Repeaters::get_group( $definition, $entry ) as $member ) {
+				$counts[ $member[ Repeaters::REPEATER_KEY ] ] = $count;
+			}
 		}
 
 		return $counts;

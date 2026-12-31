@@ -24,13 +24,14 @@ class Test_Widget_Item_Insert extends Elementor_Test_Base {
 		$root['elements'][0]['elements'] = [];
 
 		// Act.
-		$new_item_id = $this->add_item( $root );
+		$new_item = $this->add_item( $root );
 
 		// Assert.
 		$items = $root['elements'][0]['elements'];
 
 		$this->assertCount( 1, $items );
-		$this->assertSame( $new_item_id, $items[0]['id'] );
+		$this->assertSame( $new_item['new_item_id'], $items[0]['id'] );
+		$this->assertSame( [], $new_item['linked_item_ids'] );
 		$this->assertSame( 'item', $items[0]['part'] );
 		$this->assertTrue( $items[0][ Widget_Instance_Factory::LOCKED_KEY ] );
 		$this->assertTrue( $items[0]['elements'][0][ Widget_Instance_Factory::LOCKED_KEY ] );
@@ -43,15 +44,40 @@ class Test_Widget_Item_Insert extends Elementor_Test_Base {
 		$existing_ids = array_column( $root['elements'][0]['elements'], 'id' );
 
 		// Act.
-		$new_item_id = $this->add_item( $root );
+		$new_item = $this->add_item( $root );
 		$full_root = $root;
 		$over_max = $this->add_item( $root );
 
 		// Assert.
-		$this->assertSame( array_merge( $existing_ids, [ $new_item_id ] ), array_column( $full_root['elements'][0]['elements'], 'id' ) );
+		$this->assertSame( array_merge( $existing_ids, [ $new_item['new_item_id'] ] ), array_column( $full_root['elements'][0]['elements'], 'id' ) );
 		$this->assertWPError( $over_max );
 		$this->assertSame( Closed_Structure::REPEATER_LIMIT_ERROR_CODE, $over_max->get_error_code() );
 		$this->assertSame( $full_root, $root );
+	}
+
+	/**
+	 * @dataProvider linked_repeater_ids_provider
+	 */
+	public function test_apply__adds_the_paired_item_and_fills_a_shorter_follower( string $repeater_id ) {
+		// Arrange.
+		$root = $this->widget_root( Closed_Structure_Factory::TABS_WIDGET_ID );
+		array_pop( $root['elements'][1]['elements'] );
+
+		// Act.
+		$new_item = $this->add_item( $root, $repeater_id );
+
+		// Assert.
+		$this->assertCount( 3, $root['elements'][0]['elements'] );
+		$this->assertCount( 3, $root['elements'][1]['elements'] );
+		$this->assertSame( $root['elements'][0]['elements'][2]['id'], $new_item['new_item_id'] );
+		$this->assertSame( [ 'panels' => $root['elements'][1]['elements'][2]['id'] ], $new_item['linked_item_ids'] );
+	}
+
+	public function linked_repeater_ids_provider(): array {
+		return [
+			'leader' => [ 'tabs' ],
+			'follower' => [ 'panels' ],
+		];
 	}
 
 	public function test_apply__rejects_an_unknown_repeater_a_part_and_a_hidden_list() {
@@ -82,8 +108,12 @@ class Test_Widget_Item_Insert extends Elementor_Test_Base {
 	}
 
 	private function list_root(): array {
+		return $this->widget_root( Closed_Structure_Factory::LIST_WIDGET_ID );
+	}
+
+	private function widget_root( string $widget_id ): array {
 		return ( new Widget_Instance_Factory() )->create(
-			Closed_Structure_Factory::make_registry()->get( Closed_Structure_Factory::LIST_WIDGET_ID )
+			Closed_Structure_Factory::make_registry()->get( $widget_id )
 		);
 	}
 }

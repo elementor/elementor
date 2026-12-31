@@ -38,6 +38,24 @@ export function isRepeater( entry: CompositeWidgetGeneralEntry ): entry is Compo
 	return 'repeater' in entry;
 }
 
+export function getFollowers(
+	definition: CompositeWidgetDefinition | null,
+	leader: CompositeWidgetRepeater
+): CompositeWidgetRepeater[] {
+	return getRepeaters( definition ).filter( ( { follows } ) => follows === leader.repeater );
+}
+
+export function getLeader(
+	definition: CompositeWidgetDefinition,
+	repeater: CompositeWidgetRepeater
+): CompositeWidgetRepeater {
+	return getRepeaters( definition ).find( ( { repeater: id } ) => id === repeater.follows ) ?? repeater;
+}
+
+export function getRepeaters( definition: CompositeWidgetDefinition | null ): CompositeWidgetRepeater[] {
+	return definition ? getGeneralEntries( definition ).filter( isRepeater ) : [];
+}
+
 export function isGroup(
 	field: CompositeWidgetSectionField | CompositeWidgetFieldGroup
 ): field is CompositeWidgetFieldGroup {
@@ -96,8 +114,8 @@ export function isListToggleSection(
 	definition: CompositeWidgetDefinition,
 	section: CompositeWidgetGeneralSection
 ): boolean {
-	return getGeneralEntries( definition ).some(
-		( entry ) => isRepeater( entry ) && Boolean( getListToggle( section, entry ) )
+	return getRepeaters( definition ).some(
+		( repeater ) => ! repeater.follows && Boolean( getListToggle( section, repeater ) )
 	);
 }
 

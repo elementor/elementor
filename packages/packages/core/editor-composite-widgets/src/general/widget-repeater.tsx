@@ -20,6 +20,7 @@ import { WidgetGeneralField } from './widget-general-field';
 type Props = {
 	rootId: ElementID;
 	repeater: CompositeWidgetRepeater;
+	followers: CompositeWidgetRepeater[];
 };
 
 const DEFAULT_MIN_ITEMS = 0;
@@ -36,7 +37,7 @@ function useRepeaterContext(): Props {
 	return context;
 }
 
-export function WidgetRepeater( { rootId, repeater }: Props ) {
+export function WidgetRepeater( { rootId, repeater, followers }: Props ) {
 	const items = useRepeaterItems( rootId, repeater );
 	const min = repeater.min ?? DEFAULT_MIN_ITEMS;
 	const maxItemsMessage = getMaxItemsMessage( repeater, items.length );
@@ -45,8 +46,10 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 	const isContainerPresent = usePartEnabled( rootId, repeater.container );
 	const isContainerEnabled =
 		isContainerPresent || ! definition || ! isRemovablePart( definition, repeater.container );
-	const hasInitialState = definition?.initial_states?.some( ( { part } ) => part === repeater.item );
-	const actionArgs = { rootId, repeater };
+	const hasInitialState = definition?.initial_states?.some( ( { part } ) =>
+		[ repeater, ...followers ].some( ( { item } ) => item === part )
+	);
+	const actionArgs = { rootId, repeater, followers };
 
 	const setValues = (
 		_values: RepeaterItem< RepeaterItemValue >[],
@@ -73,7 +76,7 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 	};
 
 	return (
-		<RepeaterContext.Provider value={ { rootId, repeater } }>
+		<RepeaterContext.Provider value={ { rootId, repeater, followers } }>
 			<Repeater
 				label={ __( 'Items', 'elementor' ) }
 				values={ items }
@@ -133,25 +136,59 @@ function ItemName( { value }: { value: RepeaterItemValue } ) {
 }
 
 function ItemFields( { value }: { value: RepeaterItemValue } ) {
-	const { repeater } = useRepeaterContext();
-	const fields = repeater.item_fields;
-	const partElements = useWidgetPartElements(
-		value.id,
-		fields.map( ( { target } ) => target.part )
-	);
+	const { rootId, repeater, followers } = useRepeaterContext();
+	const position = useRepeaterItems( rootId, repeater ).findIndex( ( { id } ) => id === value.id );
 
 	return (
 		<Stack p={ 2 } gap={ 1.5 }>
 			<ItemName value={ value } />
+			<ItemPartFields itemId={ value.id } fields={ repeater.item_fields } />
+			{ followers.map( ( follower ) => (
+				<LinkedItemFields
+					key={ follower.repeater }
+					rootId={ rootId }
+					follower={ follower }
+					position={ position }
+				/>
+			) ) }
+		</Stack>
+	);
+}
+
+type LinkedItemFieldsProps = {
+	rootId: ElementID;
+	follower: CompositeWidgetRepeater;
+	position: number;
+};
+
+function LinkedItemFields( { rootId, follower, position }: LinkedItemFieldsProps ) {
+	const linkedItem = useRepeaterItems( rootId, follower )[ position ];
+
+	return linkedItem ? <ItemPartFields itemId={ linkedItem.id } fields={ follower.item_fields } /> : null;
+}
+
+type ItemPartFieldsProps = {
+	itemId: ElementID;
+	fields: CompositeWidgetPartField[];
+};
+
+function ItemPartFields( { itemId, fields }: ItemPartFieldsProps ) {
+	const partElements = useWidgetPartElements(
+		itemId,
+		fields.map( ( { target } ) => target.part )
+	);
+
+	return (
+		<>
 			{ fields.map( ( field, index ) => (
 				<ItemField
 					key={ index }
-					itemId={ value.id }
+					itemId={ itemId }
 					field={ field }
 					partElement={ partElements[ field.target.part ] ?? null }
 				/>
 			) ) }
-		</Stack>
+		</>
 	);
 }
 

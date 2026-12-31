@@ -19,6 +19,7 @@ class Repeaters {
 	const PROTOTYPE_KEY = 'prototype';
 	const MIN_KEY = 'min';
 	const MAX_KEY = 'max';
+	const FOLLOWS_KEY = 'follows';
 
 	/**
 	 * @return array<int|string, array> `general` index => repeater entry.
@@ -44,6 +45,28 @@ class Repeaters {
 		}
 
 		return null;
+	}
+
+	/**
+	 * The repeater an entry follows, or the entry itself.
+	 */
+	public static function get_leader( array $definition, array $entry ): array {
+		return isset( $entry[ self::FOLLOWS_KEY ] )
+			? self::find_entry( $definition, $entry[ self::FOLLOWS_KEY ] ) ?? $entry
+			: $entry;
+	}
+
+	/**
+	 * @return array[] The leader and every repeater that follows it: their items pair by position.
+	 */
+	public static function get_group( array $definition, array $entry ): array {
+		$leader = self::get_leader( $definition, $entry );
+		$followers = array_filter(
+			self::get_entries( $definition ),
+			fn ( array $other ) => ( $other[ self::FOLLOWS_KEY ] ?? null ) === $leader[ self::REPEATER_KEY ]
+		);
+
+		return array_merge( [ $leader ], array_values( $followers ) );
 	}
 
 	/**

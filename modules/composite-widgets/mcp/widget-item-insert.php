@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\Mcp;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\CompositeWidgets\ClosedStructure\Linked_Items;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Repeater_Item_Edits;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
@@ -16,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * `elementor/manage-elements` `action=add_item`: adds an item to a placed widget's repeater from the repeater's
  * prototype, like the editor's "Add", so an emptied list can be filled again.
+ * Repeaters that follow each other get their items together, whichever of them is named.
  */
 class Widget_Item_Insert {
 	const ACTION = 'add_item';
@@ -28,7 +30,7 @@ class Widget_Item_Insert {
 	 * @param Widgets_Definitions_Registry|null $registry
 	 * @param Widget_Instance_Factory|null      $factory
 	 *
-	 * @return string|\WP_Error The new item's element id.
+	 * @return array{new_item_id: string, linked_item_ids: array<string, string>}|\WP_Error `linked_item_ids` is repeater id => the paired item's element id.
 	 */
 	public static function apply( array &$root, string $element_id, $repeater_id, ?Widgets_Definitions_Registry $registry, ?Widget_Instance_Factory $factory = null ) {
 		$definition = self::resolve_definition( $root, $element_id, $registry );
@@ -42,6 +44,8 @@ class Widget_Item_Insert {
 		if ( ! $entry ) {
 			return self::unknown_repeater_error( $definition );
 		}
+
+		$entry = Repeaters::get_leader( $definition, $entry );
 
 		if ( ! Repeaters::find_part( $root, $entry[ Repeaters::CONTAINER_KEY ] ) ) {
 			return self::error( sprintf(
@@ -60,21 +64,29 @@ class Widget_Item_Insert {
 		}
 
 		$factory = $factory ?? new Widget_Instance_Factory();
-		$new_item_id = '';
+		$new_counts = self::get_new_counts( $root, $definition, $entry, $item_count + 1 );
+		$root = Repeater_Item_Count::apply( $root, $definition, $new_counts, [ $factory, 'create_item' ] );
+		$new_item_id = Repeaters::get_items( $root, $entry )[ $item_count ]['id'];
 
-		$root = Repeater_Item_Count::apply(
-			$root,
-			$definition,
-			[ $entry[ Repeaters::REPEATER_KEY ] => $item_count + 1 ],
-			function ( array $prototype ) use ( $factory, &$new_item_id ) {
-				$item = $factory->create_item( $prototype );
-				$new_item_id = $item['id'];
+		return [
+			'new_item_id' => $new_item_id,
+			'linked_item_ids' => Linked_Items::get_ids( $root, $definition, $new_item_id ),
+		];
+	}
 
-				return $item;
-			}
-		);
+	/**
+	 * A shorter follower is filled up to the new item's position, and a longer one keeps its items.
+	 *
+	 * @return array<string, int>
+	 */
+	private static function get_new_counts( array $root, array $definition, array $leader, int $new_count ): array {
+		$counts = [];
 
-		return $new_item_id;
+		foreach ( Repeaters::get_group( $definition, $leader ) as $entry ) {
+			$counts[ $entry[ Repeaters::REPEATER_KEY ] ] = max( $new_count, count( Repeaters::get_items( $root, $entry ) ) );
+		}
+
+		return $counts;
 	}
 
 	/**

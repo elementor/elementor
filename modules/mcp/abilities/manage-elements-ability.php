@@ -93,6 +93,18 @@ class Manage_Elements_Ability extends Abstract_Ability {
 									'type' => 'string',
 									'description' => 'Only for action=duplicate and action=add_item: the id of the new copy or item. Use it to edit the copy instead of the source.',
 								],
+								'linked_items' => [
+									'type' => 'array',
+									'description' => 'Items of the repeaters linked to this item\'s repeater ("follows") that the operation also added, duplicated, moved or deleted. Don\'t repeat the operation on them.',
+									'items' => [
+										'type' => 'object',
+										'properties' => [
+											'repeater' => [ 'type' => 'string' ],
+											'element_id' => [ 'type' => 'string' ],
+											'new_element_id' => [ 'type' => 'string' ],
+										],
+									],
+								],
 								'warnings' => [
 									'type' => 'array',
 									'items' => [ 'type' => 'string' ],
@@ -390,11 +402,9 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			case 'update':
 				return $this->apply_update( $document, $tree, $element_id, $operation );
 			case 'delete':
-				return $this->apply_delete( $tree, $element_id );
 			case 'move':
-				return $this->apply_move( $tree, $element_id, $operation );
 			case 'duplicate':
-				return $this->apply_duplicate( $tree, $element_id );
+				return $this->apply_structure_edit( $tree, $action, $element_id, $operation );
 			case Widget_Item_Insert::ACTION:
 				return $this->apply_add_item( $tree, $element_id, $operation );
 			default:
@@ -451,7 +461,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	}
 
 	private function reject_closed_structure_edit( array $tree, string $action, string $element_id, array $operation ): ?\WP_Error {
-		$closed_structure = $this->closed_structure ?? Composite_Widgets_Module::get_active_closed_structure();
+		$closed_structure = $this->get_closed_structure();
 
 		if ( ! $closed_structure || in_array( $action, [ 'update', Widget_Item_Insert::ACTION ], true ) ) {
 			return null;
@@ -468,6 +478,67 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		}
 
 		return null;
+	}
+
+	/**
+	 * A repeater item changes together with its paired items in the repeaters linked to its own, or not at all.
+	 */
+	private function apply_structure_edit( array $tree, string $action, string $element_id, array $operation ) {
+		$outcome = $this->apply_single_structure_edit( $tree, $action, $element_id, $operation );
+		$closed_structure = $this->get_closed_structure();
+
+		if ( ! $closed_structure || is_wp_error( $outcome ) || ! empty( $outcome['no_change'] ) ) {
+			return $outcome;
+		}
+
+		foreach ( $closed_structure->get_linked_item_ids( $tree, $element_id ) as $repeater_id => $linked_id ) {
+			$linked_operation = 'move' === $action
+				? $closed_structure->get_linked_item_move( $outcome['tree'], $element_id, $linked_id ) ?? []
+				: [];
+			$linked_outcome = $this->apply_single_structure_edit( $outcome['tree'], $action, $linked_id, $linked_operation );
+
+			if ( is_wp_error( $linked_outcome ) ) {
+				return $linked_outcome;
+			}
+
+			if ( ! empty( $linked_outcome['no_change'] ) ) {
+				return array_merge( $linked_outcome, [ 'tree' => $tree ] );
+			}
+
+			$outcome = $this->merge_linked_outcome( $outcome, $linked_outcome, (string) $repeater_id, $linked_id );
+		}
+
+		return $outcome;
+	}
+
+	private function apply_single_structure_edit( array $tree, string $action, string $element_id, array $operation ) {
+		switch ( $action ) {
+			case 'delete':
+				return $this->apply_delete( $tree, $element_id );
+			case 'move':
+				return $this->apply_move( $tree, $element_id, $operation );
+			default:
+				return $this->apply_duplicate( $tree, $element_id );
+		}
+	}
+
+	private function merge_linked_outcome( array $outcome, array $linked_outcome, string $repeater_id, string $linked_id ): array {
+		$linked_item = [
+			'repeater' => $repeater_id,
+			'element_id' => $linked_id,
+		];
+
+		if ( isset( $linked_outcome['new_element_id'] ) ) {
+			$linked_item['new_element_id'] = $linked_outcome['new_element_id'];
+			$outcome['event_metadata'] = array_merge_recursive( $outcome['event_metadata'], $linked_outcome['event_metadata'] );
+		}
+
+		$outcome['tree'] = $linked_outcome['tree'];
+		$outcome['warnings']->merge( $linked_outcome['warnings'] );
+		$outcome['omitted'] = array_merge( $outcome['omitted'] ?? [], $linked_outcome['omitted'] ?? [] );
+		$outcome['linked_items'][] = $linked_item;
+
+		return $outcome;
 	}
 
 	private function apply_delete( array $tree, string $element_id ) {
@@ -494,13 +565,12 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $skipped;
 		}
 
-		$source_node = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$duplicate_result = $this->get_mutator()->duplicate( $tree, $element_id );
 		if ( is_wp_error( $duplicate_result ) ) {
 			return $this->to_public_error( $duplicate_result );
 		}
 
-		return $this->finish_insert( $tree, $duplicate_result['tree'], (string) $duplicate_result['new_element_id'], $source_node );
+		return $this->finish_insert( $tree, $duplicate_result['tree'], [ (string) $duplicate_result['new_element_id'] ] );
 	}
 
 	private function apply_add_item( array $tree, string $element_id, array $operation ) {
@@ -511,21 +581,39 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return new \WP_Error( 'elementor_not_found', __( 'Element not found.', 'elementor' ) );
 		}
 
-		$new_item_id = Widget_Item_Insert::apply(
+		$added = Widget_Item_Insert::apply(
 			$index[ $element_id ],
 			$element_id,
 			$operation[ Widget_Item_Insert::REPEATER_KEY ] ?? null,
 			$this->get_widget_registry()
 		);
 
-		if ( is_wp_error( $new_item_id ) ) {
-			return $new_item_id;
+		if ( is_wp_error( $added ) ) {
+			return $added;
 		}
 
-		return $this->finish_insert( $tree, $new_tree, $new_item_id, $this->get_mutator()->find_by_id( $new_tree, $new_item_id ) );
+		$outcome = $this->finish_insert( $tree, $new_tree, array_merge( [ $added['new_item_id'] ], array_values( $added['linked_item_ids'] ) ) );
+
+		if ( is_wp_error( $outcome ) || ! empty( $outcome['no_change'] ) ) {
+			return $outcome;
+		}
+
+		foreach ( $added['linked_item_ids'] as $repeater_id => $linked_id ) {
+			$outcome['linked_items'][] = [
+				'repeater' => (string) $repeater_id,
+				'new_element_id' => $linked_id,
+			];
+		}
+
+		return $outcome;
 	}
 
-	private function finish_insert( array $tree, array $new_tree, string $new_element_id, ?array $inserted_node ) {
+	/**
+	 * @param array    $tree
+	 * @param array    $new_tree
+	 * @param string[] $new_element_ids The inserted element first, then the ones inserted with it.
+	 */
+	private function finish_insert( array $tree, array $new_tree, array $new_element_ids ) {
 		$form_structure_error = $this->reject_new_single_instance_violations( $tree, $new_tree );
 		if ( $form_structure_error ) {
 			return $form_structure_error;
@@ -533,7 +621,9 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		$nesting = $this->sanitize_nesting( $tree, $new_tree );
 
-		if ( ! Nesting_Guard::contains_element( $nesting['tree'], $new_element_id ) ) {
+		$omitted_ids = array_filter( $new_element_ids, fn ( string $id ) => ! Nesting_Guard::contains_element( $nesting['tree'], $id ) );
+
+		if ( ! empty( $omitted_ids ) ) {
 			return [
 				'tree' => $tree,
 				'warnings' => $this->build_nesting_warnings( $nesting['omitted'] ),
@@ -543,7 +633,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		}
 
 		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
-			->reconcile( $nesting['tree'], null, null, $new_element_id );
+			->reconcile( $nesting['tree'], null, null, $new_element_ids[0] );
 
 		$warnings = $this->build_nesting_warnings( array_merge( $nesting['omitted'], $submenu['omitted'] ) );
 
@@ -555,9 +645,12 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			'tree' => $submenu['nodes'],
 			'warnings' => $warnings,
 			'omitted' => array_merge( $nesting['omitted'], $submenu['omitted'] ),
-			'new_element_id' => $new_element_id,
+			'new_element_id' => $new_element_ids[0],
 			'event_metadata' => [
-				'inserted_element_types' => is_array( $inserted_node ) ? $this->collect_element_types( $inserted_node ) : [],
+				'inserted_element_types' => array_merge( ...array_map(
+					fn ( string $id ) => $this->collect_element_types( $this->get_mutator()->find_by_id( $new_tree, $id ) ?? [] ),
+					$new_element_ids
+				) ),
 			],
 		];
 	}
@@ -567,6 +660,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		if ( array_key_exists( 'new_element_id', $outcome ) ) {
 			$fields['new_element_id'] = $outcome['new_element_id'];
+		}
+
+		if ( ! empty( $outcome['linked_items'] ) ) {
+			$fields['linked_items'] = $outcome['linked_items'];
 		}
 
 		if ( ! empty( $outcome['omitted'] ) ) {
@@ -1077,6 +1174,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 	private function get_mutator(): Document_Mutator {
 		return $this->mutator ?? Document_Mutator::instance();
+	}
+
+	private function get_closed_structure(): ?Closed_Structure {
+		return $this->closed_structure ?? Composite_Widgets_Module::get_active_closed_structure();
 	}
 
 	private function get_widget_registry(): ?Widgets_Definitions_Registry {
