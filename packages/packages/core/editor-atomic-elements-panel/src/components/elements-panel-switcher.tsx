@@ -7,15 +7,7 @@ import {
 } from '@elementor/editor-elements-panel';
 import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
 import { AtomIcon } from '@elementor/icons';
-import {
-	Box,
-	ToggleButton,
-	ToggleButtonGroup,
-	type ToggleButtonProps,
-	Tooltip,
-	type TooltipProps,
-	useTheme,
-} from '@elementor/ui';
+import { ToggleButton, ToggleButtonGroup, Tooltip, useTheme } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../consts';
@@ -116,43 +108,25 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 				},
 			} }
 		>
-			<SwitcherOption
-				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
-				title={ __( 'Atomic', 'elementor' ) }
-				tooltipPlacement={ isRtl ? 'right' : 'left' }
-				data-guided-tour="atomic-elements-switch"
-				aria-label={ __( 'Atomic elements panel', 'elementor' ) }
-			>
-				<AtomIcon sx={ { fontSize: ICON_SIZE } } />
-			</SwitcherOption>
-			<SwitcherOption
-				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
-				title={ __( 'Classic', 'elementor' ) }
-				tooltipPlacement={ isRtl ? 'left' : 'right' }
-				data-guided-tour="legacy-elements-switch"
-				aria-label={ __( 'Legacy elements panel', 'elementor' ) }
-			>
-				<i className="eicon-widgets-fill" aria-hidden="true" style={ { fontSize: ICON_SIZE } } />
-			</SwitcherOption>
+			{ /* Each tooltip opens away from the switcher, so it covers neither the other option nor the panel below. */ }
+			<Tooltip title={ __( 'Atomic', 'elementor' ) } placement={ isRtl ? 'right' : 'left' }>
+				<ToggleButton
+					value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+					data-guided-tour="atomic-elements-switch"
+					aria-label={ __( 'Atomic elements panel', 'elementor' ) }
+				>
+					<AtomIcon sx={ { fontSize: ICON_SIZE } } />
+				</ToggleButton>
+			</Tooltip>
+			<Tooltip title={ __( 'Classic', 'elementor' ) } placement={ isRtl ? 'left' : 'right' }>
+				<ToggleButton
+					value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
+					data-guided-tour="legacy-elements-switch"
+					aria-label={ __( 'Legacy elements panel', 'elementor' ) }
+				>
+					<i className="eicon-widgets-fill" aria-hidden="true" style={ { fontSize: ICON_SIZE } } />
+				</ToggleButton>
+			</Tooltip>
 		</ToggleButtonGroup>
-	);
-}
-
-type SwitcherOptionProps = ToggleButtonProps & {
-	title: string;
-	tooltipPlacement: TooltipProps[ 'placement' ];
-};
-
-// `ToggleButtonGroup` clones its direct children to inject `selected`, `onChange`, `disabled` and the grouped class
-// name, so the tooltip has to live inside the option and pass everything through to the button.
-// Each tooltip opens away from the switcher, so it covers neither the other option nor the panel below.
-function SwitcherOption( { title, tooltipPlacement, ...props }: SwitcherOptionProps ) {
-	return (
-		<Tooltip title={ title } placement={ tooltipPlacement }>
-			{ /* A disabled button fires no events, so the tooltip listens on a wrapper. @see https://mui.com/material-ui/react-tooltip/#disabled-elements */ }
-			<Box component="span" sx={ { display: 'inline-flex' } }>
-				<ToggleButton { ...props } />
-			</Box>
-		</Tooltip>
 	);
 }
