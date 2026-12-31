@@ -17,6 +17,7 @@ use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Mcp\Widget_Item_Insert;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Root_Update;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
@@ -72,7 +73,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	protected function get_definition(): Ability_Definition {
 		return new Ability_Definition(
 			__( 'Manage Elements', 'elementor' ),
-			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, native-shape interactions, and on composite widget roots, widget presets and widget-level settings via widget: { presets, settings } (unspecified keys stay; null resets to default); action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy. Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
+			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, native-shape interactions, and on composite widget roots, widget presets and widget-level settings via widget: { presets, settings } (unspecified keys stay; null resets to default); action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy; action=add_item adds an item at the end of a composite widget\'s repeater (element_id is the widget root, repeater is the repeater id), also when the list is empty, and returns it as new_element_id. Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
 			'elementor',
 			[
 				'type' => 'object',
@@ -90,7 +91,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								],
 								'new_element_id' => [
 									'type' => 'string',
-									'description' => 'Only for action=duplicate: the id of the new copy. Use it to edit the copy instead of the source.',
+									'description' => 'Only for action=duplicate and action=add_item: the id of the new copy or item. Use it to edit the copy instead of the source.',
 								],
 								'warnings' => [
 									'type' => 'array',
@@ -136,7 +137,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 							'properties' => [
 								'action' => [
 									'type' => 'string',
-									'enum' => [ 'update', 'delete', 'move', 'duplicate' ],
+									'enum' => [ 'update', 'delete', 'move', 'duplicate', Widget_Item_Insert::ACTION ],
 								],
 								'element_id' => [ 'type' => 'string' ],
 								'settings' => [
@@ -180,6 +181,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 											'description' => 'Map of widget setting key to plain value (or null to reset to default). Read setting keys and schemas from elementor://composite-widgets.',
 										],
 									],
+								],
+								Widget_Item_Insert::REPEATER_KEY => [
+									'type' => 'string',
+									'description' => 'add_item only: the id of the repeater to add an item to, from the widget\'s "repeaters" in elementor://composite-widgets. The item starts with the widget\'s default content; to reorder it, use move on new_element_id.',
 								],
 								'new_parent_id' => [
 									'type' => 'string',
@@ -390,6 +395,8 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				return $this->apply_move( $tree, $element_id, $operation );
 			case 'duplicate':
 				return $this->apply_duplicate( $tree, $element_id );
+			case Widget_Item_Insert::ACTION:
+				return $this->apply_add_item( $tree, $element_id, $operation );
 			default:
 				return new \WP_Error(
 					'invalid_input',
@@ -446,7 +453,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	private function reject_closed_structure_edit( array $tree, string $action, string $element_id, array $operation ): ?\WP_Error {
 		$closed_structure = $this->closed_structure ?? Composite_Widgets_Module::get_active_closed_structure();
 
-		if ( ! $closed_structure || 'update' === $action ) {
+		if ( ! $closed_structure || in_array( $action, [ 'update', Widget_Item_Insert::ACTION ], true ) ) {
 			return null;
 		}
 
@@ -493,8 +500,32 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $this->to_public_error( $duplicate_result );
 		}
 
-		$new_tree = $duplicate_result['tree'];
+		return $this->finish_insert( $tree, $duplicate_result['tree'], (string) $duplicate_result['new_element_id'], $source_node );
+	}
 
+	private function apply_add_item( array $tree, string $element_id, array $operation ) {
+		$new_tree = $tree;
+		$index = $this->get_mutator()->build_ref_index( $new_tree, $element_id );
+
+		if ( empty( $index ) ) {
+			return new \WP_Error( 'elementor_not_found', __( 'Element not found.', 'elementor' ) );
+		}
+
+		$new_item_id = Widget_Item_Insert::apply(
+			$index[ $element_id ],
+			$element_id,
+			$operation[ Widget_Item_Insert::REPEATER_KEY ] ?? null,
+			$this->get_widget_registry()
+		);
+
+		if ( is_wp_error( $new_item_id ) ) {
+			return $new_item_id;
+		}
+
+		return $this->finish_insert( $tree, $new_tree, $new_item_id, $this->get_mutator()->find_by_id( $new_tree, $new_item_id ) );
+	}
+
+	private function finish_insert( array $tree, array $new_tree, string $new_element_id, ?array $inserted_node ) {
 		$form_structure_error = $this->reject_new_single_instance_violations( $tree, $new_tree );
 		if ( $form_structure_error ) {
 			return $form_structure_error;
@@ -502,7 +533,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		$nesting = $this->sanitize_nesting( $tree, $new_tree );
 
-		if ( ! Nesting_Guard::contains_element( $nesting['tree'], (string) $duplicate_result['new_element_id'] ) ) {
+		if ( ! Nesting_Guard::contains_element( $nesting['tree'], $new_element_id ) ) {
 			return [
 				'tree' => $tree,
 				'warnings' => $this->build_nesting_warnings( $nesting['omitted'] ),
@@ -512,7 +543,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		}
 
 		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
-			->reconcile( $nesting['tree'], null, null, (string) $duplicate_result['new_element_id'] );
+			->reconcile( $nesting['tree'], null, null, $new_element_id );
 
 		$warnings = $this->build_nesting_warnings( array_merge( $nesting['omitted'], $submenu['omitted'] ) );
 
@@ -524,9 +555,9 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			'tree' => $submenu['nodes'],
 			'warnings' => $warnings,
 			'omitted' => array_merge( $nesting['omitted'], $submenu['omitted'] ),
-			'new_element_id' => $duplicate_result['new_element_id'],
+			'new_element_id' => $new_element_id,
 			'event_metadata' => [
-				'duplicated_element_types' => is_array( $source_node ) ? $this->collect_element_types( $source_node ) : [],
+				'inserted_element_types' => is_array( $inserted_node ) ? $this->collect_element_types( $inserted_node ) : [],
 			],
 		];
 	}
@@ -534,7 +565,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	private function build_operation_success_fields( string $action, string $element_id, array $outcome ): array {
 		$fields = [ 'element_id' => $element_id ];
 
-		if ( 'duplicate' === $action && array_key_exists( 'new_element_id', $outcome ) ) {
+		if ( array_key_exists( 'new_element_id', $outcome ) ) {
 			$fields['new_element_id'] = $outcome['new_element_id'];
 		}
 
@@ -1113,8 +1144,8 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		foreach ( $pending_events as $meta ) {
 			$action = $meta['action'] ?? '';
 
-			if ( 'duplicate' === $action ) {
-				foreach ( $meta['duplicated_element_types'] ?? [] as $element_name ) {
+			if ( in_array( $action, [ 'duplicate', Widget_Item_Insert::ACTION ], true ) ) {
+				foreach ( $meta['inserted_element_types'] ?? [] as $element_name ) {
 					Mcp_Event_Dispatcher::emit( 'element_added', [
 						'element_name' => $element_name,
 					] );

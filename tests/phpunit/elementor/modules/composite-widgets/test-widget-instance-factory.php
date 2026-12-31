@@ -134,6 +134,27 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'isLocked', $slot['elements'][0] );
 	}
 
+	public function test_create_item__gives_new_ids_locks_parts_and_leaves_out_removed_parts() {
+		// Arrange.
+		$prototype = [
+			'elType' => 'e-flexbox',
+			'part' => 'item',
+			'elements' => [
+				[ 'elType' => 'widget', 'widgetType' => 'e-heading', 'part' => 'item_title' ],
+				[ 'elType' => 'widget', 'widgetType' => 'e-svg', 'part' => 'item_icon', 'removed' => true ],
+			],
+		];
+
+		// Act.
+		$first = $this->instance_factory->create_item( $prototype );
+		$second = $this->instance_factory->create_item( $prototype );
+
+		// Assert.
+		$this->assertSame( [ 'item', 'item_title' ], array_column( $this->flatten( $first ), 'part' ) );
+		$this->assertSame( [ true, true ], array_column( $this->flatten( $first ), 'isLocked' ) );
+		$this->assertNotSame( $first['id'], $second['id'] );
+	}
+
 	public function test_create__leaves_out_removed_parts_and_the_parts_inside_them() {
 		// Arrange.
 		$definition = $this->read_icon_button();

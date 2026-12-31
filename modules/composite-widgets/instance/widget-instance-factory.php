@@ -41,16 +41,29 @@ class Widget_Instance_Factory {
 		$root[ Structure_Lock::KEY ] = true;
 
 		foreach ( array_keys( $root['elements'] ?? [] ) as $index ) {
-			Template_Parts::walk( $root['elements'][ $index ], function ( array &$element ) {
-				$element[ self::LOCKED_KEY ] = true;
-
-				if ( ! empty( $element[ Widget_Markers::SLOT_KEY ] ) ) {
-					unset( $element[ Template_Rules::EDITOR_SETTINGS_KEY ][ Template_Rules::EDITOR_TITLE_KEY ] );
-				}
-			} );
+			$root['elements'][ $index ] = $this->lock_parts( $root['elements'][ $index ] );
 		}
 
 		return $root;
+	}
+
+	/**
+	 * A repeater item for a placed widget, the counterpart of the editor's `prepareRepeaterItemForInsert`.
+	 */
+	public function create_item( array $prototype ): array {
+		return $this->lock_parts( Template_Parts::without_removed( $this->mutator->regenerate_ids( $prototype ) ) );
+	}
+
+	private function lock_parts( array $part_root ): array {
+		Template_Parts::walk( $part_root, function ( array &$element ) {
+			$element[ self::LOCKED_KEY ] = true;
+
+			if ( ! empty( $element[ Widget_Markers::SLOT_KEY ] ) ) {
+				unset( $element[ Template_Rules::EDITOR_SETTINGS_KEY ][ Template_Rules::EDITOR_TITLE_KEY ] );
+			}
+		} );
+
+		return $part_root;
 	}
 
 	private function build_widget_marker( array $definition ): array {

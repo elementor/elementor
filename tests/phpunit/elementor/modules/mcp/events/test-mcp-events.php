@@ -352,7 +352,7 @@ class Test_Mcp_Events extends TestCase {
 		$pending_events = [
 			[
 				'action' => 'duplicate',
-				'duplicated_element_types' => [ 'e-flexbox', 'e-heading', 'e-image' ],
+				'inserted_element_types' => [ 'e-flexbox', 'e-heading', 'e-image' ],
 			],
 		];
 
@@ -520,7 +520,7 @@ class Test_Mcp_Events extends TestCase {
 					if ( 'duplicate' !== ( $meta['action'] ?? '' ) ) {
 						continue;
 					}
-					foreach ( $meta['duplicated_element_types'] ?? [] as $element_name ) {
+					foreach ( $meta['inserted_element_types'] ?? [] as $element_name ) {
 						\Elementor\Modules\Mcp\Events\Mcp_Event_Dispatcher::emit( 'element_added', [
 							'element_name' => $element_name,
 						] );

@@ -8,13 +8,13 @@
 
 Ability ID: **`elementor/manage-elements`**
 
-Surgical edits on existing v4 elements by element ID: update settings/style/classes, delete, move, duplicate. Permission: `edit_posts`.
+Surgical edits on existing v4 elements by element ID: update settings/style/classes, delete, move, duplicate, add a repeater item. Permission: `edit_posts`.
 
 ## Public API
 
 | Symbol | Signature | Purpose |
 |--------|-----------|---------|
-| `Manage_Elements_Ability` | `execute( array $input ): array` | `action`: `update` \| `delete` \| `move` \| `duplicate` |
+| `Manage_Elements_Ability` | `execute( array $input ): array` | `action`: `update` \| `delete` \| `move` \| `duplicate` \| `add_item` |
 | Ability ID | `elementor/manage-elements` | Stable MCP host identifier |
 
 Verified: `manage-elements-ability.php`.
@@ -34,7 +34,7 @@ For new multi-element layouts, prefer [build-composition.md](build-composition.m
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `action` | yes | `update`, `delete`, `move`, or `duplicate` |
+| `action` | yes | `update`, `delete`, `move`, `duplicate`, or `add_item` |
 | `post_id` | yes | WordPress post ID |
 | `element_id` | yes | Target element ID in the document tree |
 
@@ -67,9 +67,17 @@ Removes the element and descendants via `Document_Mutator::remove()`.
 
 Clones the element subtree with fresh IDs, inserted immediately after the source.
 
+### action: add_item
+
+Adds an item to a composite widget's repeater, after the last one, built from the repeater's prototype like the editor's Add button. It works on an empty list too. `element_id` is the widget root, and the result has the item's ID in `new_element_id`; use `move` to reorder it.
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `repeater` | yes | Repeater ID, from the widget's `repeaters` in `elementor://composite-widgets` |
+
 ### Composite widgets (`e_composite_widgets`)
 
-A widget's parts are closed: only `update` works on them. Repeater items are the exception: an item root (`repeater` in `get-page-structure`) can be deleted or duplicated within the repeater's `min` and `max`, and moved inside its own list (`new_parent_id` = the container part's element ID). The rule lives in `Closed_Structure::get_structure_edit_error()`.
+A widget's parts are closed: only `update` works on them. Repeater items are the exception: an item root (`repeater` in `get-page-structure`) can be deleted or duplicated within the repeater's `min` and `max`, and moved inside its own list (`new_parent_id` = the container part's element ID). `add_item` on the widget root adds one. The rule lives in `Closed_Structure::get_structure_edit_error()`.
 
 On a widget root (the element carrying `widget` in `get-page-structure`), `action: update` accepts `widget: { presets, settings }` to switch preset options or change widget-level settings after insertion. Values use the same plain shape as `element_config.<id>.presets` / `.settings` and `get-page-structure`. Unspecified keys stay as they are, `null` resets a key to its default, and unknown presets/options/settings or invalid values are skipped with the same warnings as at insertion (`widget_preset_not_found`, `widget_preset_option_not_found`, `widget_setting_not_found`, `widget_setting_invalid`). Sending `widget` on a non-widget element or a widget part fails with `elementor_invalid_widget_instance`.
 
@@ -104,8 +112,8 @@ Settings merge uses `Element_Config_Applier` + `Plain_Values_Resolver`. Class at
 - `elementor_forbidden` — no edit permission
 - `elementor_not_found` — element or document not found
 - `elementor_widget_structure_closed` — a structural edit inside a composite widget, or a repeater item moved out of its list
-- `elementor_widget_repeater_limit` — deleting or duplicating a repeater item would go below `min` or above `max`
-- `elementor_invalid_widget_instance` — `widget` sent on a non-widget element, a widget part, an unregistered widget root, or with an invalid shape / over-limit settings
+- `elementor_widget_repeater_limit` — adding, deleting or duplicating a repeater item would go below `min` or above `max`
+- `elementor_invalid_widget_instance` — `widget` sent on a non-widget element, a widget part, an unregistered widget root, or with an invalid shape / over-limit settings; or `add_item` on such an element, with an unknown `repeater`, or on a list whose container part is hidden
 
 ## Extension
 
