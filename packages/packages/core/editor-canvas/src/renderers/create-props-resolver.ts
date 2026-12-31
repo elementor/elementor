@@ -81,7 +81,11 @@ export function createPropsResolver( { transformers, schema: initialSchema, onPr
 		let transformablePropType = type;
 
 		if ( type.kind === 'union' ) {
-			transformablePropType = type.prop_types[ value.$$type ];
+			transformablePropType =
+				type.prop_types[ value.$$type ] ??
+				Object.values( type.prop_types ).find( ( variant ) =>
+					isAcceptedLegacyType( variant.key, value.$$type )
+				);
 
 			if ( ! transformablePropType ) {
 				return null;
@@ -90,7 +94,10 @@ export function createPropsResolver( { transformers, schema: initialSchema, onPr
 
 		transformablePropType = transformablePropType as TransformablePropType;
 
-		if ( value.$$type !== transformablePropType.key ) {
+		if (
+			value.$$type !== transformablePropType.key &&
+			! isAcceptedLegacyType( transformablePropType.key, value.$$type )
+		) {
 			return null;
 		}
 
@@ -137,4 +144,15 @@ export function createPropsResolver( { transformers, schema: initialSchema, onPr
 	}
 
 	return resolve;
+}
+
+// Prop types that took over values of another type still resolve them, for data that hasn't been migrated yet
+// (for example pasted content). Mirrors `accepts_legacy_type()` of the PHP prop types.
+const LEGACY_TYPES: Record< string, string[] > = {
+	'html-tag': [ 'string' ],
+	'heading-html-tag': [ 'string' ],
+};
+
+function isAcceptedLegacyType( key: string, type: string ): boolean {
+	return LEGACY_TYPES[ key ]?.includes( type ) ?? false;
 }

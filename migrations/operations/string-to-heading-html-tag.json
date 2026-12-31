@@ -1,0 +1,32 @@
+{
+  "up": [
+    {
+      "op": {
+        "fn": "set",
+        "path": "$$type",
+        "value": "heading-html-tag"
+      }
+    }
+  ],
+  "down": [
+    {
+      "op": {
+        "fn": "set",
+        "path": "value",
+        "value": "h2"
+      },
+      "condition": {
+        "fn": "not_in",
+        "path": "value",
+        "value": ["h1", "h2", "h3", "h4", "h5", "h6"]
+      }
+    },
+    {
+      "op": {
+        "fn": "set",
+        "path": "$$type",
+        "value": "string"
+      }
+    }
+  ]
+}

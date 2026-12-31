@@ -13,8 +13,8 @@ use Elementor\Modules\AtomicWidgets\Elements\Promotions\Has_Ally_Promotion_Notic
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Classes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Heading_Html_Tag_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
@@ -63,7 +63,7 @@ class Atomic_Heading extends Atomic_Widget_Base {
 			'classes' => Classes_Prop_Type::make()
 				->default( [] ),
 
-			'tag' => String_Prop_Type::make()
+			'tag' => Heading_Html_Tag_Prop_Type::make()
 				->enum( [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span' ] )
 				->default( 'h2' )
 				->description( 'The HTML tag for the heading element. One of: h1, h2, h3, h4, h5, h6, or span. Do not use p or div.' ),
