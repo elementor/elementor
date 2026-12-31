@@ -1,5 +1,5 @@
 /*!
- * Dialogs Manager v4.9.4
+ * Dialogs Manager v4.9.5
  * https://github.com/kobizz/dialogs-manager
  *
  * Copyright Kobi Zaltzberg
@@ -334,13 +334,29 @@
 
 			classes.push(self.getSettings('className'));
 
+			var widgetAttrs = {
+				'tabindex': 0,
+			};
+
+			if (settings.aria.role) {
+				widgetAttrs.role = settings.aria.role;
+			}
+
+			if (settings.aria.modal) {
+				widgetAttrs['aria-modal'] = true;
+			}
+
+			if (settings.aria.label) {
+				widgetAttrs['aria-label'] = settings.aria.label;
+			}
+
+			if (settings.aria.labelledby) {
+				widgetAttrs['aria-labelledby'] = settings.aria.labelledby;
+			}
+
 			elements.widget
 				.addClass(classes.join(' '))
-				.attr({
-					'aria-modal': true,
-					'role': 'document',
-					'tabindex': 0,
-				});
+				.attr(widgetAttrs);
 		};
 
 		var initSettings = function(parent, userSettings) {
@@ -389,6 +405,12 @@
 					onBackgroundClick: true,
 					onEscKeyPress: true,
 					ignore: '',
+				},
+				aria: {
+					modal: false,
+					role: 'document',
+					label: '',
+					labelledby: '',
 				},
 			};
 
@@ -945,6 +967,10 @@
 					element: 'widgetContent',
 					of: 'widget',
 					autoRefresh: true
+				},
+				aria: {
+					modal: true,
+					role: 'dialog'
 				}
 			});
 		},

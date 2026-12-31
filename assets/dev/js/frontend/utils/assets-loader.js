@@ -67,7 +67,7 @@ const pluginVersion = elementorFrontendConfig.version;
 AssetsLoader.assets = {
 	script: {
 		dialog: {
-			src: `${ assetsUrl }lib/dialog/dialog${ fileSuffix }.js?ver=4.9.3`,
+			src: `${ assetsUrl }lib/dialog/dialog${ fileSuffix }.js?ver=4.9.5`,
 		},
 		'share-link': {
 			src: `${ assetsUrl }lib/share-link/share-link${ fileSuffix }.js?ver=${ pluginVersion }`,

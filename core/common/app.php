@@ -152,7 +152,7 @@ class App extends BaseApp {
 			[
 				'jquery-ui-position',
 			],
-			'4.9.0',
+			'4.9.5',
 			true
 		);
 

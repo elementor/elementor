@@ -420,7 +420,7 @@ class Frontend extends App {
 			[
 				'jquery-ui-position',
 			],
-			'4.9.4',
+			'4.9.5',
 			true
 		);
 
