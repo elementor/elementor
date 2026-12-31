@@ -146,4 +146,35 @@ describe( 'profile menu html', () => {
 		expect( html ).not.toContain( '>Upgrade<' );
 		expect( html ).not.toContain( '>Buy credits<' );
 	} );
+
+	describe( 'upgrade paths', () => {
+		const urls = { upgradeUrl: 'https://go.example/upgrade', topupUrl: 'https://go.example/topup' };
+
+		it.each( [
+			[ 'free', 100, true, false ],
+			[ 'free', 90, false, false ],
+			[ 'advanced', 79, false, false ],
+			[ 'advanced', 80, true, true ],
+			[ 'advanced', 100, true, true ],
+			[ 'one', 79, false, false ],
+			[ 'one', 80, false, true ],
+			[ 'one', 100, false, true ],
+		] )( 'should render CTAs for %s at %i%%', ( plan, used, hasUpgrade, hasTopup ) => {
+			// Act.
+			const html = buildProfileMenuHtml( { credits: { plan, used, quota: 100, ...urls } } );
+
+			// Assert.
+			expect( html.includes( 'cta--upgrade' ) ).toBe( hasUpgrade );
+			expect( html.includes( 'Buy credits' ) ).toBe( hasTopup );
+		} );
+
+		it( 'should hide credit numbers and the bar on the free plan', () => {
+			// Act.
+			const html = buildProfileMenuHtml( { credits: { plan: 'free', used: 100, quota: 100, ...urls } } );
+
+			// Assert.
+			expect( html ).not.toContain( 'Credits usage' );
+			expect( html ).toContain( 'Go Pro' );
+		} );
+	} );
 } );

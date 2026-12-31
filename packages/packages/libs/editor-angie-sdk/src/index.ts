@@ -17,7 +17,14 @@ export {
 	toggleAngieSidebar,
 } from '@elementor-external/angie-sdk';
 export { EDITOR_ANGIE_APP_ID, getAngieSdk, SHARED_ANGIE_INSTANCE_ID } from './get-sdk';
+export { HIGHEST_PLAN as HIGHEST_ANGIE_PLAN } from './profile-menu/profile-menu-html';
 export { registerProfileMenuAbility } from './profile-menu/profile-menu-ability';
+export {
+	type AngieSessionRefusal,
+	clearAngieSessionRefusal,
+	getAngieSessionRefusal,
+	onAngieSessionRefusalChange,
+} from './session-refusal';
 export { fetchAngieSessionToken } from './session-token';
 export {
 	type AngieSessionCredits,

@@ -1,3 +1,4 @@
+import { getAngieSessionRefusal } from '../session-refusal';
 import { getAngieSessionInfo, resetAngieSessionInfoForTests } from '../session-info';
 import { fetchAngieSessionToken } from '../session-token';
 
@@ -18,5 +19,26 @@ describe( 'angie session info', () => {
 		// Assert.
 		expect( token ).toBe( 'token' );
 		expect( getAngieSessionInfo() ).toEqual( { user, credits } );
+	} );
+
+	it.each( [
+		[ 403, 'quota_reached_trial', 'out-of-credits' ],
+		[ 403, 'angie_subscription_required', 'subscription-required' ],
+		[ 401, undefined, 'not-connected' ],
+		[ 400, 'invalid_connect_data', 'reconnect' ],
+		[ 400, 'unknown_app', 'unavailable' ],
+		[ 429, undefined, 'unavailable' ],
+		[ 503, undefined, 'unavailable' ],
+	] )( 'should map %i %s to the %s refusal', async ( status, reason, expected ) => {
+		// Arrange.
+		const code = status === 401 ? 'elementor_angie_not_connected' : 'elementor_angie_session_token_failed';
+		const error = { response: { status, data: { code, data: { reason } } } };
+		const post = jest.fn().mockRejectedValue( error );
+
+		// Act.
+		await expect( fetchAngieSessionToken( 'app', post ) ).rejects.toBe( error );
+
+		// Assert.
+		expect( getAngieSessionRefusal() ).toBe( expected );
 	} );
 } );
