@@ -122,7 +122,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 				<ToggleButton
 					value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
 					data-guided-tour="legacy-elements-switch"
-					aria-label={ __( 'Legacy elements panel', 'elementor' ) }
+					aria-label={ __( 'Classic elements panel', 'elementor' ) }
 				>
 					<i className="eicon-widgets-fill" aria-hidden="true" style={ { fontSize: ICON_SIZE } } />
 				</ToggleButton>
