@@ -31,5 +31,27 @@
 			"hover": [ "none", "lift", "zoom" ]
 		},
 		"settings": {}
+	},
+	"elementor/core/animated-stat": {
+		"parts": {
+			"root": { "type": "e-div-block" },
+			"row": { "type": "e-div-block" },
+			"prefix": { "type": "e-paragraph" },
+			"number": { "type": "e-div-block" },
+			"suffix": { "type": "e-paragraph" },
+			"caption": { "type": "e-paragraph" }
+		},
+		"presets": {
+			"layout": [ "below", "above", "side" ],
+			"align": [ "start", "center", "end" ],
+			"look": [ "plain", "card", "outline" ]
+		},
+		"settings": {
+			"start": "number",
+			"end": "number",
+			"separator": "string",
+			"duration": "size",
+			"delay": "size"
+		}
 	}
 }

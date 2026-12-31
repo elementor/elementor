@@ -49,6 +49,7 @@ class Module extends BaseModule {
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
 		Widgets\Card\Card::class,
+		Widgets\Animated_Stat\Animated_Stat::class,
 	];
 	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'interactions', 'style', Widget_Definition::SETTINGS_KEY, Widget_Definition::INITIAL_STATES_KEY, Widget_Definition::EVENTS_KEY ];
 	const EDITOR_KEYWORDS_KEY = 'keywords';

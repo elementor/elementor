@@ -1,0 +1,241 @@
+{
+	"cases": [
+		{
+			"name": "12500, comma",
+			"start": 0,
+			"end": 12500,
+			"separator": "comma",
+			"rtl": false,
+			"places": 0,
+			"expected": "12,500"
+		},
+		{
+			"name": "12500, period",
+			"start": 0,
+			"end": 12500,
+			"separator": "period",
+			"rtl": false,
+			"places": 0,
+			"expected": "12.500"
+		},
+		{
+			"name": "12500, space",
+			"start": 0,
+			"end": 12500,
+			"separator": "space",
+			"rtl": false,
+			"places": 0,
+			"expected": "12 500"
+		},
+		{
+			"name": "12500, apostrophe",
+			"start": 0,
+			"end": 12500,
+			"separator": "apostrophe",
+			"rtl": false,
+			"places": 0,
+			"expected": "12'500"
+		},
+		{
+			"name": "12500, none",
+			"start": 0,
+			"end": 12500,
+			"separator": "none",
+			"rtl": false,
+			"places": 0,
+			"expected": "12500"
+		},
+		{
+			"name": "decimals with a period separator",
+			"start": 0,
+			"end": 12500.75,
+			"separator": "period",
+			"rtl": false,
+			"places": 2,
+			"expected": "12.500,75"
+		},
+		{
+			"name": "decimals with a space separator",
+			"start": 0,
+			"end": 12500.75,
+			"separator": "space",
+			"rtl": false,
+			"places": 2,
+			"expected": "12 500.75"
+		},
+		{
+			"name": "two decimals",
+			"start": 0,
+			"end": 4.95,
+			"separator": "comma",
+			"rtl": false,
+			"places": 2,
+			"expected": "4.95"
+		},
+		{
+			"name": "one decimal",
+			"start": 0,
+			"end": 1.2,
+			"separator": "comma",
+			"rtl": false,
+			"places": 1,
+			"expected": "1.2"
+		},
+		{
+			"name": "half",
+			"start": 0,
+			"end": 0.5,
+			"separator": "comma",
+			"rtl": false,
+			"places": 1,
+			"expected": "0.5"
+		},
+		{
+			"name": "the start number has more decimals",
+			"start": 2.25,
+			"end": 10,
+			"separator": "comma",
+			"rtl": false,
+			"places": 2,
+			"expected": "10.00"
+		},
+		{
+			"name": "below zero",
+			"start": 0,
+			"end": -1200,
+			"separator": "comma",
+			"rtl": false,
+			"places": 0,
+			"expected": "-1,200"
+		},
+		{
+			"name": "below zero, right to left",
+			"start": 25,
+			"end": -18,
+			"separator": "comma",
+			"rtl": true,
+			"places": 0,
+			"expected": "‎-18"
+		},
+		{
+			"name": "zero",
+			"start": 500,
+			"end": 0,
+			"separator": "comma",
+			"rtl": false,
+			"places": 0,
+			"expected": "0"
+		},
+		{
+			"name": "long number",
+			"start": 0,
+			"end": 1250000000,
+			"separator": "comma",
+			"rtl": false,
+			"places": 0,
+			"expected": "1,250,000,000"
+		},
+		{
+			"name": "a float keeps no rounding noise",
+			"start": 0,
+			"end": 0.30000000000000004,
+			"separator": "comma",
+			"rtl": false,
+			"places": 1,
+			"expected": "0.3"
+		}
+	],
+	"formats": [
+		{
+			"name": "counting up, no decimals",
+			"start": 0,
+			"end": 12500,
+			"separator": "comma",
+			"rtl": false,
+			"value": 6250.4,
+			"expected": "6,250"
+		},
+		{
+			"name": "counting with decimals",
+			"start": 0,
+			"end": 12500.75,
+			"separator": "period",
+			"rtl": false,
+			"value": 1234.5,
+			"expected": "1.234,50"
+		},
+		{
+			"name": "counting below zero",
+			"start": 0,
+			"end": -1200,
+			"separator": "comma",
+			"rtl": false,
+			"value": -600,
+			"expected": "-600"
+		},
+		{
+			"name": "rounding to zero drops the minus",
+			"start": 0,
+			"end": -1200,
+			"separator": "comma",
+			"rtl": false,
+			"value": -0.4,
+			"expected": "0"
+		},
+		{
+			"name": "right to left minus",
+			"start": 25,
+			"end": -18,
+			"separator": "comma",
+			"rtl": true,
+			"value": -9,
+			"expected": "‎-9"
+		},
+		{
+			"name": "space separator",
+			"start": 0,
+			"end": 12500,
+			"separator": "space",
+			"rtl": false,
+			"value": 1000,
+			"expected": "1 000"
+		}
+	],
+	"numbers": [
+		{
+			"name": "a number",
+			"value": 12500,
+			"expected": 12500
+		},
+		{
+			"name": "a decimal",
+			"value": 4.95,
+			"expected": 4.95
+		},
+		{
+			"name": "a numeric string",
+			"value": "-18",
+			"expected": -18
+		},
+		{
+			"name": "an empty string",
+			"value": "",
+			"expected": 7
+		},
+		{
+			"name": "text",
+			"value": "many",
+			"expected": 7
+		},
+		{
+			"name": "null",
+			"value": null,
+			"expected": 7
+		},
+		{
+			"name": "a boolean",
+			"value": true,
+			"expected": 7
+		}
+	]
+}
