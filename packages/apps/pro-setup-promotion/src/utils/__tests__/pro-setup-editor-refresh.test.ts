@@ -31,7 +31,7 @@ describe( 'pro-setup-editor-refresh', () => {
 			expect(
 				shouldReloadEditorAfterSetupStep( {
 					reload: true,
-					proSetupPromotion: { state: 'install' },
+					proSetupPromotion: { state: 'activate' },
 				} )
 			).toBe( true );
 		} );
@@ -44,7 +44,7 @@ describe( 'pro-setup-editor-refresh', () => {
 			).toBe( true );
 		} );
 
-		it( 'returns false when install promotion is returned', () => {
+		it( 'returns false when activate promotion is returned', () => {
 			expect(
 				shouldReloadEditorAfterSetupStep( {
 					proSetupPromotion: { state: 'activate' },
@@ -77,7 +77,7 @@ describe( 'pro-setup-editor-refresh', () => {
 			expect(
 				isReloadDueToMissingConnectUrl( {
 					reload: true,
-					proSetupPromotion: { state: 'install' },
+					proSetupPromotion: { state: 'activate' },
 				} )
 			).toBe( false );
 		} );

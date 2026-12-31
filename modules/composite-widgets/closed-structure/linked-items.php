@@ -41,8 +41,8 @@ class Linked_Items {
 	/**
 	 * The item whose repeater's `min` and `max` apply: the leader's. An item without a pair isn't counted by them.
 	 *
-	 * @param array                                               $root
-	 * @param array                                               $definition
+	 * @param array                                                 $root
+	 * @param array                                                 $definition
 	 * @param array{element: array, entry: array, container: array} $item
 	 *
 	 * @return array{element: array, entry: array, container: array}|null

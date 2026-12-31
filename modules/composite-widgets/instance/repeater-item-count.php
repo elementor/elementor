@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Sets how many items a repeater's list starts with: the template's items first, then new copies of the repeater's
+ * Sets how many items a repeater's list has: the items already in it first, then new copies of the repeater's
  * prototype after the last one.
  */
 class Repeater_Item_Count {

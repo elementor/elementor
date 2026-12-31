@@ -47,7 +47,7 @@ import { ProSetupBannerCard } from './pro-setup-banner-card';
 const POPOVER_WIDTH = 296;
 const POPOVER_OFFSET_LTR: [ number, number ] = [ -24, 12 ];
 const POPOVER_OFFSET_RTL: [ number, number ] = [ 24, 12 ];
-/** Keeps popover height stable when copy is shorter (e.g. connect vs install). */
+/** Keeps popover height stable when copy is shorter (e.g. connect vs activate). */
 const POPOVER_DESCRIPTION_MIN_HEIGHT = 72;
 const POPOVER_HEADER_MIN_HEIGHT = 48;
 const REST_BASE = 'elementor/v1/pro-setup-promotion';
@@ -415,9 +415,8 @@ export function ProSetupPanelPromo() {
 
 		try {
 			const result = await postCompleteSetup();
-			const action = state === 'install' ? 'install' : 'activate';
 
-			trackProSetupPromotionResult( state, 'success', action );
+			trackProSetupPromotionResult( state, 'success', 'activate' );
 
 			if ( shouldReloadEditorAfterSetupStep( result ) ) {
 				if ( isReloadDueToMissingConnectUrl( result ) ) {
@@ -434,7 +433,7 @@ export function ProSetupPanelPromo() {
 		} catch ( error ) {
 			const message = getSetupRequestErrorMessage( error );
 
-			trackProSetupPromotionResult( state, 'error', state === 'install' ? 'install' : 'activate', message );
+			trackProSetupPromotionResult( state, 'error', 'activate', message );
 
 			notify( {
 				type: 'error',

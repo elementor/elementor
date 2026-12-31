@@ -17,7 +17,6 @@ use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
-use Elementor\Modules\CompositeWidgets\Mcp\Widget_Item_Insert;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Root_Update;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
@@ -73,7 +72,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	protected function get_definition(): Ability_Definition {
 		return new Ability_Definition(
 			__( 'Manage Elements', 'elementor' ),
-			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, native-shape interactions, and on composite widget roots, widget presets and widget-level settings via widget: { presets, settings } (unspecified keys stay; null resets to default); action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy; action=add_item adds an item at the end of a composite widget\'s repeater (element_id is the widget root, repeater is the repeater id), also when the list is empty, and returns it as new_element_id. Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
+			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, native-shape interactions, and on composite widget roots, widget presets, widget-level settings and repeater item counts via widget: { presets, settings, items } (unspecified keys stay; null resets a preset or setting to default); action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy. Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
 			'elementor',
 			[
 				'type' => 'object',
@@ -91,11 +90,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								],
 								'new_element_id' => [
 									'type' => 'string',
-									'description' => 'Only for action=duplicate and action=add_item: the id of the new copy or item. Use it to edit the copy instead of the source.',
+									'description' => 'Only for action=duplicate: the id of the new copy. Use it to edit the copy instead of the source.',
 								],
 								'linked_items' => [
 									'type' => 'array',
-									'description' => 'Items of the repeaters linked to this item\'s repeater ("follows") that the operation also added, duplicated, moved or deleted. Don\'t repeat the operation on them.',
+									'description' => 'Items of the repeaters linked to this item\'s repeater ("follows") that the operation also duplicated, moved or deleted. Don\'t repeat the operation on them.',
 									'items' => [
 										'type' => 'object',
 										'properties' => [
@@ -104,6 +103,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 											'new_element_id' => [ 'type' => 'string' ],
 										],
 									],
+								],
+								'widget' => [
+									'type' => 'object',
+									'description' => 'Only for action=update with widget.items that added items: added_items has the repeater id and element_id of each new item. Use the ids to edit or move them.',
 								],
 								'warnings' => [
 									'type' => 'array',
@@ -149,7 +152,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 							'properties' => [
 								'action' => [
 									'type' => 'string',
-									'enum' => [ 'update', 'delete', 'move', 'duplicate', Widget_Item_Insert::ACTION ],
+									'enum' => [ 'update', 'delete', 'move', 'duplicate' ],
 								],
 								'element_id' => [ 'type' => 'string' ],
 								'settings' => [
@@ -182,7 +185,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								],
 								'widget' => [
 									'type' => 'object',
-									'description' => 'update only, composite widget roots only: update a placed widget\'s presets and/or widget-level settings without changing its parts or local styles. Unspecified keys stay as they are; set a key to null to reset it to its default.',
+									'description' => 'update only, composite widget roots only: update a placed widget\'s presets and widget-level settings, or add repeater items, without changing its existing parts or local styles. Unspecified keys stay as they are; set a preset or setting to null to reset it to its default.',
 									'properties' => [
 										'presets' => [
 											'type' => 'object',
@@ -192,11 +195,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 											'type' => 'object',
 											'description' => 'Map of widget setting key to plain value (or null to reset to default). Read setting keys and schemas from elementor://composite-widgets.',
 										],
+										'items' => [
+											'type' => 'object',
+											'description' => 'Map of repeater id to the total number of items its list should have. Missing items are added after the last one with the widget\'s default content, also to an empty list. A lower count than the current one is an error: use action=delete on an item instead. Read repeater ids, min and max from elementor://composite-widgets.',
+										],
 									],
-								],
-								Widget_Item_Insert::REPEATER_KEY => [
-									'type' => 'string',
-									'description' => 'add_item only: the id of the repeater to add an item to, from the widget\'s "repeaters" in elementor://composite-widgets. The item starts with the widget\'s default content; to reorder it, use move on new_element_id.',
 								],
 								'new_parent_id' => [
 									'type' => 'string',
@@ -402,11 +405,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			case 'update':
 				return $this->apply_update( $document, $tree, $element_id, $operation );
 			case 'delete':
+				return $this->apply_delete( $tree, $element_id );
 			case 'move':
+				return $this->apply_move( $tree, $element_id, $operation );
 			case 'duplicate':
-				return $this->apply_structure_edit( $tree, $action, $element_id, $operation );
-			case Widget_Item_Insert::ACTION:
-				return $this->apply_add_item( $tree, $element_id, $operation );
+				return $this->apply_duplicate( $tree, $element_id );
 			default:
 				return new \WP_Error(
 					'invalid_input',
@@ -463,7 +466,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	private function reject_closed_structure_edit( array $tree, string $action, string $element_id, array $operation ): ?\WP_Error {
 		$closed_structure = $this->get_closed_structure();
 
-		if ( ! $closed_structure || in_array( $action, [ 'update', Widget_Item_Insert::ACTION ], true ) ) {
+		if ( ! $closed_structure || 'update' === $action ) {
 			return null;
 		}
 
@@ -481,64 +484,21 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	}
 
 	/**
-	 * A repeater item changes together with its paired items in the repeaters linked to its own, or not at all.
+	 * @return array{tree: array, linked_items: array[]}|\WP_Error
 	 */
-	private function apply_structure_edit( array $tree, string $action, string $element_id, array $operation ) {
-		$outcome = $this->apply_single_structure_edit( $tree, $action, $element_id, $operation );
+	private function apply_linked_item_edits( array $tree, array $new_tree, string $action, string $element_id ) {
 		$closed_structure = $this->get_closed_structure();
 
-		if ( ! $closed_structure || is_wp_error( $outcome ) || ! empty( $outcome['no_change'] ) ) {
-			return $outcome;
+		if ( ! $closed_structure ) {
+			return [
+				'tree' => $new_tree,
+				'linked_items' => [],
+			];
 		}
 
-		foreach ( $closed_structure->get_linked_item_ids( $tree, $element_id ) as $repeater_id => $linked_id ) {
-			$linked_operation = 'move' === $action
-				? $closed_structure->get_linked_item_move( $outcome['tree'], $element_id, $linked_id ) ?? []
-				: [];
-			$linked_outcome = $this->apply_single_structure_edit( $outcome['tree'], $action, $linked_id, $linked_operation );
+		$edit = $closed_structure->apply_linked_item_edits( $tree, $new_tree, $action, $element_id, $this->get_mutator() );
 
-			if ( is_wp_error( $linked_outcome ) ) {
-				return $linked_outcome;
-			}
-
-			if ( ! empty( $linked_outcome['no_change'] ) ) {
-				return array_merge( $linked_outcome, [ 'tree' => $tree ] );
-			}
-
-			$outcome = $this->merge_linked_outcome( $outcome, $linked_outcome, (string) $repeater_id, $linked_id );
-		}
-
-		return $outcome;
-	}
-
-	private function apply_single_structure_edit( array $tree, string $action, string $element_id, array $operation ) {
-		switch ( $action ) {
-			case 'delete':
-				return $this->apply_delete( $tree, $element_id );
-			case 'move':
-				return $this->apply_move( $tree, $element_id, $operation );
-			default:
-				return $this->apply_duplicate( $tree, $element_id );
-		}
-	}
-
-	private function merge_linked_outcome( array $outcome, array $linked_outcome, string $repeater_id, string $linked_id ): array {
-		$linked_item = [
-			'repeater' => $repeater_id,
-			'element_id' => $linked_id,
-		];
-
-		if ( isset( $linked_outcome['new_element_id'] ) ) {
-			$linked_item['new_element_id'] = $linked_outcome['new_element_id'];
-			$outcome['event_metadata'] = array_merge_recursive( $outcome['event_metadata'], $linked_outcome['event_metadata'] );
-		}
-
-		$outcome['tree'] = $linked_outcome['tree'];
-		$outcome['warnings']->merge( $linked_outcome['warnings'] );
-		$outcome['omitted'] = array_merge( $outcome['omitted'] ?? [], $linked_outcome['omitted'] ?? [] );
-		$outcome['linked_items'][] = $linked_item;
-
-		return $outcome;
+		return is_wp_error( $edit ) ? $this->to_public_error( $edit ) : $edit;
 	}
 
 	private function apply_delete( array $tree, string $element_id ) {
@@ -547,15 +507,28 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $skipped;
 		}
 
-		$removed_element = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$new_tree = $this->get_mutator()->remove( $tree, $element_id );
 		if ( is_wp_error( $new_tree ) ) {
 			return $this->to_public_error( $new_tree );
 		}
 
+		$edit = $this->apply_linked_item_edits( $tree, $new_tree, 'delete', $element_id );
+		if ( is_wp_error( $edit ) ) {
+			return $edit;
+		}
+
+		$interactions_applier = new Interactions_Applier( $this->get_plain_values_resolver() );
+		$warnings = Warnings_Bag::make();
+
+		foreach ( array_merge( [ $element_id ], array_column( $edit['linked_items'], 'element_id' ) ) as $removed_id ) {
+			$removed_element = $this->get_mutator()->find_by_id( $tree, $removed_id );
+			$warnings->merge( $interactions_applier->warn_about_removed_element( $removed_element ?? [], $tree ) );
+		}
+
 		return [
-			'tree' => $new_tree,
-			'warnings' => ( new Interactions_Applier( $this->get_plain_values_resolver() ) )->warn_about_removed_element( $removed_element ?? [], $tree ),
+			'tree' => $edit['tree'],
+			'warnings' => $warnings,
+			'linked_items' => $edit['linked_items'],
 		];
 	}
 
@@ -570,50 +543,14 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $this->to_public_error( $duplicate_result );
 		}
 
-		return $this->finish_insert( $tree, $duplicate_result['tree'], [ (string) $duplicate_result['new_element_id'] ] );
-	}
-
-	private function apply_add_item( array $tree, string $element_id, array $operation ) {
-		$new_tree = $tree;
-		$index = $this->get_mutator()->build_ref_index( $new_tree, $element_id );
-
-		if ( empty( $index ) ) {
-			return new \WP_Error( 'elementor_not_found', __( 'Element not found.', 'elementor' ) );
+		$edit = $this->apply_linked_item_edits( $tree, $duplicate_result['tree'], 'duplicate', $element_id );
+		if ( is_wp_error( $edit ) ) {
+			return $edit;
 		}
 
-		$added = Widget_Item_Insert::apply(
-			$index[ $element_id ],
-			$element_id,
-			$operation[ Widget_Item_Insert::REPEATER_KEY ] ?? null,
-			$this->get_widget_registry()
-		);
+		$new_tree = $edit['tree'];
+		$new_element_ids = array_merge( [ (string) $duplicate_result['new_element_id'] ], array_column( $edit['linked_items'], 'new_element_id' ) );
 
-		if ( is_wp_error( $added ) ) {
-			return $added;
-		}
-
-		$outcome = $this->finish_insert( $tree, $new_tree, array_merge( [ $added['new_item_id'] ], array_values( $added['linked_item_ids'] ) ) );
-
-		if ( is_wp_error( $outcome ) || ! empty( $outcome['no_change'] ) ) {
-			return $outcome;
-		}
-
-		foreach ( $added['linked_item_ids'] as $repeater_id => $linked_id ) {
-			$outcome['linked_items'][] = [
-				'repeater' => (string) $repeater_id,
-				'new_element_id' => $linked_id,
-			];
-		}
-
-		return $outcome;
-	}
-
-	/**
-	 * @param array    $tree
-	 * @param array    $new_tree
-	 * @param string[] $new_element_ids The inserted element first, then the ones inserted with it.
-	 */
-	private function finish_insert( array $tree, array $new_tree, array $new_element_ids ) {
 		$form_structure_error = $this->reject_new_single_instance_violations( $tree, $new_tree );
 		if ( $form_structure_error ) {
 			return $form_structure_error;
@@ -633,7 +570,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		}
 
 		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
-			->reconcile( $nesting['tree'], null, null, $new_element_ids[0] );
+			->reconcile( $nesting['tree'], $tree );
 
 		$warnings = $this->build_nesting_warnings( array_merge( $nesting['omitted'], $submenu['omitted'] ) );
 
@@ -645,9 +582,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			'tree' => $submenu['nodes'],
 			'warnings' => $warnings,
 			'omitted' => array_merge( $nesting['omitted'], $submenu['omitted'] ),
-			'new_element_id' => $new_element_ids[0],
+			'new_element_id' => $duplicate_result['new_element_id'],
+			'linked_items' => $edit['linked_items'],
 			'event_metadata' => [
-				'inserted_element_types' => array_merge( ...array_map(
+				'duplicated_element_types' => array_merge( ...array_map(
 					fn ( string $id ) => $this->collect_element_types( $this->get_mutator()->find_by_id( $new_tree, $id ) ?? [] ),
 					$new_element_ids
 				) ),
@@ -658,12 +596,16 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	private function build_operation_success_fields( string $action, string $element_id, array $outcome ): array {
 		$fields = [ 'element_id' => $element_id ];
 
-		if ( array_key_exists( 'new_element_id', $outcome ) ) {
+		if ( 'duplicate' === $action && array_key_exists( 'new_element_id', $outcome ) ) {
 			$fields['new_element_id'] = $outcome['new_element_id'];
 		}
 
 		if ( ! empty( $outcome['linked_items'] ) ) {
 			$fields['linked_items'] = $outcome['linked_items'];
+		}
+
+		if ( ! empty( $outcome['widget'] ) ) {
+			$fields['widget'] = $outcome['widget'];
 		}
 
 		if ( ! empty( $outcome['omitted'] ) ) {
@@ -711,6 +653,13 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $this->to_public_error( $new_tree );
 		}
 
+		$edit = $this->apply_linked_item_edits( $tree, $new_tree, 'move', $element_id );
+		if ( is_wp_error( $edit ) ) {
+			return $edit;
+		}
+
+		$new_tree = $edit['tree'];
+
 		$form_structure_error = $this->reject_new_single_instance_violations( $tree, $new_tree );
 		if ( $form_structure_error ) {
 			return $form_structure_error;
@@ -732,6 +681,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		return [
 			'tree' => $new_tree,
 			'warnings' => Warnings_Bag::make(),
+			'linked_items' => $edit['linked_items'],
 		];
 	}
 
@@ -903,6 +853,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		$applied_classes      = [];
 		$variable_connections = [];
 		$interactions_events  = [];
+		$widget_fields        = [];
 
 		if ( null !== $interactions ) {
 			if ( ! is_array( $interactions ) ) {
@@ -969,6 +920,12 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				return $widget_result['error'];
 			}
 			$warnings->merge( $widget_result['warnings'] );
+			$widget_fields = $widget_result['result'];
+
+			$form_structure_error = $this->reject_new_single_instance_violations( $tree_before, $tree );
+			if ( $form_structure_error ) {
+				return $form_structure_error;
+			}
 		}
 
 		if ( ! empty( $editor_settings ) ) {
@@ -1013,6 +970,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			'tree'           => $tree,
 			'warnings'       => $warnings,
 			'omitted'        => array_merge( $submenu['omitted'], $nesting['omitted'] ),
+			'widget'         => $widget_fields,
 			'event_metadata' => [
 				'element_id'           => $element_id,
 				'element_type'         => (string) $element_type,
@@ -1245,8 +1203,8 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		foreach ( $pending_events as $meta ) {
 			$action = $meta['action'] ?? '';
 
-			if ( in_array( $action, [ 'duplicate', Widget_Item_Insert::ACTION ], true ) ) {
-				foreach ( $meta['inserted_element_types'] ?? [] as $element_name ) {
+			if ( 'duplicate' === $action ) {
+				foreach ( $meta['duplicated_element_types'] ?? [] as $element_name ) {
 					Mcp_Event_Dispatcher::emit( 'element_added', [
 						'element_name' => $element_name,
 					] );
