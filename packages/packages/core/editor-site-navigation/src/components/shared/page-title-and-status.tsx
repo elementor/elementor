@@ -31,6 +31,10 @@ const statusChipConfig: Record< string, StatusChipConfig > = {
 		color: 'default',
 		label: __( 'Private', 'elementor' ),
 	},
+	trash: {
+		color: 'default',
+		label: __( 'Trash', 'elementor' ),
+	},
 };
 
 export function getStatusChipConfig( status: string ): StatusChipConfig {
