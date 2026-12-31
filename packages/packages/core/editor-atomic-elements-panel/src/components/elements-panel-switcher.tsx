@@ -7,7 +7,7 @@ import {
 } from '@elementor/editor-elements-panel';
 import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
 import { AtomIcon } from '@elementor/icons';
-import { ToggleButton, ToggleButtonGroup, Tooltip, useTheme } from '@elementor/ui';
+import { ToggleButton, ToggleButtonGroup, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../consts';
@@ -27,7 +27,6 @@ const FOCUS_HANDOFF_TTL_MS = 1000;
 let pendingFocus: { value: ElementsPanelSelection; at: number } | null = null;
 
 export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanelSwitcherProps ) {
-	const isRtl = 'rtl' === useTheme().direction;
 	const groupRef = useRef< HTMLDivElement >( null );
 
 	useEffect( () => {
@@ -108,8 +107,8 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 				},
 			} }
 		>
-			{ /* Each tooltip opens away from the switcher, so it covers neither the other option nor the panel below. */ }
-			<Tooltip title={ __( 'Atomic', 'elementor' ) } placement={ isRtl ? 'right' : 'left' }>
+			{ /* The tooltips open above the switcher so they don't cover the panel tabs below it. */ }
+			<Tooltip title={ __( 'Atomic', 'elementor' ) } placement="top">
 				<ToggleButton
 					value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
 					data-guided-tour="atomic-elements-switch"
@@ -118,7 +117,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 					<AtomIcon sx={ { fontSize: ICON_SIZE } } />
 				</ToggleButton>
 			</Tooltip>
-			<Tooltip title={ __( 'Classic', 'elementor' ) } placement={ isRtl ? 'left' : 'right' }>
+			<Tooltip title={ __( 'Classic', 'elementor' ) } placement="top">
 				<ToggleButton
 					value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
 					data-guided-tour="legacy-elements-switch"
