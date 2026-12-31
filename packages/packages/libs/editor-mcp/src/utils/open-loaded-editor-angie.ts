@@ -1,5 +1,5 @@
 import { type AngiePrompt } from '../types/open-angie-request';
-import { formatAngiePromptAsText, toAngiePrompt } from './format-angie-prompt';
+import { formatAgentContext, formatAngiePromptAsText, toAngiePrompt } from './format-angie-prompt';
 
 const getLoadedEditorAngie = () => {
 	return window.elementorV2?.editorAngie?.openAngie;
@@ -19,7 +19,14 @@ export const openLoadedEditorAngie = ( input: string | AngiePrompt | undefined )
 	const request = agentContext
 		? {
 				prompt,
-				sdk: { context: agentContext },
+				// An attachment, not `context`: Angie keeps `context` for every later message, also after a
+				// new chat, so a stale element ID would reach requests that are not about that element.
+				sdk: {
+					contextAttachment: {
+						label: `Editor: ${ agentContext.entryPoint }`,
+						content: formatAgentContext( agentContext ),
+					},
+				},
 				plugin: { prompt: formatAngiePromptAsText( angiePrompt ) },
 		  }
 		: { prompt };
