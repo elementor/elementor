@@ -19,13 +19,40 @@ class Test_Flex_Property_Converter extends TestCase {
 		$this->context   = new Conversion_Context( [] );
 	}
 
-	public function test_convert__none_keyword_maps_to_0_1_auto() {
+	public function test_convert__none_keyword_maps_to_0_0_auto() {
 		// Act.
 		$result = $this->converter->convert( $this->context, $this->rule( 'none' ) );
 
 		// Assert.
 		$this->assertTrue( $result );
+		$this->assertFlex( 0, 0, 'auto', 'custom' );
+	}
+
+	public function test_convert__initial_keyword_maps_to_0_1_auto() {
+		// Act.
+		$result = $this->converter->convert( $this->context, $this->rule( 'initial' ) );
+
+		// Assert.
+		$this->assertTrue( $result );
 		$this->assertFlex( 0, 1, 'auto', 'custom' );
+	}
+
+	public function test_convert__two_numbers_are_grow_and_shrink() {
+		// Act.
+		$result = $this->converter->convert( $this->context, $this->rule( '1 0' ) );
+
+		// Assert.
+		$this->assertTrue( $result );
+		$this->assertFlex( 1.0, 0.0, 0, 'px' );
+	}
+
+	public function test_convert__two_equal_numbers_are_grow_and_shrink() {
+		// Act.
+		$result = $this->converter->convert( $this->context, $this->rule( '1 1' ) );
+
+		// Assert.
+		$this->assertTrue( $result );
+		$this->assertFlex( 1.0, 1.0, 0, 'px' );
 	}
 
 	public function test_convert__auto_keyword_maps_to_1_1_auto() {
