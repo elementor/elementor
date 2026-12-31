@@ -72,7 +72,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	protected function get_definition(): Ability_Definition {
 		return new Ability_Definition(
 			__( 'Manage Elements', 'elementor' ),
-			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, native-shape interactions, and on composite widget roots, widget presets and widget-level settings via widget: { presets, settings } (unspecified keys stay; null resets to default); action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy. Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
+			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, native-shape interactions, and on composite widget roots, widget presets, widget-level settings and repeater item counts via widget: { presets, settings, items } (unspecified keys stay; null resets a preset or setting to default); action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy. Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
 			'elementor',
 			[
 				'type' => 'object',
@@ -91,6 +91,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								'new_element_id' => [
 									'type' => 'string',
 									'description' => 'Only for action=duplicate: the id of the new copy. Use it to edit the copy instead of the source.',
+								],
+								'widget' => [
+									'type' => 'object',
+									'description' => 'Only for action=update with widget.items that added items: added_items has the repeater id and element_id of each new item. Use the ids to edit or move them.',
 								],
 								'warnings' => [
 									'type' => 'array',
@@ -169,7 +173,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								],
 								'widget' => [
 									'type' => 'object',
-									'description' => 'update only, composite widget roots only: update a placed widget\'s presets and/or widget-level settings without changing its parts or local styles. Unspecified keys stay as they are; set a key to null to reset it to its default.',
+									'description' => 'update only, composite widget roots only: update a placed widget\'s presets and widget-level settings, or add repeater items, without changing its existing parts or local styles. Unspecified keys stay as they are; set a preset or setting to null to reset it to its default.',
 									'properties' => [
 										'presets' => [
 											'type' => 'object',
@@ -178,6 +182,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 										'settings' => [
 											'type' => 'object',
 											'description' => 'Map of widget setting key to plain value (or null to reset to default). Read setting keys and schemas from elementor://composite-widgets.',
+										],
+										'items' => [
+											'type' => 'object',
+											'description' => 'Map of repeater id to the total number of items its list should have. Missing items are added after the last one with the widget\'s default content, also to an empty list. A lower count than the current one is an error: use action=delete on an item instead. Read repeater ids, min and max from elementor://composite-widgets.',
 										],
 									],
 								],
@@ -538,6 +546,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			$fields['new_element_id'] = $outcome['new_element_id'];
 		}
 
+		if ( ! empty( $outcome['widget'] ) ) {
+			$fields['widget'] = $outcome['widget'];
+		}
+
 		if ( ! empty( $outcome['omitted'] ) ) {
 			$fields['omitted'] = $this->to_public_omitted( $outcome['omitted'] );
 		}
@@ -775,6 +787,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		$applied_classes      = [];
 		$variable_connections = [];
 		$interactions_events  = [];
+		$widget_fields        = [];
 
 		if ( null !== $interactions ) {
 			if ( ! is_array( $interactions ) ) {
@@ -841,6 +854,12 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				return $widget_result['error'];
 			}
 			$warnings->merge( $widget_result['warnings'] );
+			$widget_fields = $widget_result['result'];
+
+			$form_structure_error = $this->reject_new_single_instance_violations( $tree_before, $tree );
+			if ( $form_structure_error ) {
+				return $form_structure_error;
+			}
 		}
 
 		if ( ! empty( $editor_settings ) ) {
@@ -885,6 +904,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			'tree'           => $tree,
 			'warnings'       => $warnings,
 			'omitted'        => array_merge( $submenu['omitted'], $nesting['omitted'] ),
+			'widget'         => $widget_fields,
 			'event_metadata' => [
 				'element_id'           => $element_id,
 				'element_type'         => (string) $element_type,

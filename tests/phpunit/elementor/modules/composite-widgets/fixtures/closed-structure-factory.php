@@ -21,6 +21,10 @@ class Closed_Structure_Factory {
 	const LIST_MAX_ITEMS = 3;
 
 	public static function make(): Closed_Structure {
+		return new Closed_Structure( self::make_registry() );
+	}
+
+	public static function make_registry(): Widgets_Definitions_Registry {
 		$registry = new Widgets_Definitions_Registry(
 			Widget_Definition_Validator::make(),
 			new Definition_Migrator( Migrations_Orchestrator::make() )
@@ -32,7 +36,7 @@ class Closed_Structure_Factory {
 			}
 		}
 
-		return new Closed_Structure( $registry );
+		return $registry;
 	}
 
 	private static function definition(): array {

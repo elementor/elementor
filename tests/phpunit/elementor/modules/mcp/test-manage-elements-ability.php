@@ -2355,6 +2355,37 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertSame( Closed_Structure::ERROR_CODE, $result['results'][0]['code'] );
 	}
 
+	public function test_execute__fills_an_emptied_repeater_with_widget_items_and_moves_a_new_item() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$list = $this->given_list_widget_on_document( $post_id, 0 );
+		$ability = $this->make_ability_with_widget_registry( Closed_Structure_Factory::make_registry() );
+
+		// Act.
+		$added = $ability->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'update', 'element_id' => $list['root'], 'widget' => [ 'items' => [ 'items' => 2 ] ] ],
+			],
+		] );
+		[ $first_id, $second_id ] = array_column( $added['results'][0]['widget']['added_items'], 'element_id' );
+		$moved = $ability->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'move', 'element_id' => $second_id, 'new_parent_id' => $list['container'], 'index' => 0 ],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( 'ok', $added['status'], wp_json_encode( $added['results'] ) );
+		$this->assertSame( 'ok', $moved['status'], wp_json_encode( $moved['results'] ) );
+
+		$items = $this->find_element_in_document( $post_id, $list['container'] )['elements'];
+		$this->assertSame( [ $second_id, $first_id ], array_column( $items, 'id' ) );
+		$this->assertSame( 'item_title', $items[0]['elements'][0]['part'] );
+	}
+
 	public function test_execute__updates_widget_preset_and_keeps_parts_and_local_styles() {
 		// Arrange.
 		$this->act_as_admin();
@@ -2634,11 +2665,11 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 	/**
 	 * @return array{root: string, container: string, items: string[]}
 	 */
-	private function given_list_widget_on_document( int $post_id ): array {
+	private function given_list_widget_on_document( int $post_id, int $item_count = 2 ): array {
 		$ids = [
 			'root' => $this->random_element_id(),
 			'container' => $this->random_element_id(),
-			'items' => [ $this->random_element_id(), $this->random_element_id() ],
+			'items' => $item_count ? array_map( fn () => $this->random_element_id(), range( 1, $item_count ) ) : [],
 		];
 
 		$items = array_map( fn ( string $item_id ) => [

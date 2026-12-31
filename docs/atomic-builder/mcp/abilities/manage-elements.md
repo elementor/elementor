@@ -48,7 +48,7 @@ Requires at least one of `settings`, `editor_settings`, `style`, `classes`, `int
 | `style` | Raw CSS declarations; `null` resets a property |
 | `style_apply_mode` | `patch` (default) or `replace`. Same rules as [manage-classes update mode](manage-classes.md#update-mode): `replace` rewrites only the breakpoints present in `style`, and `""` with `replace` clears every local variant. V3 widgets: `replace` clears every style setting the widget exposes, on all breakpoints |
 | `classes` | Array of global class **labels** to attach (prepended to existing) |
-| `widget` | Composite widget roots only: `{ presets?: { <preset id>: <option id> \| null }, settings?: { <setting key>: <plain value> \| null } }`. Merges onto stored choices and settings; `null` resets a key to its default without changing parts or local styles |
+| `widget` | Composite widget roots only: `{ presets?: { <preset id>: <option id> \| null }, settings?: { <setting key>: <plain value> \| null }, items?: { <repeater id>: <total count> } }`. Merges onto stored choices and settings; `null` resets a preset or setting to its default. `items` adds repeater items. Existing parts and local styles don't change |
 
 Schema source: `elementor/get-widget-schemas` for the element's widget type.
 
@@ -69,9 +69,15 @@ Clones the element subtree with fresh IDs, inserted immediately after the source
 
 ### Composite widgets (`e_composite_widgets`)
 
-A widget's parts are closed: only `update` works on them. Repeater items are the exception: an item root (`repeater` in `get-page-structure`) can be deleted or duplicated within the repeater's `min` and `max`, and moved inside its own list (`new_parent_id` = the container part's element ID). The rule lives in `Closed_Structure::get_structure_edit_error()`.
+A widget's parts are closed: only `update` works on them. Repeater items are the exception: an item root (`repeater` in `get-page-structure`) can be deleted or duplicated within the repeater's `min` and `max`, and moved inside its own list (`new_parent_id` = the container part's element ID). Add items with `widget: { items }` on the widget root. The rule lives in `Closed_Structure::get_structure_edit_error()`.
 
 On a widget root (the element carrying `widget` in `get-page-structure`), `action: update` accepts `widget: { presets, settings }` to switch preset options or change widget-level settings after insertion. Values use the same plain shape as `element_config.<id>.presets` / `.settings` and `get-page-structure`. Unspecified keys stay as they are, `null` resets a key to its default, and unknown presets/options/settings or invalid values are skipped with the same warnings as at insertion (`widget_preset_not_found`, `widget_preset_option_not_found`, `widget_setting_not_found`, `widget_setting_invalid`). Sending `widget` on a non-widget element or a widget part fails with `elementor_invalid_widget_instance`.
+
+`widget: { items: { <repeater id>: <total count> } }` adds repeater items, with the same shape as `element_config.<id>.items`. Missing items are built from the repeater's prototype, like the editor's Add button, and go after the last item; an empty list works too. The same count changes nothing. A lower count, an unknown repeater, a count outside `min` and `max`, or a list whose container part is hidden fails the whole operation with `elementor_invalid_widget_instance`: a count never removes content, so remove items with `action: delete`. The operation result lists the new items:
+
+```json
+{ "element_id": "<widget root>", "widget": { "added_items": [ { "repeater": "features", "element_id": "abc456" } ] } }
+```
 
 ### Output (success)
 
@@ -105,7 +111,7 @@ Settings merge uses `Element_Config_Applier` + `Plain_Values_Resolver`. Class at
 - `elementor_not_found` — element or document not found
 - `elementor_widget_structure_closed` — a structural edit inside a composite widget, or a repeater item moved out of its list
 - `elementor_widget_repeater_limit` — deleting or duplicating a repeater item would go below `min` or above `max`
-- `elementor_invalid_widget_instance` — `widget` sent on a non-widget element, a widget part, an unregistered widget root, or with an invalid shape / over-limit settings
+- `elementor_invalid_widget_instance` — `widget` sent on a non-widget element, a widget part, an unregistered widget root, or with an invalid shape / over-limit settings / invalid `items`
 
 ## Extension
 

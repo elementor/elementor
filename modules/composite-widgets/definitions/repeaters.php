@@ -125,7 +125,7 @@ class Repeaters {
 		return array_values( array_unique( $names ) );
 	}
 
-	private static function find_part( array $root, string $part ): ?array {
+	public static function find_part( array $root, string $part ): ?array {
 		$found = null;
 
 		Template_Parts::walk( $root, function ( array &$element, string $element_part ) use ( $part, &$found ) {
