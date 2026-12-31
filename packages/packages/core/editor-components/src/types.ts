@@ -10,9 +10,18 @@ export type ComponentId = number;
 
 export type Component = PublishedComponent | UnpublishedComponent;
 
+export type ComponentNestingFlags = {
+	hasMenu: boolean;
+	hasMenuOutsideSubmenus: boolean;
+	hasLink: boolean;
+};
+
 export type PublishedComponent = BaseComponent & {
 	id: number;
 	isArchived?: boolean;
+	hasMenu?: boolean;
+	hasMenuOutsideSubmenus?: boolean;
+	hasLink?: boolean;
 };
 
 export type OriginalElementData = {

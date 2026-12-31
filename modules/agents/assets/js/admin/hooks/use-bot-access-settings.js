@@ -9,10 +9,11 @@ import {
 	TARGET_TYPE_BUTTON,
 	TARGET_TYPE_CHECKBOX,
 } from '../analytics/agent-ready-events';
-import { trackBotPermissionChanged, trackCustomCrawlerAdded, trackFeatureToggled } from '../analytics/track-agent-ready-event';
+import { trackBotPermissionChanged, trackCustomCrawlerAdded, trackCustomCrawlerRemoved, trackFeatureToggled } from '../analytics/track-agent-ready-event';
 import { saveAgentReadySettings } from '../api';
 import {
 	addBot as addBotToList,
+	removeBot as removeBotFromList,
 	setColumn as setColumnValue,
 	setRow as setRowValue,
 	toSettingsBots,
@@ -104,6 +105,31 @@ export const useBotAccessSettings = ( initialState ) => {
 		return saveSettings( isEnabled, addBotToList( bots, token, catalogTokens ) );
 	};
 
+	const removeBot = ( token ) => {
+		const previousBots = bots;
+		const nextBots = removeBotFromList( bots, token );
+
+		setSaveError( '' );
+		setIsSaving( true );
+
+		return saveAgentReadySettings( {
+			[ BOT_ACCESS_SETTINGS_KEY ]: {
+				enabled: isEnabled,
+				bots: toSettingsBots( nextBots ),
+			},
+		} )
+			.then( () => {
+				setBots( nextBots );
+				trackCustomCrawlerRemoved( { crawlerToken: token } );
+			} )
+			.catch( ( reason ) => {
+				setBots( previousBots );
+				setSaveError( getSaveErrorMessage( reason ) );
+				throw reason;
+			} )
+			.finally( () => setIsSaving( false ) );
+	};
+
 	return {
 		addBot,
 		bots,
@@ -111,6 +137,7 @@ export const useBotAccessSettings = ( initialState ) => {
 		hasPhysicalFile,
 		isEnabled: isEnabled && ! unavailableReason,
 		isSaving,
+		removeBot,
 		saveError,
 		setColumn,
 		setIsEnabled,
