@@ -37,6 +37,13 @@ describe( 'PageTitleAndStatus', () => {
 		expect( screen.getByText( 'Private' ) ).toBeInTheDocument();
 	} );
 
+	it( 'renders a trash status badge label', () => {
+		render( <PageTitleAndStatus status="trash" title="Trash test" /> );
+
+		expect( screen.getByText( 'Trash' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'trash' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'humanizes unknown plugin statuses in the badge label', () => {
 		render( <PageTitleAndStatus status="in-progress" title="Plugin post" /> );
 
