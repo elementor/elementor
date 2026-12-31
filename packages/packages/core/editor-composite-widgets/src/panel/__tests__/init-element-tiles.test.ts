@@ -69,6 +69,14 @@ describe( 'initElementTiles', () => {
 		} );
 	} );
 
+	it( 'should pass the New badge version on for the panel to compare', () => {
+		// Act.
+		const tile = toTile( createDefinition( ICON_BUTTON_ID, { new_until_version: '4.5' } ) );
+
+		// Assert.
+		expect( tile.newUntilVersion ).toBe( '4.5' );
+	} );
+
 	it( 'should list the rotating headline under Interactive', () => {
 		// Act.
 		const tile = toTile( createDefinition( ROTATING_HEADLINE_ID ) );

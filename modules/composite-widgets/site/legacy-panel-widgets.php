@@ -5,6 +5,7 @@ namespace Elementor\Modules\CompositeWidgets\Site;
 use Elementor\Elements_Manager;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Utils;
 
@@ -109,6 +110,7 @@ class Legacy_Panel_Widgets {
 				'compositeWidgetId' => $definition['id'],
 			],
 			'disabled' => empty( $definition['insertable'] ),
+			'new_until_version' => $definition[ Module::EDITOR_NEW_UNTIL_VERSION_KEY ] ?? '',
 		];
 	}
 }

@@ -324,7 +324,35 @@ describe( 'groupWidgets', () => {
 				title: buildCompositeWidgetId( 'icon-button' ),
 				custom: { compositeWidgetId: buildCompositeWidgetId( 'icon-button' ) },
 				favoritable: false,
+				isNew: false,
 			} );
+		} );
+
+		it( 'should mark registered tiles as new by the same version rule as widgets', () => {
+			// Arrange.
+			( window as unknown as { elementor: unknown } ).elementor = { config: { version: '4.5.2' } };
+
+			// Act.
+			const groups = groupWidgets(
+				{},
+				[],
+				[
+					{ ...registered( buildCompositeWidgetId( 'card' ), 'basic' ), newUntilVersion: '4.5' },
+					{ ...registered( buildCompositeWidgetId( 'icon-button' ), 'basic' ), newUntilVersion: '4.4' },
+					registered( buildCompositeWidgetId( 'badge', 'widgets', 'acme' ), 'basic' ),
+				]
+			);
+			delete ( window as { elementor?: unknown } ).elementor;
+
+			// Assert.
+			const isNew = Object.fromEntries( groups[ 0 ].tiles.map( ( tile ) => [ tile.widgetType, tile.isNew ] ) );
+
+			expect( isNew ).toEqual( {
+				[ buildCompositeWidgetId( 'card' ) ]: true,
+				[ buildCompositeWidgetId( 'icon-button' ) ]: false,
+				[ buildCompositeWidgetId( 'badge', 'widgets', 'acme' ) ]: false,
+			} );
+			expect( groups[ 0 ].tiles.some( ( tile ) => 'newUntilVersion' in tile ) ).toBe( false );
 		} );
 
 		it( 'should find registered tiles by their keywords', () => {

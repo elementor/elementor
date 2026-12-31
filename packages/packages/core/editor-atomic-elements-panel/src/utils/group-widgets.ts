@@ -114,9 +114,9 @@ export function groupWidgets(
 			groupId: resolveGroupId( tile.widgetType, categories, customCategories ),
 			tile,
 		} ) ),
-		...registeredTiles.map( ( { groupId, ...tile } ) => ( {
+		...registeredTiles.map( ( { groupId, newUntilVersion, ...tile } ) => ( {
 			groupId: resolveRegisteredGroupId( groupId, groups ),
-			tile,
+			tile: { ...tile, isNew: isWidgetNew( newUntilVersion, coreVersion ) },
 		} ) ),
 	];
 

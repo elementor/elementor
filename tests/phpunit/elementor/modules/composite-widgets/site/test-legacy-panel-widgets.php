@@ -48,6 +48,7 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 					'compositeWidgetId' => self::SITE_ID,
 				],
 				'disabled' => false,
+				'new_until_version' => '',
 			],
 		], $items );
 	}
@@ -70,13 +71,14 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 		$this->assertSame( [ self::SITE_ID ], array_column( $items, 'name' ) );
 	}
 
-	public function test_build_items__lists_built_in_widgets_under_their_category_with_their_icon() {
+	public function test_build_items__lists_built_in_widgets_under_their_category_with_their_icon_and_badge() {
 		// Arrange.
 		$definitions = [
 			self::CODE_ID => $this->definition( self::CODE_ID, Widget_Definition::SOURCE_CODE, [
 				'title' => 'Icon button',
 				'icon' => 'eicon-icon-button',
 				'category' => Elements_Manager::CATEGORY_ATOMIC_ELEMENTS,
+				'new_until_version' => '4.5',
 			] ),
 		];
 
@@ -96,6 +98,7 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 					'compositeWidgetId' => self::CODE_ID,
 				],
 				'disabled' => false,
+				'new_until_version' => '4.5',
 			],
 		], $items );
 	}

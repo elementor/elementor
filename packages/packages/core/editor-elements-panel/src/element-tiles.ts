@@ -12,7 +12,7 @@ export type RegisteredElementTile = {
 	editable?: boolean;
 	showInPanel?: boolean;
 	hideOnSearch?: boolean;
-	isNew?: boolean;
+	newUntilVersion?: string;
 };
 
 const registry = new Map< string, RegisteredElementTile[] >();
