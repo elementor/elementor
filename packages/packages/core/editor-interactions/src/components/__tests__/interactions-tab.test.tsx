@@ -1,8 +1,9 @@
 import * as React from 'react';
-import { type ElementInteractions } from '@elementor/editor-elements';
+import { type ElementInteractions, getElementInteractions } from '@elementor/editor-elements';
 import { render, screen } from '@testing-library/react';
 
 import { useElementInteractions } from '../../hooks/use-element-interactions';
+import { registerInteractionsControl } from '../../interactions-controls-registry';
 import { MAX_NUMBER_OF_INTERACTIONS } from '../interactions-list';
 import { InteractionsTab } from '../interactions-tab';
 
@@ -75,6 +76,27 @@ describe( 'InteractionsTab', () => {
 			createMockInteractionItem( index )
 		);
 		jest.mocked( useElementInteractions ).mockReturnValue( { version: 1, items } as ElementInteractions );
+
+		// Act
+		render( <InteractionsTab elementId={ ELEMENT_ID } label="Icon" showEmptyState={ false } /> );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: /add/i } ) ).toBeDisabled();
+	} );
+
+	it( 'counts hidden interactions toward the interaction limit', () => {
+		// Arrange
+		registerInteractionsControl( { type: 'effect', component: () => null, options: [ 'fade' ] } );
+		const items = Array.from( { length: MAX_NUMBER_OF_INTERACTIONS }, ( _, index ) =>
+			createMockInteractionItem( index )
+		);
+		const [ hiddenItem, ...visibleItems ] = items;
+		hiddenItem.value.animation.value.effect.value = 'code';
+		jest.mocked( getElementInteractions ).mockReturnValue( { version: 1, items } as ElementInteractions );
+		jest.mocked( useElementInteractions ).mockReturnValue( {
+			version: 1,
+			items: visibleItems,
+		} as ElementInteractions );
 
 		// Act
 		render( <InteractionsTab elementId={ ELEMENT_ID } label="Icon" showEmptyState={ false } /> );

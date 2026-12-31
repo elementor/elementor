@@ -292,4 +292,32 @@ describe( 'paste-interactions command', () => {
 			interactions: previousInteractions,
 		} );
 	} );
+
+	it( 'should keep the hidden interactions of the target element', () => {
+		// Arrange
+		const container = createMockElement( {
+			model: { id: 'target-container', widgetType: ATOMIC_WIDGET_TYPE },
+		} );
+		const hiddenItem = {
+			$$type: 'interaction-item',
+			value: createInteractionItemValue( { interactionId: 'hidden-id', effect: 'code' } ),
+		};
+		jest.mocked( getContainer ).mockImplementation( ( id ) => ( id === container.id ? container : null ) );
+		jest.mocked( getElementInteractions ).mockReturnValue( {
+			version: 1,
+			items: [ hiddenItem ],
+		} as unknown as ElementInteractions );
+		jest.mocked( getClipboardElements ).mockReturnValue( [
+			createClipboardElementWithInteractions() as unknown as V1ElementModelProps,
+		] );
+
+		// Act
+		dispatchCommandBefore( 'document/elements/paste-interactions', { containers: [ container ] } );
+
+		// Assert
+		const pasted = jest.mocked( updateElementInteractions ).mock.calls[ 0 ][ 0 ]
+			.interactions as ElementInteractions;
+		expect( pasted.items ).toHaveLength( 2 );
+		expect( pasted.items[ 1 ] ).toEqual( hiddenItem );
+	} );
 } );
