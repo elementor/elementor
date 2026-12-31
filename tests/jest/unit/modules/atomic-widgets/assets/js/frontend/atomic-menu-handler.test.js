@@ -439,4 +439,60 @@ describe( 'atomic menu handler anchor link close', () => {
 		expect( component.open ).toBe( true );
 		expect( document.documentElement.style.overflow ).toBe( 'hidden' );
 	} );
+
+	describe( 'horizontal scroll overflow', () => {
+		const addEntry = ( left, right ) => {
+			const entry = document.createElement( 'li' );
+			entry.getBoundingClientRect = () => ( { left, right, top: 0, bottom: 24, width: right - left, height: 24 } );
+			items.appendChild( entry );
+
+			return entry;
+		};
+
+		it( 'sets data-e-overflowing when items overflow under flex-end (scrollWidth === clientWidth)', () => {
+			// Arrange
+			menu.dataset.eHorizontalScroll = 'true';
+			Object.defineProperty( items, 'clientWidth', { configurable: true, value: 300 } );
+			Object.defineProperty( items, 'scrollWidth', { configurable: true, value: 300 } );
+			addEntry( -612, -512 );
+			addEntry( 200, 300 );
+
+			// Act
+			component.syncHorizontalOverflow();
+
+			// Assert
+			expect( items.getAttribute( 'data-e-overflowing' ) ).toBe( 'true' );
+		} );
+
+		it( 'removes data-e-overflowing when items fit within clientWidth', () => {
+			// Arrange
+			menu.dataset.eHorizontalScroll = 'true';
+			items.setAttribute( 'data-e-overflowing', 'true' );
+			Object.defineProperty( items, 'clientWidth', { configurable: true, value: 300 } );
+			Object.defineProperty( items, 'scrollWidth', { configurable: true, value: 200 } );
+			addEntry( 50, 150 );
+			addEntry( 166, 250 );
+
+			// Act
+			component.syncHorizontalOverflow();
+
+			// Assert
+			expect( items.hasAttribute( 'data-e-overflowing' ) ).toBe( false );
+		} );
+
+		it( 'does not set data-e-overflowing when horizontal scroll is disabled', () => {
+			// Arrange
+			delete menu.dataset.eHorizontalScroll;
+			Object.defineProperty( items, 'clientWidth', { configurable: true, value: 300 } );
+			Object.defineProperty( items, 'scrollWidth', { configurable: true, value: 900 } );
+			addEntry( 0, 100 );
+			addEntry( 800, 900 );
+
+			// Act
+			component.syncHorizontalOverflow();
+
+			// Assert
+			expect( items.hasAttribute( 'data-e-overflowing' ) ).toBe( false );
+		} );
+	} );
 } );
