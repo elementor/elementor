@@ -40,6 +40,35 @@ describe( 'SidebarHelp', () => {
 		expect( ( listener.mock.calls[ 0 ][ 0 ] as CustomEvent ).detail ).toEqual( { tourId: 'editor-experience' } );
 	} );
 
+	it( 'should track opening a guided tour', () => {
+		// Arrange.
+		( window as GuidedToursWindow ).elementorGuidedToursConfig = {
+			menuTours: [ { id: 'editor-experience', label: 'Take a tour', tour: {} } ],
+		};
+		const dispatchEvent = jest.fn();
+		Object.assign( window, {
+			elementorCommon: {
+				eventsManager: {
+					dispatchEvent,
+					config: { names: { guidedTours: { opened: 'guided_tour_opened' } } },
+				},
+			},
+		} );
+		renderWithTheme( <SidebarHelp /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Help' } ) );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'menuitem', { name: 'Take a tour' } ) );
+
+		// Assert.
+		expect( dispatchEvent ).toHaveBeenCalledWith( 'guided_tour_opened', {
+			tour_id: 'editor-experience',
+			surface: 'editor',
+			source: 'help_menu',
+		} );
+		Reflect.deleteProperty( window, 'elementorCommon' );
+	} );
+
 	it( 'should not render Take a tour when there are no menu tours', () => {
 		// Arrange.
 		renderWithTheme( <SidebarHelp /> );
