@@ -49,11 +49,6 @@
       "toType": "html-tag",
       "path": "string-to-html-tag.json"
     },
-    "string-to-heading-html-tag": {
-      "fromType": "string",
-      "toType": "heading-html-tag",
-      "path": "string-to-heading-html-tag.json"
-    },
     "old-url-to-url": {
       "fromType": "old-url",
       "toType": "url",

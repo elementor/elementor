@@ -7,7 +7,7 @@
         "value": "Already correct type"
       },
       "tag": {
-        "$$type": "heading-html-tag",
+        "$$type": "string",
         "value": "h1"
       }
     },
@@ -22,7 +22,7 @@
         "value": "No migration path exists for this type"
       },
       "tag": {
-        "$$type": "heading-html-tag",
+        "$$type": "string",
         "value": "h2"
       }
     },
@@ -37,7 +37,7 @@
         "value": "Should chain: a-string -> string -> html -> html-v2"
       },
       "tag": {
-        "$$type": "heading-html-tag",
+        "$$type": "string",
         "value": "h2"
       }
     },
@@ -52,7 +52,7 @@
         "value": "Should chain: html-v3 -> html-v2"
       },
       "tag": {
-        "$$type": "heading-html-tag",
+        "$$type": "string",
         "value": "h3"
       }
     },
@@ -102,7 +102,7 @@
     "id": "widget-key-migration",
     "settings": {
       "tag": {
-        "$$type": "heading-html-tag",
+        "$$type": "string",
         "value": "h2"
       },
       "title": {
@@ -117,7 +117,7 @@
     "id": "widget-key-and-type-migration",
     "settings": {
       "tag": {
-        "$$type": "heading-html-tag",
+        "$$type": "string",
         "value": "h3"
       },
       "title": {
@@ -136,7 +136,7 @@
         "value": "Migrate old-title -> title"
       },
       "tag": {
-        "$$type": "heading-html-tag",
+        "$$type": "string",
         "value": "h4"
       }
     },
@@ -151,7 +151,7 @@
         "value": "Element with interactions"
       },
       "tag": {
-        "$$type": "heading-html-tag",
+        "$$type": "string",
         "value": "h2"
       }
     },

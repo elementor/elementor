@@ -82,11 +82,6 @@
       "fromType": "string",
       "toType": "html-tag",
       "path": "operations/string-to-html-tag.json"
-    },
-    "string-to-heading-html-tag": {
-      "fromType": "string",
-      "toType": "heading-html-tag",
-      "path": "operations/string-to-heading-html-tag.json"
     }
   }
 }

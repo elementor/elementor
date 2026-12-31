@@ -150,7 +150,6 @@ export function createPropsResolver( { transformers, schema: initialSchema, onPr
 // (for example pasted content). Mirrors `accepts_legacy_type()` of the PHP prop types.
 const LEGACY_TYPES: Record< string, string[] > = {
 	'html-tag': [ 'string' ],
-	'heading-html-tag': [ 'string' ],
 };
 
 function isAcceptedLegacyType( key: string, type: string ): boolean {

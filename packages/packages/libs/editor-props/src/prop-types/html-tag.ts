@@ -8,16 +8,7 @@ export const htmlTagPropTypeUtil = createPropUtils( 'html-tag', z.string().nulla
 
 export type HtmlTagPropValue = z.infer< typeof htmlTagPropTypeUtil.schema >;
 
-export const headingHtmlTagPropTypeUtil = createPropUtils( 'heading-html-tag', z.string().nullable() );
-
-export type HeadingHtmlTagPropValue = z.infer< typeof headingHtmlTagPropTypeUtil.schema >;
-
-const TAG_PROP_TYPE_UTILS: Record< string, PropTypeUtil< string, string | null > > = {
-	[ htmlTagPropTypeUtil.key ]: htmlTagPropTypeUtil,
-	[ headingHtmlTagPropTypeUtil.key ]: headingHtmlTagPropTypeUtil,
-};
-
-const TAG_PROP_TYPE_KEYS = [ htmlTagPropTypeUtil.key, headingHtmlTagPropTypeUtil.key, stringPropTypeUtil.key ];
+const TAG_PROP_TYPE_KEYS = [ htmlTagPropTypeUtil.key, stringPropTypeUtil.key ];
 
 export function getTagPropType( propType: PropType | null | undefined ): TransformablePropType | null {
 	if ( ! propType ) {
@@ -34,7 +25,5 @@ export function getTagPropType( propType: PropType | null | undefined ): Transfo
 }
 
 export function getTagPropTypeUtil( propType: PropType | null | undefined ): PropTypeUtil< string, string | null > {
-	const resolvedKey = getTagPropType( propType )?.key;
-
-	return ( resolvedKey && TAG_PROP_TYPE_UTILS[ resolvedKey ] ) || stringPropTypeUtil;
+	return getTagPropType( propType )?.key === htmlTagPropTypeUtil.key ? htmlTagPropTypeUtil : stringPropTypeUtil;
 }
