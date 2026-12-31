@@ -1,8 +1,6 @@
 import { escapeHTML } from 'elementor-frontend/utils/utils';
 import DOMPurify from 'dompurify';
 
-const UNSAFE_ID_CHARACTERS = /[^\w-]/g;
-
 export default class TextPathHandler extends elementorModules.frontend.handlers.Base {
 	getDefaultSettings() {
 		return {
@@ -33,11 +31,16 @@ export default class TextPathHandler extends elementorModules.frontend.handlers.
 	onInit() {
 		this.elements = this.getDefaultElements();
 
+		const { id } = this.elements.widgetWrapper.dataset;
+
+		if ( ! /^[A-Za-z0-9_-]+$/.test( id || '' ) ) {
+			return;
+		}
+
 		this.fetchSVG().then( () => {
-			const sanitizedId = String( this.elements.widgetWrapper.dataset.id ?? '' ).replace( UNSAFE_ID_CHARACTERS, '' );
 			// Generate unique IDs using the wrapper's `data-id`.
-			this.pathId = `e-path-${ sanitizedId }`;
-			this.textPathId = `e-text-path-${ sanitizedId }`;
+			this.pathId = `e-path-${ id }`;
+			this.textPathId = `e-text-path-${ id }`;
 
 			if ( ! this.elements.svg ) {
 				return;
@@ -144,15 +147,16 @@ export default class TextPathHandler extends elementorModules.frontend.handlers.
 
 		this.attachIdToPath();
 
-		// Generate the `textPath` element with its settings.
-		this.elements.svg.innerHTML += `
-			<text>
-				<textPath id="${ this.textPathId }" href="#${ this.pathId }"></textPath>
-			</text>
-		`;
+		const svgNamespace = 'http://www.w3.org/2000/svg';
+		const textElement = document.createElementNS( svgNamespace, 'text' );
+		const textPath = document.createElementNS( svgNamespace, 'textPath' );
 
-		// Regenerate the elements object to have access to `this.elements.textPath`.
-		this.elements.textPath = this.elements.svg.querySelector( `#${ this.textPathId }` );
+		textPath.setAttribute( 'id', this.textPathId );
+		textPath.setAttribute( 'href', `#${ this.pathId }` );
+		textElement.appendChild( textPath );
+		this.elements.svg.appendChild( textElement );
+
+		this.elements.textPath = textPath;
 
 		this.setOffset( startPoint.size );
 		this.setText( text );

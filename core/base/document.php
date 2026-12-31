@@ -8,6 +8,7 @@ use Elementor\Core\Files\CSS\Post as Post_CSS;
 use Elementor\Core\Settings\Page\Model as Page_Model;
 use Elementor\Core\Utils\Collection;
 use Elementor\Core\Utils\Exceptions;
+use Elementor\Core\Utils\Link_Attributes_Filter;
 use Elementor\Includes\Elements\Container;
 use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Plugin;
@@ -878,7 +879,13 @@ abstract class Document extends Controls_Stack {
 
 		// Don't check is_empty, because an empty array should be saved.
 		if ( isset( $data['elements'] ) && is_array( $data['elements'] ) ) {
+			Link_Attributes_Filter::set_stored_post_ids( [ $this->post->ID, $this->get_main_id() ] );
+
+			$data['elements'] = Link_Attributes_Filter::filter_elements( $data['elements'] );
+
 			$this->save_elements( $data['elements'] );
+
+			Link_Attributes_Filter::set_stored_post_ids( [] );
 		}
 
 		$this->save_template_type();
