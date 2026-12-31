@@ -113,6 +113,21 @@ class Elementor_Test_Revisions_Manager extends Elementor_Test_Base {
 		], $ret[0] );
 	}
 
+	public function test_should_get_revisions_without_avatar_when_avatars_are_disabled() {
+		$show_avatars = get_option( 'show_avatars' );
+
+		try {
+			update_option( 'show_avatars', 0 );
+
+			$post_id = $this->factory()->create_and_get_parent_and_child_posts()['parent_id'];
+			$revisions = Revisions_Manager::get_revisions( $post_id );
+
+			$this->assertSame( '', $revisions[0]['gravatar'] );
+		} finally {
+			update_option( 'show_avatars', $show_avatars );
+		}
+	}
+
 	public function test_should_update_autosave() {
 		$parent_and_child_posts = $this->setup_revision_check();
 
