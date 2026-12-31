@@ -90,19 +90,6 @@ export function trackConnect( isActive: boolean, success: boolean, error?: strin
 	} );
 }
 
-export function trackProInstall( isActive: boolean, action: 'install' | 'later' ): void {
-	trackEvent( isActive, OnboardingEventName.PRO_INSTALL, {
-		interaction_type: 'click',
-		target_type: 'button',
-		target_name: action === 'install' ? 'install_pro_on_this_site' : "i'll_do_it_later",
-		interaction_result:
-			action === 'install' ? 'pro_installed_onboarding_initialization' : 'skip_and_onboarding_initialization',
-		target_location: 'onboarding',
-		location_l1: 'install_pro_step',
-		state: action === 'install',
-	} );
-}
-
 export function trackStepViewed( isActive: boolean, viewedStepId: string ): void {
 	trackEvent( isActive, OnboardingEventName.STEP_VIEWED, {
 		interaction_type: 'step_load',
@@ -261,10 +248,6 @@ export function trackSummary( isActive: boolean, snapshot: ObSummarySnapshot ): 
 			value: toSummaryValue( snapshot.isGuest ? 'guest' : 'elementor_login' ),
 		},
 		{ key: 'connect', value: snapshot.isConnected },
-		{
-			key: 'pro_install',
-			value: toSummaryValue( snapshot.proInstall ?? false ),
-		},
 		{
 			key: 'persona',
 			value: toSummaryValue(

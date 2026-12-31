@@ -24,7 +24,7 @@ export default function ProBanner( { onRefresh } ) {
 	return (
 		<>
 			<MessageBanner
-				heading={ __( 'Install Elementor Pro', 'elementor' ) }
+				heading={ __( 'Get Elementor Pro', 'elementor' ) }
 				description={ __( "Without Elementor Pro, importing components like templates, widgets and popups won't work.", 'elementor' ) }
 				button={ <GoProButton onClick={ handleGoPro } /> }
 			/>
