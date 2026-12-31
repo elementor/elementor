@@ -19,6 +19,9 @@ class EditorAssetsAPI {
 	const STAGING_URL = 'https://assets.stg.elementor.red';
 	const DEV_URL = 'https://assets.dev.builder.elementor.red';
 
+	const WIDGETS_LIBRARY_PRODUCTION_URL = 'https://widgets-library.elementor.com';
+	const WIDGETS_LIBRARY_STAGING_URL = 'https://widgets-library.stg.elementor.red';
+
 	private static ?array $allowed_hosts = null;
 
 	public function __construct( array $config ) {
@@ -132,7 +135,13 @@ class EditorAssetsAPI {
 
 		self::$allowed_hosts = array_values( array_filter( array_map(
 			fn( $url ) => wp_parse_url( $url, PHP_URL_HOST ),
-			[ self::PRODUCTION_URL, self::STAGING_URL, self::DEV_URL ]
+			[
+				self::PRODUCTION_URL,
+				self::STAGING_URL,
+				self::DEV_URL,
+				self::WIDGETS_LIBRARY_PRODUCTION_URL,
+				self::WIDGETS_LIBRARY_STAGING_URL,
+			]
 		) ) );
 
 		return self::$allowed_hosts;
