@@ -1,7 +1,7 @@
 import { expandAdminSidebar, restoreAdminSidebar } from './admin-sidebar';
 import { showCompletionModal } from './completion-modal';
 import { ELEMENT_WAIT_TIMEOUT, POPOVER_CLASS, POPOVER_OFFSET, STAGE_PADDING, START_TOUR_EVENT } from './constants';
-import { captureEditorPanelState, restoreEditorPanelState, runStepAction } from './editor-step-actions';
+import { captureEditorPanelState, isEditorAction, restoreEditorPanelState, runStepAction } from './editor-step-actions';
 import { showInvitation } from './invitation';
 import { formatProgressText, getPopoverSide, isValidSelector } from './popover-utils';
 import { hasStepTarget, removeUnionTargets, resolveStepTarget } from './step-target';
@@ -564,13 +564,21 @@ export class GuidedTours {
 	}
 
 	goToCompletionTarget( completion ) {
-		if ( ! completion.cta_url ) {
+		const { cta_target: target } = completion;
+
+		if ( ! target ) {
 			this.restoreOrigin();
 			return;
 		}
 
+		if ( isEditorAction( target ) ) {
+			this.restoreOrigin();
+			runStepAction( target );
+			return;
+		}
+
 		clearTourOrigin();
-		window.location.assign( this.resolveAdminUrl( completion.cta_url ) );
+		window.location.assign( this.resolveAdminUrl( target ) );
 	}
 
 	/**

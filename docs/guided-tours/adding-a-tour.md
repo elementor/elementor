@@ -61,7 +61,7 @@ Both `is_active` values must be `true` to run the tour. Set either to `false` to
 | `restart_label` | Optional. Menu label; defaults to `Take a tour`. |
 | `required_experiments` | Optional. Experiment names that must all be active; otherwise the tour is ignored everywhere (no launch, no menu entry). |
 | `invitation` | Optional. `selector`, `title`, `description`, `start_label`, `dismiss_label`. Shown instead of step 1 while the user has no progress. |
-| `completion` | Optional. `title`, `description`, `cta_label`, optional `cta_url` (admin-relative) and `image` (https). Modal shown after the last step. |
+| `completion` | Optional. `title`, `description`, `cta_label`, optional `cta_target` (admin-relative URL, or `open-ai-panel`, `open-my-widgets`, `open-atomic-elements`, `open-legacy-elements`) and `image` (https). Modal shown after the last step. |
 
 ### Steps
 
