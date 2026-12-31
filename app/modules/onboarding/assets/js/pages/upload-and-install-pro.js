@@ -76,7 +76,7 @@ export default function UploadAndInstallPro() {
 					opener.focus();
 				}
 			} else if ( 'error' === installProZipAjaxState.status ) {
-				setErrorNotice( 'install' );
+				setErrorNotice( { message: installProZipAjaxState.response?.error_message } );
 			}
 		}
 	}, [ installProZipAjaxState.status ] );

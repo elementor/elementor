@@ -771,7 +771,7 @@ class Utils {
 		return ! is_plugin_active( $file_path );
 	}
 
-	private static function get_elementor_pro_file_path(): string {
+	public static function get_elementor_pro_file_path(): string {
 		return 'elementor-pro/elementor-pro.php';
 	}
 
