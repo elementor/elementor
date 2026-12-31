@@ -11,7 +11,7 @@
         "value": "This needs upgrade from a-string to html-v2"
       },
       "tag": {
-        "$$type": "string",
+        "$$type": "heading-html-tag",
         "value": "h2"
       }
     },
@@ -33,7 +33,7 @@
         "value": "This needs downgrade from html-v3 to html-v2"
       },
       "tag": {
-        "$$type": "string",
+        "$$type": "heading-html-tag",
         "value": "h3"
       }
     },
@@ -193,7 +193,7 @@
         "value": []
       },
       "tag": {
-        "$$type": "string",
+        "$$type": "html-tag",
         "value": "section"
       }
     },

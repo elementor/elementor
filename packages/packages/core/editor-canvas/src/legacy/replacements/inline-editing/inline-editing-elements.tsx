@@ -2,6 +2,8 @@ import * as React from 'react';
 import { getContainer, getElementLabel, getElementType } from '@elementor/editor-elements';
 import {
 	escapedHtmlPropTypeUtil,
+	getTagPropType,
+	getTagPropTypeUtil,
 	htmlV3PropTypeUtil,
 	type PropType,
 	type PropValue,
@@ -242,11 +244,16 @@ export default class InlineEditingReplacement extends ReplacementBase {
 
 	getExpectedTag() {
 		const tagPropType = this.getTagPropType();
+		const tagPropTypeUtil = getTagPropTypeUtil( tagPropType );
 		const tagSettingKey = 'tag';
+		const rawTagSetting = this.getSetting( tagSettingKey ) ?? null;
+		const defaultTag = tagPropType?.default ?? null;
 
 		return (
-			stringPropTypeUtil.extract( this.getSetting( tagSettingKey ) ?? null ) ??
-			stringPropTypeUtil.extract( tagPropType?.default ?? null ) ??
+			tagPropTypeUtil.extract( rawTagSetting ) ??
+			stringPropTypeUtil.extract( rawTagSetting ) ??
+			tagPropTypeUtil.extract( defaultTag ) ??
+			stringPropTypeUtil.extract( defaultTag ) ??
 			null
 		);
 	}
@@ -258,13 +265,7 @@ export default class InlineEditingReplacement extends ReplacementBase {
 			return null;
 		}
 
-		const tagPropType = ( propsSchema.tag as TagPropType ) ?? null;
-
-		if ( tagPropType.kind === 'union' ) {
-			return ( tagPropType.prop_types.string as TagPropType ) ?? null;
-		}
-
-		return tagPropType;
+		return ( getTagPropType( propsSchema.tag ) as TagPropType ) ?? null;
 	}
 
 	renderInlineEditor() {

@@ -374,7 +374,7 @@ class Test_Component_Align_Overridable_Props extends Elementor_Test_Base {
 		];
 
 		$new_tag_origin_value = [
-			'$$type' => 'string',
+			'$$type' => 'heading-html-tag',
 			'value'  => 'h1',
 		];
 

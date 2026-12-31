@@ -1,5 +1,10 @@
 import * as React from 'react';
-import { getTagPropTypeUtil, type PropTypeUtil, type StringPropValue } from '@elementor/editor-props';
+import {
+	getTagPropTypeUtil,
+	type PropTypeUtil,
+	stringPropTypeUtil,
+	type StringPropValue,
+} from '@elementor/editor-props';
 import { MenuListItem } from '@elementor/editor-ui';
 import {
 	MenuSubheader,
@@ -56,9 +61,10 @@ export const SelectControl = createControl(
 		fallbackValues,
 		propTypeUtil,
 	}: SelectControlProps ) => {
-		const { propType: boundPropType } = useBoundProp();
+		const { propType: boundPropType, value: rawValue } = useBoundProp();
 		const resolvedPropTypeUtil = propTypeUtil ?? getTagPropTypeUtil( boundPropType );
-		const { value, setValue, disabled, placeholder } = useBoundProp( resolvedPropTypeUtil );
+		const { value: boundValue, setValue, disabled, placeholder } = useBoundProp( resolvedPropTypeUtil );
+		const value = boundValue ?? stringPropTypeUtil.extract( rawValue ?? null );
 		const handleChange = ( event: SelectChangeEvent< StringPropValue[ 'value' ] > ) => {
 			const newValue = event.target.value || null;
 

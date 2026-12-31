@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { getElementLabel } from '@elementor/editor-elements';
-import { getTagPropTypeUtil, type StringPropValue } from '@elementor/editor-props';
+import { getTagPropTypeUtil, stringPropTypeUtil, type StringPropValue } from '@elementor/editor-props';
 import { CollapseIcon, MenuListItem } from '@elementor/editor-ui';
 import { Select, type SelectChangeEvent, Stack, styled, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -34,9 +34,10 @@ export const HtmlTagControl = createControl( ( props: Props ) => {
 		context: { elementId },
 	} = props;
 
-	const { propType: boundPropType } = useBoundProp();
+	const { propType: boundPropType, value: rawValue } = useBoundProp();
 	const propTypeUtil = getTagPropTypeUtil( boundPropType );
-	const { value, setValue, disabled, placeholder } = useBoundProp( propTypeUtil );
+	const { value: boundValue, setValue, disabled, placeholder } = useBoundProp( propTypeUtil );
+	const value = boundValue ?? stringPropTypeUtil.extract( rawValue ?? null );
 	const [ isExpanded, setIsExpanded ] = useState( false );
 	const { mainOptions, moreOptions } = splitOptions( options );
 	// A chosen text tag would be hidden in the collapsed list.

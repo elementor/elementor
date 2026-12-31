@@ -1,7 +1,7 @@
 import { z } from '@elementor/schema';
 
-import { type PropType, type PropTypeUtil, type TransformablePropType } from '../types';
-import { createPropUtils } from '../utils/create-prop-utils';
+import { type PropType, type TransformablePropType } from '../types';
+import { createPropUtils, type PropTypeUtil } from '../utils/create-prop-utils';
 import { stringPropTypeUtil } from './string';
 
 export const htmlTagPropTypeUtil = createPropUtils( 'html-tag', z.string().nullable() );
