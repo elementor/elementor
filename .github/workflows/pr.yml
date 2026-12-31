@@ -382,9 +382,8 @@ jobs:
         with:
           install-on-miss: 'true'
       - name: Build tools
-        if: |
-          needs.detect-changes.outputs.full_run == 'true' ||
-          needs.detect-changes.outputs.has_js_packages == 'true'
+        # The root ESLint config loads the built `eslint-plugin-editor`, so the tools
+        # are needed for root JS files too, not only when packages changed.
         run: npm run build:tools
       - name: Run Lint
         if: needs.detect-changes.outputs.full_run == 'true'
