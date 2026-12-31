@@ -33,6 +33,10 @@ export type ClassState =
 	| {
 			name: 'leaving';
 			value: 'e--leaving';
+	  }
+	| {
+			name: 'root-hovered';
+			value: 'e--root-hovered';
 	  };
 
 export type StyleDefinitionAdditionalPseudoState = 'focus-visible';
@@ -42,6 +46,7 @@ export type StyleDefinitionPseudoState =
 	| 'focus'
 	| 'active'
 	| 'checked'
+	| 'empty'
 	| StyleDefinitionAdditionalPseudoState;
 
 export type StyleDefinitionClassState = ClassState[ 'value' ];

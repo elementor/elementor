@@ -1,5 +1,6 @@
 import { register } from '@elementor/frontend-handlers';
 import { Alpine } from '@elementor/alpinejs';
+import { getAnchorId } from './url-matcher';
 import { getItems, getToggle, getItemsId, resolveItemsId, getFirstFocusable } from './utils';
 
 const scrollLockOwners = new Set();
@@ -18,6 +19,27 @@ const isPinned = ( element ) => {
 
 const isEditMode = () => Boolean( window.elementorFrontend?.isEditMode?.() );
 
+const isSamePageAnchorClick = ( event, menu ) => {
+	if ( event.defaultPrevented || Boolean( event.button ) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
+		return false;
+	}
+
+	const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+	const link = target?.closest( 'a[href]' );
+
+	if ( ! link || ! getItems( menu )?.contains( link ) || link.hasAttribute( 'download' ) ) {
+		return false;
+	}
+
+	const linkTarget = link.getAttribute( 'target' )?.toLowerCase();
+
+	if ( linkTarget && '_self' !== linkTarget ) {
+		return false;
+	}
+
+	return Boolean( getAnchorId( link.getAttribute( 'href' ) ) );
+};
+
 register( {
 	elementType: 'e-menu',
 	id: 'e-menu-handler',
@@ -35,6 +57,46 @@ register( {
 				}
 
 				this.$watch( 'open', () => this.syncOverlayScroll() );
+				this.syncHorizontalOverflow();
+
+				if ( items && 'undefined' !== typeof ResizeObserver ) {
+					this.overflowObserver = new ResizeObserver( () => this.syncHorizontalOverflow() );
+					this.overflowObserver.observe( items );
+				}
+			},
+
+			syncHorizontalOverflow() {
+				const items = getItems( this.$el );
+
+				if ( ! items ) {
+					return;
+				}
+
+				if ( 'true' !== this.$el.dataset.eHorizontalScroll ) {
+					items.removeAttribute( 'data-e-overflowing' );
+
+					return;
+				}
+
+				const first = items.firstElementChild;
+				const last = items.lastElementChild;
+
+				if ( ! first || ! last ) {
+					items.removeAttribute( 'data-e-overflowing' );
+
+					return;
+				}
+
+				const firstRect = first.getBoundingClientRect();
+				const lastRect = last.getBoundingClientRect();
+				const contentWidth = Math.max( firstRect.right, lastRect.right ) - Math.min( firstRect.left, lastRect.left );
+				const overflowing = items.scrollWidth > items.clientWidth || contentWidth > items.clientWidth + 1;
+
+				if ( overflowing ) {
+					items.setAttribute( 'data-e-overflowing', 'true' );
+				} else {
+					items.removeAttribute( 'data-e-overflowing' );
+				}
 			},
 
 			isScrollableOverlay() {
@@ -66,6 +128,8 @@ register( {
 			},
 
 			destroy() {
+				this.overflowObserver?.disconnect();
+				this.overflowObserver = null;
 				this.open = false;
 				this.syncOverlayScroll();
 			},
@@ -76,6 +140,7 @@ register( {
 				}
 
 				this.open = false;
+				this.syncOverlayScroll();
 
 				if ( restoreFocus ) {
 					getToggle( this.$el )?.focus();
@@ -86,10 +151,17 @@ register( {
 				':data-e-open'() {
 					return this.open ? 'true' : undefined;
 				},
+				'@click'( event ) {
+					if ( this.open && ! isEditMode() && isSamePageAnchorClick( event, this.$el ) ) {
+						this.close();
+					}
+				},
 				'@resize.window'() {
 					if ( this.open ) {
 						this.syncOverlayScroll();
 					}
+
+					this.syncHorizontalOverflow();
 				},
 				'@keydown.escape.window'() {
 					this.close( { restoreFocus: true } );

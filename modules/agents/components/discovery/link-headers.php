@@ -202,7 +202,7 @@ class Link_Headers extends Feature_Component {
 		$router = $this->module->get_component( 'well_known_router' );
 
 		return $router instanceof Well_Known_Router
-			&& isset( $router->get_active_endpoints()[ $slug ] );
+			&& $router->is_endpoint_active( $slug );
 	}
 
 	private function is_openapi_publishable(): bool {
@@ -228,7 +228,7 @@ class Link_Headers extends Feature_Component {
 			return null;
 		}
 
-		$markdown_url = $this->resolve_markdown_url( $post );
+		$markdown_url = $this->markdown_endpoint->get_markdown_url( $post );
 
 		if ( ! $markdown_url ) {
 			return null;
@@ -243,28 +243,19 @@ class Link_Headers extends Feature_Component {
 	 * @return string|null
 	 */
 	public function build_singular_vary_header( $post ): ?string {
-		return null === $this->build_singular_markdown_link( $post ) ? null : self::VARY_ACCEPT_HEADER;
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return null;
+		}
+
+		return $this->markdown_endpoint->is_markdown_access_allowed( $post )
+			? self::VARY_ACCEPT_HEADER
+			: null;
 	}
 
 	public function build_not_found_vary_header(): ?string {
 		return $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT )
 			? self::VARY_ACCEPT_HEADER
 			: null;
-	}
-
-	private function resolve_markdown_url( \WP_Post $post ): ?string {
-		if ( $this->is_static_front_page( $post ) ) {
-			return untrailingslashit( home_url() ) . self::HOMEPAGE_MARKDOWN_PATH;
-		}
-
-		$permalink = get_permalink( $post->ID );
-
-		return $permalink ? untrailingslashit( $permalink ) . '.md' : null;
-	}
-
-	private function is_static_front_page( \WP_Post $post ): bool {
-		return 'page' === get_option( 'show_on_front' )
-			&& (int) get_option( 'page_on_front' ) === $post->ID;
 	}
 
 	/**

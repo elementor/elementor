@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "63bb1944f126b7e8bf4ee9d6df834df0",
+    "content-hash": "7ed17880aa9f6947773a9cf10d5704db",
     "packages": [
         {
             "name": "automattic/jetpack-autoloader",
-            "version": "v6.0.1",
+            "version": "v6.0.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Automattic/jetpack-autoloader.git",
-                "reference": "a399be1b3e6eb198abbb5bea481161d7a6c09b1e"
+                "reference": "4de97b72f4cd00662676ff9c09f1db6931b8a3c3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Automattic/jetpack-autoloader/zipball/a399be1b3e6eb198abbb5bea481161d7a6c09b1e",
-                "reference": "a399be1b3e6eb198abbb5bea481161d7a6c09b1e",
+                "url": "https://api.github.com/repos/Automattic/jetpack-autoloader/zipball/4de97b72f4cd00662676ff9c09f1db6931b8a3c3",
+                "reference": "4de97b72f4cd00662676ff9c09f1db6931b8a3c3",
                 "shasum": ""
             },
             "require": {
@@ -25,14 +25,13 @@
                 "php": ">=7.4"
             },
             "require-dev": {
-                "automattic/phpunit-select-config": "^1.0.11",
+                "automattic/phpunit-select-config": "^1.0.13",
                 "composer/composer": "^2.2",
                 "yoast/phpunit-polyfills": "^4.0.0"
             },
             "type": "composer-plugin",
             "extra": {
                 "class": "Automattic\\Jetpack\\Autoloader\\CustomAutoloaderPlugin",
-                "autotagger": true,
                 "mirror-repo": "Automattic/jetpack-autoloader",
                 "branch-alias": {
                     "dev-trunk": "6.0.x-dev"
@@ -66,21 +65,22 @@
                 "wordpress"
             ],
             "support": {
-                "source": "https://github.com/Automattic/jetpack-autoloader/tree/v6.0.1"
+                "source": "https://github.com/Automattic/jetpack-autoloader/tree/v6.0.5"
             },
-            "time": "2026-09-23T19:25:11+00:00"
+            "time": "2026-12-28T14:53:28+00:00",
+            "published-time": "2026-12-28T14:53:47+00:00"
         },
         {
             "name": "elementor/elementor-mcp-composer",
-            "version": "1.0.24",
+            "version": "1.0.25",
             "dist": {
                 "type": "zip",
-                "url": "https://composer.elementor.com/download/elementor/elementor-mcp-composer/1.0.24"
+                "url": "https://composer.elementor.com/download/elementor/elementor-mcp-composer/1.0.25"
             },
             "require": {
                 "automattic/jetpack-autoloader": "^6",
                 "php": ">=7.4",
-                "wordpress/mcp-adapter": "^0.7.0"
+                "wordpress/mcp-adapter": "^0.7.4"
             },
             "require-dev": {
                 "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
@@ -109,7 +109,7 @@
                 "proprietary"
             ],
             "description": "Reusable Composer package for Elementor MCP integrations.",
-            "time": "2026-12-22T12:36:19+00:00"
+            "time": "2026-12-30T09:21:31+00:00"
         },
         {
             "name": "elementor/wp-notifications-package",
@@ -145,10 +145,10 @@
         },
         {
             "name": "elementor/wp-one-package",
-            "version": "1.0.76",
+            "version": "1.0.77",
             "dist": {
                 "type": "zip",
-                "url": "https://composer.elementor.com/download/elementor/wp-one-package/1.0.76"
+                "url": "https://composer.elementor.com/download/elementor/wp-one-package/1.0.77"
             },
             "require": {
                 "elementor/wp-notifications-package": "^1.2"
@@ -175,20 +175,20 @@
                     "vendor/bin/phpcbf ."
                 ]
             },
-            "time": "2026-12-10T11:25:46+00:00"
+            "time": "2026-12-28T12:42:59+00:00"
         },
         {
             "name": "wordpress/mcp-adapter",
-            "version": "v0.7.1",
+            "version": "v0.7.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WordPress/mcp-adapter.git",
-                "reference": "5bdb40b49c307e517413f77f9157272d46d52e07"
+                "reference": "c1eff3f6f039f8ec76b5a20961a1733e8f59a13f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WordPress/mcp-adapter/zipball/5bdb40b49c307e517413f77f9157272d46d52e07",
-                "reference": "5bdb40b49c307e517413f77f9157272d46d52e07",
+                "url": "https://api.github.com/repos/WordPress/mcp-adapter/zipball/c1eff3f6f039f8ec76b5a20961a1733e8f59a13f",
+                "reference": "c1eff3f6f039f8ec76b5a20961a1733e8f59a13f",
                 "shasum": ""
             },
             "require": {
@@ -199,13 +199,12 @@
             },
             "require-dev": {
                 "automattic/vipwpcs": "^3.1",
-                "php-stubs/wordpress-stubs": "7.0.1 as 6.999.999",
-                "php-stubs/wp-cli-stubs": "^2.12",
-                "phpcompatibility/phpcompatibility-wp": "^3.0.0-alpha",
+                "php-stubs/wp-cli-stubs": "^2.12.0.1",
+                "phpcompatibility/phpcompatibility-wp": "^3.0.0-alpha3",
                 "phpstan/extension-installer": "^1.3",
-                "phpstan/php-8-stubs": "^0.4.43",
-                "phpstan/phpstan": "^2.2.16",
-                "phpstan/phpstan-deprecation-rules": "^2.0.5",
+                "phpstan/php-8-stubs": "^0.4.45",
+                "phpstan/phpstan": "^2.3.7",
+                "phpstan/phpstan-deprecation-rules": "^2.0.6",
                 "phpunit/phpunit": "^9.6",
                 "slevomat/coding-standard": "^8.0",
                 "szepeviktor/phpstan-wordpress": "^2.0",
@@ -247,7 +246,8 @@
                 "issues": "https://github.com/wordpress/mcp-adapter/issues",
                 "source": "https://github.com/wordpress/mcp-adapter"
             },
-            "time": "2026-10-16T08:58:28+00:00"
+            "time": "2026-12-16T13:10:40+00:00",
+            "published-time": "2026-12-16T13:27:12+00:00"
         },
         {
             "name": "wordpress/php-mcp-schema",
@@ -294,7 +294,8 @@
                 "php",
                 "schema"
             ],
-            "time": "2026-09-11T10:17:52+00:00"
+            "time": "2026-09-11T10:17:52+00:00",
+            "published-time": "2026-09-11T10:18:17+00:00"
         }
     ],
     "packages-dev": [

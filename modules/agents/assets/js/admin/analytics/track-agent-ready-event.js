@@ -4,16 +4,19 @@ import {
 	EVENT_BOT_PERMISSION_CHANGED,
 	EVENT_CHECK_SITE_CLICKED,
 	EVENT_CUSTOM_CRAWLER_ADDED,
+	EVENT_CUSTOM_CRAWLER_REMOVED,
 	EVENT_DASHBOARD_CTA_CLICKED,
 	EVENT_FEATURE_CONFLICT_DETECTED,
 	EVENT_FEATURE_TOGGLED,
 	EVENT_FILE_OPENED,
+	EVENT_POPPY_FIX_CLICKED,
 	EVENT_POPPY_PREVIEW_OPENED,
 	EVENT_POST_TYPE_TOGGLED,
 	EVENT_WELCOME_VIEWED,
 	FEATURE_POPPY,
 	LOCATION_L1,
 	POST_TYPE_ANALYTICS_NAMES,
+	TARGET_LOCATION_NEW_STANDARDS_ROW,
 	TARGET_TYPE_BUTTON,
 	TRANSPORT_SEND_BEACON,
 	WINDOW_DASHBOARD,
@@ -120,6 +123,17 @@ export const trackCustomCrawlerAdded = ( { crawlerToken } ) => dispatch( EVENT_C
 	location_l2: 'bot_access',
 } );
 
+export const trackCustomCrawlerRemoved = ( { crawlerToken } ) => dispatch( EVENT_CUSTOM_CRAWLER_REMOVED, {
+	window_name: WINDOW_SETTINGS,
+	interaction_type: 'click',
+	target_type: TARGET_TYPE_BUTTON,
+	target_name: 'remove_custom_crawler_button',
+	crawler_token: crawlerToken,
+	interaction_result: 'success',
+	target_location: 'bot_access_table',
+	location_l2: 'bot_access',
+} );
+
 export const trackDashboardCtaClicked = ( state ) => dispatch( EVENT_DASHBOARD_CTA_CLICKED, {
 	window_name: WINDOW_DASHBOARD,
 	interaction_type: 'click',
@@ -139,6 +153,17 @@ export const trackPoppyPreviewOpened = () => dispatch( EVENT_POPPY_PREVIEW_OPENE
 	interaction_result: 'preview_opened',
 	target_location: 'main',
 	location_l2: 'agent_discovery',
+} );
+
+export const trackPoppyFixClicked = () => dispatch( EVENT_POPPY_FIX_CLICKED, {
+	window_name: WINDOW_SCANNER,
+	interaction_type: 'click',
+	target_type: TARGET_TYPE_BUTTON,
+	target_name: 'poppy_fix_it_button',
+	feature_name: FEATURE_POPPY,
+	interaction_result: 'fix_started',
+	target_location: TARGET_LOCATION_NEW_STANDARDS_ROW,
+	location_l2: 'new_standards',
 } );
 
 export const trackCheckSiteClicked = ( { targetName, targetLocation, isRescan, source, flowVariant } ) => dispatch( EVENT_CHECK_SITE_CLICKED, {

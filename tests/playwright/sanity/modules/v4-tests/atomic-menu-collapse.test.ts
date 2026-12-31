@@ -18,6 +18,25 @@ const DESKTOP = { width: 1280, height: 800 };
 const TABLET = { width: 900, height: 800 };
 const MOBILE = { width: 400, height: 800 };
 const OUTSIDE_CLICK_OFFSET = 5;
+const CONSTRAINED_CONTAINER_WIDTH_PX = 710;
+const SUBPIXEL_TOLERANCE_PX = 1;
+const DEFAULT_MENU_ENTRY_COUNT = 4;
+const SINGLE_ROW_COUNT = 1;
+const MIN_WRAPPED_ROW_COUNT = 2;
+const TWELVE_MENU_LABELS = [
+	'Home',
+	'Products',
+	'Our sourdough',
+	'Daily menu',
+	'Catering',
+	'Wholesale',
+	'Workshops',
+	'Our story',
+	'Locations',
+	'Gift cards',
+	'Journal',
+	'Contact',
+];
 
 test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 	let editor: EditorPage;
@@ -89,7 +108,7 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 	const getItems = ( nav: Locator ): Locator => nav.locator( ':scope > ul' );
 
 	test.beforeEach( async ( { browser, apiRequests }, testInfo ) => {
-		await wpCli( 'wp elementor experiments activate e_atomic_elements,e_nav_menu' );
+		await wpCli( 'wp elementor experiments activate e_atomic_elements' );
 
 		context = await browser.newContext();
 		const page = await context.newPage();
@@ -230,9 +249,9 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			await expect( titles.filter( { hasText: /^Toggle open content$/ } ) ).toHaveCount( 1 );
 		} );
 
-		test( 'With the experiment off none of the menu types are registered', async () => {
+		test( 'With Atomic Widgets off none of the menu types are registered', async () => {
 			// Arrange
-			await wpCli( 'wp elementor experiments deactivate e_nav_menu' );
+			await wpCli( 'wp elementor experiments deactivate e_atomic_elements' );
 			editor = await wpAdmin.openNewPage();
 
 			// Act
@@ -554,6 +573,106 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 	} );
 
 	test.describe( 'Items layout styling', () => {
+		const createConstrainedTwelveItemMenu = async (): Promise<string> => {
+			const menuId = await addMenu();
+			const container = getMenuRoot( menuId ).locator( '..' );
+			const containerId = await container.getAttribute( 'data-id' ) as string;
+
+			await expect( container ).toHaveAttribute( 'data-element_type', 'e-flexbox' );
+
+			await editor.selectElement( containerId );
+			await editor.v4Panel.openTab( 'style' );
+			await editor.v4Panel.style.openSection( 'Size' );
+			await editor.v4Panel.style.setSizeSectionValue( SizeSectionLabel.WIDTH, CONSTRAINED_CONTAINER_WIDTH_PX, UNITS.px );
+
+			await setMenuSettings( menuId, { 'collapse-breakpoint': 'none' } );
+
+			await editor.selectElement( menuId );
+			await editor.waitForPanelToLoad();
+			await editor.v4Panel.openTab( 'general' );
+
+			const menuItemsField = editor.page.locator( '[data-type="settings-field"]' ).filter( { hasText: 'Menu items' } );
+			const addItemButton = menuItemsField.getByRole( 'button', { name: 'Add item' } );
+			const editorEntries = getMenuRoot( menuId ).locator( '[data-element_type="e-menu-entry"]' );
+
+			await expect( addItemButton ).toBeVisible();
+
+			for ( let count = DEFAULT_MENU_ENTRY_COUNT; count < TWELVE_MENU_LABELS.length; count++ ) {
+				await addItemButton.click();
+				await expect( editorEntries ).toHaveCount( count + 1 );
+			}
+
+			const editorParagraphs = getMenuRoot( menuId ).locator( '[data-widget_type="e-paragraph.default"]' );
+
+			await expect( editorParagraphs ).toHaveCount( TWELVE_MENU_LABELS.length );
+
+			const paragraphIds = await editorParagraphs.evaluateAll(
+				( nodes ) => nodes.map( ( node ) => node.getAttribute( 'data-id' ) as string ),
+			);
+
+			for ( const [ index, label ] of TWELVE_MENU_LABELS.entries() ) {
+				await editor.applyElementSettings( paragraphIds[ index ] as string, {
+					paragraph: { $$type: 'escaped-html', value: label },
+				} );
+			}
+
+			return menuId;
+		};
+
+		const enableHorizontalScroll = async ( menuId: string ) => {
+			await editor.selectElement( menuId );
+			await editor.waitForPanelToLoad();
+			await editor.v4Panel.openTab( 'general' );
+
+			const horizontalScrollSwitch = editor.page.locator( '[data-type="settings-field"]' )
+				.filter( { hasText: 'Horizontal scroll' } )
+				.getByRole( 'checkbox' );
+
+			await expect( horizontalScrollSwitch ).toBeVisible();
+			await expect( horizontalScrollSwitch ).not.toBeChecked();
+			await horizontalScrollSwitch.check();
+			await expect( horizontalScrollSwitch ).toBeChecked();
+			await expect( getMenuRoot( menuId ) ).toHaveAttribute( 'data-e-horizontal-scroll', 'true' );
+		};
+
+		const measureConstrainedMenuLayout = async ( frontendContainer: Locator ) => {
+			return await frontendContainer.evaluate( ( containerEl ) => {
+				const containerRect = containerEl.getBoundingClientRect();
+				const itemsEl = containerEl.querySelector<HTMLElement>( 'nav.e-menu > ul' )!;
+				const entryNodes = Array.from( containerEl.querySelectorAll<HTMLElement>( 'nav.e-menu > ul > li[data-element_type="e-menu-entry"]' ) );
+
+				return {
+					containerRect: {
+						left: containerRect.left,
+						right: containerRect.right,
+						width: containerRect.width,
+						scrollWidth: containerEl.scrollWidth,
+						clientWidth: containerEl.clientWidth,
+					},
+					itemsRect: {
+						scrollWidth: itemsEl.scrollWidth,
+						clientWidth: itemsEl.clientWidth,
+					},
+					entries: entryNodes.map( ( el ) => {
+						const rect = el.getBoundingClientRect();
+						const style = window.getComputedStyle( el );
+
+						return {
+							flexShrink: style.flexShrink,
+							maxWidth: style.maxWidth,
+							scrollWidth: el.scrollWidth,
+							clientWidth: el.clientWidth,
+							left: rect.left,
+							right: rect.right,
+							top: rect.top,
+							bottom: rect.bottom,
+							width: rect.width,
+						};
+					} ),
+				};
+			} );
+		};
+
 		test( 'Author direction on the items container takes effect on desktop', async () => {
 			// Arrange
 			const menuId = await addMenu();
@@ -576,12 +695,14 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			await editor.page.setViewportSize( DESKTOP );
 
 			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'row' );
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-wrap', 'wrap' );
 
 			await editor.page.setViewportSize( TABLET );
 			await getToggle( getNav() ).click();
 
 			// Assert
 			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'column' );
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-wrap', 'nowrap' );
 		} );
 
 		test( 'The collapsed menu opens on an opaque panel under the toggle', async () => {
@@ -694,16 +815,144 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			await editor.changeResponsiveView( 'tablet' );
 			await editor.v4Panel.openTab( 'style' );
 			await editor.v4Panel.style.openSection( 'Layout' );
-			await editor.v4Panel.style.setLayoutSectionValue( DisplayValue.FLEX, { flexWrap: 'wrap' } );
+			await editor.v4Panel.style.setLayoutSectionValue( DisplayValue.FLEX, { flexWrap: 'wrap-reverse' } );
 			await editor.changeResponsiveView( 'desktop' );
 			await viewFrontend();
 
 			// Assert
 			await editor.page.setViewportSize( DESKTOP );
-			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-wrap', 'nowrap' );
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-wrap', 'wrap' );
 
 			await editor.page.setViewportSize( TABLET );
-			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-wrap', 'wrap' );
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-wrap', 'wrap-reverse' );
+		} );
+
+		test( 'With Collapse set to None and 12 items in a constrained container, entries wrap without shrinking or overlapping', async () => {
+			// Arrange
+			await createConstrainedTwelveItemMenu();
+
+			// Act
+			await viewFrontend();
+			await editor.page.setViewportSize( DESKTOP );
+
+			const nav = getNav();
+			const frontendContainer = nav.locator( '..' );
+			const items = getItems( nav );
+			const entries = items.locator( ':scope > li[data-element_type="e-menu-entry"]' );
+
+			// Assert
+			await expect( entries ).toHaveText( TWELVE_MENU_LABELS );
+			await expect( items ).toHaveCSS( 'flex-wrap', 'wrap' );
+
+			const layout = await measureConstrainedMenuLayout( frontendContainer );
+
+			expect( Math.round( layout.containerRect.width ) ).toBe( CONSTRAINED_CONTAINER_WIDTH_PX );
+			expect( layout.containerRect.scrollWidth ).toBeLessThanOrEqual( layout.containerRect.clientWidth + SUBPIXEL_TOLERANCE_PX );
+			expect( layout.entries ).toHaveLength( TWELVE_MENU_LABELS.length );
+
+			for ( const entry of layout.entries ) {
+				expect( entry.flexShrink ).toBe( '0' );
+				expect( entry.maxWidth ).toBe( '100%' );
+				expect( entry.width ).toBeGreaterThan( 0 );
+				expect( entry.scrollWidth ).toBeLessThanOrEqual( entry.clientWidth + SUBPIXEL_TOLERANCE_PX );
+				expect( entry.left ).toBeGreaterThanOrEqual( layout.containerRect.left - SUBPIXEL_TOLERANCE_PX );
+				expect( entry.right ).toBeLessThanOrEqual( layout.containerRect.right + SUBPIXEL_TOLERANCE_PX );
+			}
+
+			const distinctRowTops = new Set( layout.entries.map( ( entry ) => Math.round( entry.top ) ) );
+
+			expect( distinctRowTops.size ).toBeGreaterThanOrEqual( MIN_WRAPPED_ROW_COUNT );
+
+			for ( let i = 0; i < layout.entries.length; i++ ) {
+				for ( let j = i + 1; j < layout.entries.length; j++ ) {
+					const first = layout.entries[ i ]!;
+					const second = layout.entries[ j ]!;
+					const overlapsHorizontally = first.left < second.right - SUBPIXEL_TOLERANCE_PX && first.right > second.left + SUBPIXEL_TOLERANCE_PX;
+					const overlapsVertically = first.top < second.bottom - SUBPIXEL_TOLERANCE_PX && first.bottom > second.top + SUBPIXEL_TOLERANCE_PX;
+
+					expect( overlapsHorizontally && overlapsVertically ).toBe( false );
+				}
+			}
+		} );
+
+		test( 'With Horizontal Scroll enabled and 12 items in a constrained container, entries stay on a single horizontally scrollable row', async () => {
+			// Arrange
+			const menuId = await createConstrainedTwelveItemMenu();
+
+			// Act
+			await enableHorizontalScroll( menuId );
+			await viewFrontend();
+			await editor.page.setViewportSize( DESKTOP );
+
+			const nav = getNav();
+			const frontendContainer = nav.locator( '..' );
+			const items = getItems( nav );
+			const entries = items.locator( ':scope > li[data-element_type="e-menu-entry"]' );
+
+			// Assert
+			await expect( nav ).toHaveAttribute( 'data-e-horizontal-scroll', 'true' );
+			await expect( entries ).toHaveText( TWELVE_MENU_LABELS );
+			await expect( items ).toHaveCSS( 'flex-wrap', 'nowrap' );
+			await expect( items ).toHaveCSS( 'overflow-x', 'auto' );
+
+			const layout = await measureConstrainedMenuLayout( frontendContainer );
+
+			expect( Math.round( layout.containerRect.width ) ).toBe( CONSTRAINED_CONTAINER_WIDTH_PX );
+			expect( layout.containerRect.scrollWidth ).toBeLessThanOrEqual( layout.containerRect.clientWidth + SUBPIXEL_TOLERANCE_PX );
+			expect( layout.itemsRect.scrollWidth ).toBeGreaterThan( layout.itemsRect.clientWidth );
+			expect( layout.entries ).toHaveLength( TWELVE_MENU_LABELS.length );
+
+			for ( const entry of layout.entries ) {
+				expect( entry.flexShrink ).toBe( '0' );
+				expect( entry.width ).toBeGreaterThan( 0 );
+				expect( entry.scrollWidth ).toBeLessThanOrEqual( entry.clientWidth + SUBPIXEL_TOLERANCE_PX );
+			}
+
+			const distinctRowTops = new Set( layout.entries.map( ( entry ) => Math.round( entry.top ) ) );
+
+			expect( distinctRowTops.size ).toBe( SINGLE_ROW_COUNT );
+
+			for ( let i = 0; i < layout.entries.length - 1; i++ ) {
+				const first = layout.entries[ i ]!;
+				const second = layout.entries[ i + 1 ]!;
+
+				expect( first.right ).toBeLessThanOrEqual( second.left + SUBPIXEL_TOLERANCE_PX );
+			}
+		} );
+
+		test( 'With Horizontal Scroll enabled, the collapsed menu stacks vertically without horizontal scroll', async () => {
+			// Arrange
+			const menuId = await addMenu();
+
+			await setMenuSettings( menuId, { 'collapsed-position': 'in-flow' } );
+			await enableHorizontalScroll( menuId );
+			await viewFrontend();
+
+			const nav = getNav();
+			const items = getItems( nav );
+
+			// Act
+			await editor.page.setViewportSize( DESKTOP );
+
+			await expect( nav ).toHaveAttribute( 'data-e-horizontal-scroll', 'true' );
+			await expect( items ).toHaveCSS( 'flex-wrap', 'nowrap' );
+			await expect( items ).toHaveCSS( 'overflow-x', 'auto' );
+
+			await editor.page.setViewportSize( TABLET );
+			await getToggle( nav ).click();
+
+			// Assert
+			await expect( items ).toBeVisible();
+			await expect( items ).toHaveCSS( 'flex-direction', 'column' );
+			await expect( items ).toHaveCSS( 'flex-wrap', 'nowrap' );
+			await expect( items ).toHaveCSS( 'overflow-x', 'visible' );
+
+			const { scrollWidth, clientWidth } = await items.evaluate( ( el ) => ( {
+				scrollWidth: el.scrollWidth,
+				clientWidth: el.clientWidth,
+			} ) );
+
+			expect( scrollWidth ).toBeLessThanOrEqual( clientWidth + SUBPIXEL_TOLERANCE_PX );
 		} );
 
 		test( 'Deselecting the active direction unsets the author value', async () => {

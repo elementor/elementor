@@ -90,6 +90,7 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, is
 			isAgentAccessOn={ flow.isAgentAccessOn }
 			isBusy={ isActivating || flow.isTurningAgentAccessOn }
 			isTurningOn={ flow.isTurningAgentAccessOn }
+			isPoppySaving={ flow.isPoppyFixSaving }
 			needsRescanForScore={ flow.needsRescanForScore }
 			siteDomain={ siteDomain }
 			ranAt={ scan?.ranAt }
@@ -104,11 +105,12 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, is
 		<Stack gap={ `${ SCANNER_LAYOUT.mainSectionGap }px` }>
 			<Stack gap={ `${ SCANNER_LAYOUT.pageGap }px` }>
 				<ScoreSummaryBlock banner={ withBanner ? renderActivateBanner() : null }>{ renderScoreRow() }</ScoreSummaryBlock>
-				{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } isStore={ isStore } /> }
+				{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } /> }
 				{ flow.actionError && <Alert severity="error">{ flow.actionError }</Alert> }
 			</Stack>
 			<FixesSection
 				checks={ flow.visibleChecks }
+				notApplicableChecks={ scan?.notApplicableChecks }
 				flow={ flow }
 				agentAccessUrl={ agentAccessUrl }
 				seoPluginSearchUrl={ seoPluginSearchUrl }

@@ -299,8 +299,6 @@ class Test_Manager extends Data_Test_Base {
 			'onboarding/index' => 'onboarding/{id}',
 			'onboarding/user-progress' => 'onboarding',
 			'onboarding/user-choices' => 'onboarding',
-			'onboarding/pro-install-screen' => 'onboarding',
-			'onboarding/install-pro' => 'onboarding',
 			'onboarding/install-theme' => 'onboarding',
 			'audits/index' => 'audits/{id}',
 			'audits/page-context' => 'audits/page-context',

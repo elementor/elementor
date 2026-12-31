@@ -2,6 +2,8 @@ import {
 	SCORE_TIER_HIGH,
 	SCORE_TIER_LOW,
 	SCORE_TIER_MID,
+	STAGE_GETTING_THERE_MIN_PERCENT,
+	STAGE_STRONG_MIN_PERCENT,
 } from './scanner-constants';
 
 export const READINESS_SCORE_MAX = 100;
@@ -23,17 +25,25 @@ export const getScoreTier = ( score ) => {
 };
 
 export const getStagePassPercent = ( stage ) => {
-	if ( stage.isComingSoon || stage.total <= 0 ) {
+	if ( stage.possible <= 0 ) {
 		return null;
 	}
 
-	return normalizeReadinessScore( ( stage.earned / stage.total ) * READINESS_SCORE_MAX );
+	return normalizeReadinessScore( ( READINESS_SCORE_MAX * stage.earned ) / stage.possible );
 };
 
 export const getStageHealthTier = ( stage ) => {
 	const passPercent = getStagePassPercent( stage );
 
-	return null === passPercent ? null : getScoreTier( passPercent );
+	if ( null === passPercent ) {
+		return null;
+	}
+
+	if ( passPercent >= STAGE_STRONG_MIN_PERCENT ) {
+		return SCORE_TIER_HIGH;
+	}
+
+	return passPercent >= STAGE_GETTING_THERE_MIN_PERCENT ? SCORE_TIER_MID : SCORE_TIER_LOW;
 };
 
 export const getVisibleChecks = ( scan ) => scan?.checks ?? [];

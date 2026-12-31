@@ -43,10 +43,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Module extends BaseModule {
 	const MODULE_NAME = 'composite-widgets';
 	const EXPERIMENT_NAME = 'e_composite_widgets';
+	const IMPORT_EXPORT_EXPERIMENT_NAME = 'e_composite_widgets_import_export';
 	const REGISTER_HOOK = 'elementor/composite-widgets/register';
 	const REGISTER_SITE_HOOK = 'elementor/composite-widgets/register-site';
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
+		Widgets\Card\Card::class,
 	];
 	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'interactions', 'style', Widget_Definition::SETTINGS_KEY, Widget_Definition::INITIAL_STATES_KEY, Widget_Definition::EVENTS_KEY ];
 	const EDITOR_KEYWORDS_KEY = 'keywords';
@@ -59,6 +61,7 @@ class Module extends BaseModule {
 	const NATIVE_WIDGETS_REVISION_KEY = 'native_widgets';
 	const CAN_EDIT_PARTS_FILTER = 'elementor/composite-widgets/can-edit-parts';
 	const SYNC_LOCKS_PRIORITY = 20;
+	const RENDER_HOOKS_PRIORITY = 100;
 
 	const PACKAGES = [
 		'editor-composite-widgets',
@@ -124,6 +127,8 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
+		$this->register_import_export_experiment();
+
 		add_filter( 'elementor/favorites/widgets/available', fn ( array $available ) => array_merge( $available, $this->get_favoritable_widget_ids() ) );
 
 		( new Definitions_REST_API( fn () => $this->get_editor_definitions() ) )->register_hooks();
@@ -152,6 +157,9 @@ class Module extends BaseModule {
 		( new Widget_Render_Parts( $this->get_native_widgets(), $rendered_parts ) )->register_hooks();
 		( new Widget_Scripts( $this->get_native_widgets() ) )->register_hooks();
 
+		// Late, so Pro's native widgets are included: Pro loads its modules on this hook too.
+		add_action( 'elementor/init', fn () => $this->get_native_widgets()->register_render_hooks(), self::RENDER_HOOKS_PRIORITY );
+
 		add_filter(
 			Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER,
 			fn ( $schema, string $widget_id ) => $this->get_native_widgets()->has( $widget_id )
@@ -167,6 +175,21 @@ class Module extends BaseModule {
 		$post_widget_ids->register_hooks();
 		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
 		( new Live_Copies_Notifier() )->register_hooks();
+	}
+
+	public static function get_import_export_experimental_data(): array {
+		return [
+			'name' => self::IMPORT_EXPORT_EXPERIMENT_NAME,
+			'title' => esc_html__( 'Composite Widgets Import/Export', 'elementor' ),
+			'description' => esc_html__( 'Enable import and export of composite widgets.', 'elementor' ),
+			'hidden' => true,
+			'default' => Experiments_Manager::STATE_INACTIVE,
+			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
+		];
+	}
+
+	private function register_import_export_experiment(): void {
+		Plugin::$instance->experiments->add_feature( self::get_import_export_experimental_data() );
 	}
 
 	/**

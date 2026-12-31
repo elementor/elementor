@@ -10,13 +10,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Editor_Assets {
 
-	const TRANSIENT_KEY = 'elementor_pro_setup_panel_promotion_assets_data';
+	const TRANSIENT_KEY = 'elementor_pro_setup_panel_v2_promotion_assets_data';
 
 	public static function get_assets_data(): array {
 		$api = new EditorAssetsAPI( [
 			EditorAssetsAPI::ASSETS_DATA_TRANSIENT_KEY => self::TRANSIENT_KEY,
-			EditorAssetsAPI::ASSETS_DATA_URL => EditorAssetsAPI::PRODUCTION_URL . '/editor-promotions/v1/pro-setup-panel.json',
-			EditorAssetsAPI::ASSETS_DATA_KEY => 'pro-setup-panel',
+			EditorAssetsAPI::ASSETS_DATA_URL => EditorAssetsAPI::PRODUCTION_URL . '/editor-promotions/v1/pro-setup-panel-v2.json',
+			EditorAssetsAPI::ASSETS_DATA_KEY => 'pro-setup-panel-v2',
 		] );
 
 		$assets = $api->get_assets_data();

@@ -10,6 +10,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Item\Atomic
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items\Atomic_Menu_Items;
 use Elementor\Modules\AtomicWidgets\Elements\TemplateRenderer\Template_Renderer;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\AtomicWidgets\Styles\Styles_Renderer;
@@ -37,16 +38,18 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	];
 
 	private $original_element_types;
+	private $original_atomic_widgets_state;
 
 	public function set_up() {
 		parent::set_up();
 
 		$this->original_element_types = $this->get_element_types_property()->getValue( Plugin::$instance->elements_manager );
+		$this->original_atomic_widgets_state = Plugin::$instance->experiments->get_features( Atomic_Widgets_Module::EXPERIMENT_NAME )['default'];
 	}
 
 	public function tear_down() {
 		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, $this->original_element_types );
-		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_INACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAME, $this->original_atomic_widgets_state );
 		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
 
 		parent::tear_down();
@@ -59,9 +62,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		return $property;
 	}
 
-	private function register_elements_with_experiment( string $state ) {
-		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, $state );
-
+	private function rebuild_element_types(): void {
 		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, null );
 
 		Plugin::$instance->elements_manager->get_element_types();
@@ -111,24 +112,52 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		return ob_get_clean();
 	}
 
-	public function test_no_type_is_registered_when_experiment_is_inactive() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_INACTIVE );
+	public function test_no_type_or_collapse_css_is_registered_when_atomic_widgets_is_inactive() {
+		global $wp_filter;
 
-		foreach ( array_merge( [ 'e-menu' ], self::LOCKED_TYPES ) as $type ) {
-			$this->assertNull( Plugin::$instance->elements_manager->get_element_types( $type ), $type );
+		$hooks = [
+			'elementor/elements/elements_registered',
+			'elementor/frontend/after_enqueue_styles',
+		];
+		$hooks_backup = [];
+
+		foreach ( $hooks as $hook ) {
+			$hooks_backup[ $hook ] = isset( $wp_filter[ $hook ] ) ? clone $wp_filter[ $hook ] : null;
+			unset( $wp_filter[ $hook ] );
+		}
+
+		try {
+			Plugin::$instance->experiments->set_feature_default_state(
+				Atomic_Widgets_Module::EXPERIMENT_NAME,
+				Experiments_Manager::STATE_INACTIVE
+			);
+
+			new Atomic_Widgets_Module();
+			$this->rebuild_element_types();
+
+			foreach ( array_merge( [ 'e-menu' ], self::LOCKED_TYPES ) as $type ) {
+				$this->assertNull( Plugin::$instance->elements_manager->get_element_types( $type ), $type );
+			}
+
+			$this->assertFalse( has_action( 'elementor/frontend/after_enqueue_styles' ) );
+		} finally {
+			foreach ( $hooks_backup as $hook => $backup ) {
+				if ( null === $backup ) {
+					unset( $wp_filter[ $hook ] );
+				} else {
+					$wp_filter[ $hook ] = $backup;
+				}
+			}
 		}
 	}
 
-	public function test_all_types_are_registered_when_experiment_is_active() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
+	public function test_all_types_are_registered_when_atomic_widgets_is_active() {
 		foreach ( array_merge( [ 'e-menu' ], self::LOCKED_TYPES ) as $type ) {
 			$this->assertNotNull( Plugin::$instance->elements_manager->get_element_types( $type ), $type );
 		}
 	}
 
 	public function test_only_menu_is_shown_in_panel_and_locked_types_are_permanently_locked() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$this->assertTrue( $this->get_config( 'e-menu' )['show_in_panel'] );
 		$this->assertArrayNotHasKey( 'permanently_locked', $this->get_config( 'e-menu' )['meta'] );
@@ -142,7 +171,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_allowed_child_types() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$this->assertSame( [ 'e-menu-items', 'e-menu-toggle' ], $this->get_config( 'e-menu' )['allowed_child_types'] );
 		$this->assertSame( [ 'e-menu-toggle-closed', 'e-menu-toggle-open' ], $this->get_config( 'e-menu-toggle' )['allowed_child_types'] );
@@ -154,9 +182,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_entry_submenu_defaults_to_off() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$prop = Atomic_Menu_Entry::get_props_schema()[ Atomic_Menu_Entry::SUBMENU_PROP ];
 
@@ -169,9 +194,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_get_config__entry_declares_submenu_children_dependencies() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$dependencies = $this->get_config( 'e-menu-entry' )['children_dependencies'];
 
@@ -203,9 +225,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_default_content__no_entry_enables_submenu_when_locked() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$entries = $this->get_config( 'e-menu' )['default_children'][0]['elements'];
 
@@ -218,7 +237,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	public function test_default_content__services_entry_enables_submenu_when_unlocked() {
 		// Arrange.
 		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$this->rebuild_element_types();
 
 		// Act.
 		$entries = $this->get_config( 'e-menu' )['default_children'][0]['elements'];
@@ -258,9 +277,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_get_config__menu_item_exposes_its_style_states() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$item_config = $this->get_config( 'e-menu-item' );
 
@@ -284,9 +300,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_get_config__exposes_style_tab_requirements_for_all_menu_layers() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		foreach ( array_merge( [ 'e-menu' ], self::LOCKED_TYPES ) as $type ) {
 			// Act.
 			$config = $this->get_config( $type );
@@ -299,9 +312,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_get_config__has_id_control_and_render_outputs_custom_attributes_for_all_menu_layers() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		foreach ( array_merge( [ 'e-menu' ], self::LOCKED_TYPES ) as $type ) {
 			// Act.
 			$config = $this->get_config( $type );
@@ -343,7 +353,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_menu_registers_the_current_handler_without_alpine() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$menu = Plugin::$instance->elements_manager->get_element_types( 'e-menu' );
 
 		// Act.
@@ -359,7 +368,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_menu_registers_the_current_preview_handler_without_alpine() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$menu = Plugin::$instance->elements_manager->get_element_types( 'e-menu' );
 
 		// Act.
@@ -374,7 +382,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_rendered_menu_has_no_current_state_on_the_server() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$item = Plugin::$instance->elements_manager->create_element_instance( [
 			'id' => 'menuitem1',
 			'elType' => 'e-menu-item',
@@ -401,9 +408,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_rendered_menu_prints_the_current_bootstrap_right_after_the_nav() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$html = $this->render_empty_menu();
 
@@ -412,9 +416,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_bootstrap_is_not_part_of_the_editor_config() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$config = $this->get_config( 'e-menu' );
 
@@ -449,7 +450,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_rendered_menu_is_the_same_on_every_page() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$this->go_to( home_url( '/about/' ) );
 
 		// Act.
@@ -476,7 +476,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_default_content() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$children = $this->get_config( 'e-menu' )['default_children'];
 
@@ -516,7 +515,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_menu_name_defaults_to_menu() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$schema = $this->get_config( 'e-menu' )['atomic_props_schema'];
 
@@ -524,7 +522,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_rendered_html_structure() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$html = $this->render_menu();
 
@@ -551,7 +548,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_entry_without_item_content_is_not_rendered_on_the_frontend() {
 		// Arrange
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		// Act
 		$html = $this->render_menu( [], null, true );
@@ -563,7 +559,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_is_empty__ignores_submenu_layers_and_counts_only_item_content() {
 		// Arrange
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$entry = Plugin::$instance->elements_manager->create_element_instance( [
 			'id' => 'entry1',
 			'elType' => Atomic_Menu::ELEMENT_TYPE_ENTRY,
@@ -601,7 +596,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_entry_without_item_content_is_rendered_in_the_editor() {
 		// Arrange
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		Plugin::$instance->editor->set_edit_mode( true );
 
 		// Act
@@ -613,7 +607,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_rendered_aria_label_uses_menu_name() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$html = $this->render_menu( [
 			'menu-name' => [
@@ -639,7 +632,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_menu_item_renders_as_anchor_with_url_destination() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$xpath = $this->load_html( $this->render_menu( [], [
 			'$$type' => 'link',
@@ -663,7 +655,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_menu_item_link_to_a_page_resolves_to_its_permalink() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$page_id = self::factory()->post->create( [
 			'post_type' => 'page',
@@ -692,7 +683,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_menu_item_without_link_stays_a_span() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$xpath = $this->load_html( $this->render_menu() );
 
@@ -700,7 +690,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_menu_settings_defaults() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$schema = $this->get_config( 'e-menu' )['atomic_props_schema'];
 
@@ -711,9 +700,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_content_section__menu_name_comes_before_menu_items() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$content = $this->get_section( 'content' );
 
@@ -724,10 +710,58 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertSame( 'menu-items', $items[1]['value']['type'] );
 	}
 
-	public function test_menu_settings__without_pro_holds_only_the_collapsed_menu_group() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+	public function test_horizontal_scroll__prop_defaults_to_false_and_switch_sits_under_menu_items_in_content() {
+		// Act.
+		$schema = $this->get_config( 'e-menu' )['atomic_props_schema'];
+		$content_items = $this->get_section( 'content' )['value']['items'];
 
+		// Assert.
+		$this->assertSame( 'horizontal-scroll', Atomic_Menu::HORIZONTAL_SCROLL_PROP );
+		$this->assertArrayHasKey( Atomic_Menu::HORIZONTAL_SCROLL_PROP, $schema );
+
+		$prop = $schema[ Atomic_Menu::HORIZONTAL_SCROLL_PROP ];
+		$this->assertTrue( $prop->validate( Boolean_Prop_Type::generate( true ) ) );
+		$this->assertTrue( $prop->validate( Boolean_Prop_Type::generate( false ) ) );
+		$this->assertFalse( $prop->validate( String_Prop_Type::generate( 'true' ) ) );
+		$this->assertSame(
+			[
+				'$$type' => 'boolean',
+				'value' => false,
+			],
+			$prop->get_default()
+		);
+
+		$menu_items_index = array_search( 'menu-items', array_map( fn( $item ) => $item['value']['type'] ?? null, $content_items ), true );
+		$this->assertIsInt( $menu_items_index );
+		$this->assertArrayHasKey( $menu_items_index + 1, $content_items );
+
+		$switch_control = $content_items[ $menu_items_index + 1 ];
+		$this->assertSame( 'control', $switch_control['type'] );
+		$this->assertSame( 'switch', $switch_control['value']['type'] );
+		$this->assertSame( Atomic_Menu::HORIZONTAL_SCROLL_PROP, $switch_control['value']['bind'] );
+		$this->assertSame( 'Horizontal scroll', $switch_control['value']['label'] );
+	}
+
+	public function test_render__horizontal_scroll_attribute_only_emitted_when_enabled() {
+		// Act.
+		$default_html = $this->render_menu();
+		$disabled_html = $this->render_menu( [
+			Atomic_Menu::HORIZONTAL_SCROLL_PROP => Boolean_Prop_Type::generate( false ),
+		] );
+		$enabled_html = $this->render_menu( [
+			Atomic_Menu::HORIZONTAL_SCROLL_PROP => Boolean_Prop_Type::generate( true ),
+		] );
+
+		// Assert.
+		$this->assertStringNotContainsString( 'data-e-horizontal-scroll', $default_html );
+		$this->assertStringNotContainsString( 'data-e-horizontal-scroll', $disabled_html );
+
+		$enabled_nav = $this->load_html( $enabled_html )->query( '//nav' )->item( 0 );
+		$this->assertNotNull( $enabled_nav );
+		$this->assertSame( 'true', $enabled_nav->getAttribute( 'data-e-horizontal-scroll' ) );
+	}
+
+	public function test_menu_settings__without_pro_holds_only_the_collapsed_menu_group() {
 		// Act.
 		$groups = $this->get_section( 'menu-settings' )['value']['items'];
 
@@ -754,7 +788,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 			} )
 		);
 
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$this->rebuild_element_types();
 
 		// Act.
 		$groups = $this->get_section( 'menu-settings' )['value']['items'];
@@ -765,9 +799,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_menu_item_controls__submenu_section_with_sentence_case_toggle() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$sections = json_decode( wp_json_encode( $this->get_config( 'e-menu-item' )['atomic_controls'] ), true );
 
@@ -805,7 +836,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_new_menu_stores_the_resolved_collapse_breakpoint_so_later_site_changes_do_not_move_it() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$base_settings = $this->get_config( 'e-menu' )['base_settings'];
 
@@ -833,7 +863,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_collapse_breakpoint_schema__accepts_desktop_and_none() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$prop_type = $this->get_config( 'e-menu' )['atomic_props_schema']['collapse-breakpoint'];
 
 		// Act & Assert.
@@ -887,9 +916,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_rendered_nav__keeps_desktop_and_none_as_the_collapse_breakpoint() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		foreach ( [ 'desktop', 'none' ] as $value ) {
 			// Act.
 			$html = $this->render_menu( [
@@ -906,7 +932,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_rendered_nav__collapses_at_the_next_smaller_breakpoint_when_the_stored_one_is_no_longer_active() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$this->assertArrayNotHasKey( 'laptop', Plugin::$instance->breakpoints->get_active_breakpoints() );
 
 		foreach ( [
@@ -929,7 +954,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_rendered_nav__keeps_a_stored_extra_breakpoint_while_it_is_active() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$this->activate_breakpoints( [ 'viewport_laptop' ] );
 
 		try {
@@ -949,9 +973,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_collapse_breakpoint_control__selects_the_resolved_option_for_a_breakpoint_that_is_no_longer_active() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$props = $this->get_collapse_breakpoint_control_props();
 
@@ -967,7 +988,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_collapse_breakpoint_control__lists_the_active_breakpoints_then_desktop_and_none() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$this->activate_breakpoints( [ 'viewport_laptop' ] );
 
 		try {
@@ -1074,7 +1094,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_get_data_for_save__keeps_a_stored_collapse_breakpoint_that_is_no_longer_active() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
 
 		try {
@@ -1127,9 +1146,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_get_config__stays_a_nested_templated_element_with_the_collapse_template_context() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$config = $this->get_config( 'e-menu' );
 
@@ -1153,7 +1169,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 	public function test_widescreen__is_offered_and_collapses_at_every_width_while_desktop_stops_where_it_starts() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet', 'viewport_widescreen' ] );
 
 		try {
@@ -1186,12 +1201,9 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_editor_canvas_and_frontend_resolve_the_collapse_breakpoint_the_same_way() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		$assert_both_agree = function ( array $expected ) {
 			// The editor builds the canvas config once per load, so a changed breakpoint shows after a reload.
-			$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+			$this->rebuild_element_types();
 
 			$canvas_map = $this->get_config( 'e-menu' )['template_context']['collapse_breakpoints'];
 
@@ -1343,9 +1355,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_get_config__menu_items_base_style_keeps_the_skeleton_without_a_flex_direction() {
-		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
-
 		// Act.
 		$config = $this->get_config( 'e-menu-items' );
 
@@ -1353,13 +1362,13 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$props = $config['base_styles']['e-menu-items-base']['variants'][0]['props'];
 		$this->assertArrayNotHasKey( 'flex-direction', $props );
 		$this->assertSame( 'flex', $props['display']['value'] );
+		$this->assertSame( 'wrap', $props['flex-wrap']['value'] );
 		$this->assertSame( 'none', $props['list-style-type']['value'] );
 		$this->assertSame( 16, $props['gap']['value']['size'] );
 	}
 
 	public function test_menu_items_base_styles__emits_breakpoint_scoped_collapsed_column_direction() {
 		// Arrange.
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 		$collapsible = array_keys( Atomic_Menu::get_collapsible_breakpoints() );
 		$tablet = (int) Plugin::$instance->breakpoints->get_active_breakpoints( 'tablet' )->get_value();
 
@@ -1374,7 +1383,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
 		$this->assertStringContainsString(
-			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="desktop"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="desktop"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}',
 			$desktop_css
 		);
 
@@ -1393,7 +1402,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 			$this->assertArrayHasKey( $key, $variants_by_breakpoint );
 			$variant_css = Utils::decode_string( $variants_by_breakpoint[ $key ]['custom_css']['raw'] ?? '', '' );
 			$this->assertStringContainsString(
-				"@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+				"@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}",
 				$variant_css
 			);
 			$this->assertStringNotContainsString( 'width:max-content', $variant_css );
@@ -1401,7 +1410,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		}
 
 		$this->assertStringContainsString(
-			"@media(max-width:{$tablet}px){.elementor .e-menu-items-base{@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"tablet\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			"@media(max-width:{$tablet}px){.elementor .e-menu-items-base{@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"tablet\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}",
 			$rendered
 		);
 	}
@@ -1411,7 +1420,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet', 'viewport_widescreen' ] );
 
 		try {
-			$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+			$this->rebuild_element_types();
 			$desktop_max = (int) Plugin::$instance->breakpoints->get_active_breakpoints( 'widescreen' )->get_value() - 1;
 
 			// Act.
@@ -1425,11 +1434,11 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
 		$this->assertNull( $variants[0]['meta']['breakpoint'] );
 		$this->assertStringContainsString(
-			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"desktop\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"desktop\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}",
 			$desktop_css
 		);
 		$this->assertStringContainsString(
-			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}",
 			$desktop_css
 		);
 
@@ -1440,9 +1449,79 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		$this->assertArrayHasKey( 'widescreen', $by_breakpoint );
 		$this->assertSame(
-			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}}',
 			$by_breakpoint['widescreen']
 		);
+	}
+
+	public function test_menu_items_base_styles__wraps_by_default_and_resets_nowrap_in_collapsed_scopes() {
+		// Arrange.
+		$collapsible_keys = array_merge(
+			array_keys( Atomic_Menu::get_collapsible_breakpoints() ),
+			[ Atomic_Menu::COLLAPSE_DESKTOP ]
+		);
+
+		// Act.
+		$base_style = $this->get_config( 'e-menu-items' )['base_styles']['e-menu-items-base'];
+		$rendered = Styles_Renderer::make( Plugin::$instance->breakpoints->get_breakpoints_config() )->render( [ $base_style ] );
+
+		// Assert.
+		$this->assertMatchesRegularExpression( '/^\.elementor \.e-menu-items-base\{[^{]*flex-wrap:wrap;/', $rendered );
+
+		foreach ( $collapsible_keys as $key ) {
+			$scope = Atomic_Menu::get_collapse_scope( $key );
+			$this->assertStringContainsString(
+				":where({$scope}) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}",
+				$rendered,
+				$key
+			);
+		}
+
+		$this->assertStringNotContainsString( 'data-e-collapse="none"', $rendered );
+	}
+
+	public function test_menu_items_base_styles__horizontal_scroll_switches_to_nowrap_overflow_auto_before_collapsed_reset() {
+		// Arrange.
+		$collapsible_keys = array_merge(
+			array_keys( Atomic_Menu::get_collapsible_breakpoints() ),
+			[ Atomic_Menu::COLLAPSE_DESKTOP ]
+		);
+
+		// Act.
+		$base_style = $this->get_config( 'e-menu-items' )['base_styles']['e-menu-items-base'];
+		$rendered = Styles_Renderer::make( Plugin::$instance->breakpoints->get_breakpoints_config() )->render( [ $base_style ] );
+		$desktop_block = preg_split( '/@media\((?:max|min)-width:/', $rendered, 2 )[0];
+
+		// Assert.
+		$horizontal_scroll_rule = ':where(.e-menu[data-e-horizontal-scroll="true"]) > &{flex-wrap:nowrap;overflow-x:auto;scroll-padding-inline:8px;}';
+		$overflow_justify_rule = ':where(.e-menu[data-e-horizontal-scroll="true"]) > &[data-e-overflowing="true"]{justify-content:flex-start;}';
+		$this->assertStringStartsWith( '.elementor .e-menu-items-base{', $desktop_block );
+		$this->assertStringContainsString( $horizontal_scroll_rule, $desktop_block );
+		$this->assertStringContainsString( $overflow_justify_rule, $desktop_block );
+
+		$wrap_pos = strpos( $desktop_block, 'flex-wrap:wrap;' );
+		$horizontal_scroll_pos = strpos( $desktop_block, $horizontal_scroll_rule );
+		$first_collapse_pos = strpos( $desktop_block, ':where(.e-menu[data-e-collapse=' );
+		$desktop_scope = Atomic_Menu::get_collapse_scope( Atomic_Menu::COLLAPSE_DESKTOP );
+		$desktop_collapse_reset = ":where({$desktop_scope}) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}";
+		$desktop_collapse_reset_pos = strpos( $desktop_block, $desktop_collapse_reset );
+
+		$this->assertIsInt( $wrap_pos );
+		$this->assertIsInt( $horizontal_scroll_pos );
+		$this->assertIsInt( $first_collapse_pos );
+		$this->assertIsInt( $desktop_collapse_reset_pos );
+		$this->assertGreaterThan( $wrap_pos, $horizontal_scroll_pos );
+		$this->assertLessThan( $first_collapse_pos, $horizontal_scroll_pos );
+		$this->assertLessThan( $desktop_collapse_reset_pos, $horizontal_scroll_pos );
+
+		foreach ( $collapsible_keys as $key ) {
+			$scope = Atomic_Menu::get_collapse_scope( $key );
+			$this->assertStringContainsString(
+				":where({$scope}) > &{flex-direction:column;flex-wrap:nowrap;overflow-x:visible;}",
+				$rendered,
+				$key
+			);
+		}
 	}
 
 	public function test_get_collapse_css__defaults_items_layout_with_zero_specificity() {
@@ -1468,7 +1547,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_rendered_toggle_is_a_labelled_button_after_the_items() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$xpath = $this->load_html( $this->render_menu() );
 
@@ -1482,7 +1560,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_rendered_nav_carries_the_collapse_settings() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$html = $this->render_menu( [
 			'collapse-breakpoint' => [
@@ -1502,7 +1579,6 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 	}
 
 	public function test_menu_saved_without_a_toggle_renders_no_toggle() {
-		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
 		$seq = 0;
 		$tree = $this->expand( [
@@ -1624,6 +1700,73 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 'flex', $styles['display']['value'] );
 		$this->assertSame( 'center', $styles['align-items']['value'] );
+	}
+
+	public function test_entry_base_styles__prevents_shrinking_and_clamps_to_container_width() {
+		// Arrange.
+		$entry = new Atomic_Menu_Entry();
+
+		// Act.
+		$base_styles = $entry->get_base_styles();
+		$props = reset( $base_styles )['variants'][0]['props'];
+		$rendered = Styles_Renderer::make( Plugin::$instance->breakpoints->get_breakpoints_config() )->render( $base_styles );
+
+		// Assert.
+		$this->assertSame( 'flex', $props['display']['value'] );
+		$this->assertSame( 'center', $props['align-items']['value'] );
+		$this->assertSame( [ 'size' => 4, 'unit' => 'px' ], $props['gap']['value'] );
+		$this->assertSame( [ 'size' => '', 'unit' => 'auto' ], $props['width']['value'] );
+
+		$this->assertArrayHasKey( 'flex', $props );
+		$this->assertSame( 'flex', $props['flex']['$$type'] );
+		$this->assertSame( 0, $props['flex']['value']['flexShrink']['value'] );
+		$this->assertSame( [ 'size' => '', 'unit' => 'auto' ], $props['flex']['value']['flexBasis']['value'] );
+
+		$this->assertArrayHasKey( 'max-width', $props );
+		$this->assertSame( 'size', $props['max-width']['$$type'] );
+		$this->assertSame( [ 'size' => 100, 'unit' => '%' ], $props['max-width']['value'] );
+
+		$this->assertStringContainsString( '.elementor .e-menu-entry-base{', $rendered );
+		$this->assertStringContainsString( 'flex:0 0 auto;', $rendered );
+		$this->assertStringContainsString( 'max-width:100%;', $rendered );
+		$this->assertStringContainsString(
+			':where(.e-menu[data-e-horizontal-scroll="true"] > .e-menu-items-base) > &{max-width:none;}',
+			$rendered
+		);
+		$this->assertStringContainsString(
+			':where(' . Atomic_Menu::get_collapse_scope( Atomic_Menu::COLLAPSE_DESKTOP ) . ' > .e-menu-items-base) > &{max-width:100%;}',
+			$rendered
+		);
+	}
+
+	public function test_entry_base_styles__keeps_collapsed_max_width_in_desktop_variant_for_all_breakpoints() {
+		// Arrange.
+		$entry = new Atomic_Menu_Entry();
+		$widths = Atomic_Menu::get_collapse_widths();
+
+		// Act.
+		$base_styles = $entry->get_base_styles();
+		$variants = reset( $base_styles )['variants'];
+
+		// Assert — no breakpoint variants are emitted so collapsed max-width stays in desktop base CSS (before author desktop styles).
+		$this->assertCount( 1, $variants );
+		$this->assertNull( $variants[0]['meta']['breakpoint'] );
+
+		$desktop_css = base64_decode( $variants[0]['custom_css']['raw'] );
+		$horizontal_scroll_rule = ':where(.e-menu[data-e-horizontal-scroll="true"] > .e-menu-items-base) > &{max-width:none;}';
+		$horizontal_scroll_pos = strpos( $desktop_css, $horizontal_scroll_rule );
+
+		$this->assertIsInt( $horizontal_scroll_pos );
+
+		foreach ( $widths as $key => $max_width ) {
+			$scope = Atomic_Menu::get_collapse_scope( $key );
+			$condition = Atomic_Menu::get_collapse_media_condition( $max_width );
+			$collapsed_rule = "{$condition}{:where({$scope} > .e-menu-items-base) > &{max-width:100%;}}";
+			$collapsed_pos = strpos( $desktop_css, $collapsed_rule );
+
+			$this->assertIsInt( $collapsed_pos, "Expected collapsed max-width rule for breakpoint '{$key}' in desktop base styles." );
+			$this->assertGreaterThan( $horizontal_scroll_pos, $collapsed_pos );
+		}
 	}
 
 	public function test_widget_descriptions__state_the_rules_an_agent_needs_to_build_a_valid_menu() {

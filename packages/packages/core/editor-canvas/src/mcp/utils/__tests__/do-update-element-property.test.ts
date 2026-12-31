@@ -1,4 +1,5 @@
 import {
+	createElementStyle,
 	getElementStyles,
 	getWidgetsCache,
 	updateElementSettings,
@@ -349,6 +350,153 @@ describe( 'doUpdateElementProperty', () => {
 		// Assert
 		expect( undoableLocalStyleWrite ).toHaveBeenCalledWith(
 			expect.objectContaining( { elementId: ELEMENT_ID, write: expect.any( Function ) } )
+		);
+	} );
+
+	describe( 'breakpoint', () => {
+		const DESKTOP_META = { breakpoint: 'desktop', state: null };
+		const CSS_BREAKPOINTS = {
+			tablet: { label: 'Tablet', value: 1024, direction: 'max', is_enabled: true },
+			mobile: { label: 'Mobile', value: 767, direction: 'max', is_enabled: true },
+			laptop: { label: 'Laptop', value: 1366, direction: 'max', is_enabled: false },
+		};
+		const ORIGINAL_ELEMENTOR = ( window as unknown as { elementor?: unknown } ).elementor;
+
+		const givenLocalStyle = () =>
+			jest.mocked( getElementStyles ).mockReturnValue( {
+				[ LOCAL_STYLE_ID ]: { id: LOCAL_STYLE_ID, label: 'local', type: 'class', variants: [] },
+			} );
+
+		const writeStyles = ( extra: Record< string, unknown > = {}, value: Record< string, unknown > = {} ) =>
+			doUpdateElementProperty( {
+				elementId: ELEMENT_ID,
+				elementType: ELEMENT_TYPE,
+				propertyName: '_styles',
+				propertyValue: value,
+				...extra,
+			} as never );
+
+		beforeEach( () => {
+			Object.assign( window, { elementor: { config: { responsive: { breakpoints: CSS_BREAKPOINTS } } } } );
+			jest.mocked( getStylesSchema ).mockReturnValue( {} as never );
+		} );
+
+		afterEach( () => {
+			Object.assign( window, { elementor: ORIGINAL_ELEMENTOR } );
+		} );
+
+		it( 'writes to the desktop variant when no breakpoint is given', () => {
+			// Arrange
+			givenLocalStyle();
+
+			// Act
+			writeStyles( {}, { custom_css: ADDITIONAL_CUSTOM_CSS } );
+
+			// Assert
+			expect( updateElementStyle ).toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
+			expect( undoableLocalStyleWrite ).toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
+		} );
+
+		it( 'writes to the desktop variant when desktop breakpoint is explicitly given', () => {
+			// Arrange
+			givenLocalStyle();
+
+			// Act
+			writeStyles( { breakpoint: 'desktop' }, { custom_css: ADDITIONAL_CUSTOM_CSS } );
+
+			// Assert
+			expect( updateElementStyle ).toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
+			expect( undoableLocalStyleWrite ).toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
+		} );
+
+		it.each( [ 'tablet', 'mobile' ] )( 'updates the local style variant of the %s breakpoint', ( breakpoint ) => {
+			// Arrange
+			givenLocalStyle();
+
+			// Act
+			writeStyles( { breakpoint }, { custom_css: ADDITIONAL_CUSTOM_CSS } );
+
+			// Assert
+			expect( updateElementStyle ).toHaveBeenCalledTimes( 1 );
+			expect( updateElementStyle ).toHaveBeenCalledWith(
+				expect.objectContaining( { meta: { breakpoint, state: null } } )
+			);
+			expect( undoableLocalStyleWrite ).toHaveBeenCalledWith(
+				expect.objectContaining( { meta: { breakpoint, state: null } } )
+			);
+		} );
+
+		it( 'does not read or change the desktop variant when writing to tablet', () => {
+			// Arrange
+			givenLocalStyle();
+
+			// Act
+			writeStyles( { breakpoint: 'tablet' }, { custom_css: ADDITIONAL_CUSTOM_CSS } );
+
+			// Assert
+			expect( updateElementStyle ).not.toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
+		} );
+
+		it( 'creates the local style with tablet meta when the element has none', () => {
+			// Arrange
+			jest.mocked( getElementStyles ).mockReturnValue( {} );
+
+			// Act
+			writeStyles( { breakpoint: 'tablet' }, { custom_css: ADDITIONAL_CUSTOM_CSS } );
+
+			// Assert
+			expect( createElementStyle ).toHaveBeenCalledWith(
+				expect.objectContaining( { meta: { breakpoint: 'tablet', state: null } } )
+			);
+			expect( updateElementStyle ).not.toHaveBeenCalled();
+		} );
+
+		it( 'reads stored custom css of the requested breakpoint when merging', () => {
+			// Arrange
+			givenLocalStyle();
+			jest.mocked( getVariantByMeta ).mockImplementation( ( _style, meta ) =>
+				meta.breakpoint === 'tablet'
+					? { meta, props: {}, custom_css: { raw: btoa( EXISTING_CUSTOM_CSS ) } }
+					: { meta, props: {}, custom_css: { raw: btoa( 'color: red;' ) } }
+			);
+
+			// Act
+			writeStyles(
+				{ breakpoint: 'tablet', customCssWriteMode: 'merge-with-stored' },
+				{ custom_css: ADDITIONAL_CUSTOM_CSS }
+			);
+
+			// Assert
+			expect( getVariantByMeta ).toHaveBeenCalledWith(
+				expect.anything(),
+				expect.objectContaining( { breakpoint: 'tablet' } )
+			);
+			expect( getVariantByMeta ).not.toHaveBeenCalledWith(
+				expect.anything(),
+				expect.objectContaining( { breakpoint: 'desktop' } )
+			);
+			expect( updateElementStyle ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					custom_css: { raw: btoa( `${ EXISTING_CUSTOM_CSS }\n${ ADDITIONAL_CUSTOM_CSS }` ) },
+				} )
+			);
+		} );
+
+		it.each( [ 'watch', 'laptop', 'Tablet' ] )(
+			'rejects the unknown or disabled breakpoint "%s" without writing',
+			( breakpoint ) => {
+				// Arrange
+				givenLocalStyle();
+
+				// Act
+				const act = () => writeStyles( { breakpoint }, { custom_css: ADDITIONAL_CUSTOM_CSS } );
+
+				// Assert
+				expect( act ).toThrow( new RegExp( `Unknown or disabled breakpoint "${ breakpoint }"` ) );
+				expect( updateElementStyle ).not.toHaveBeenCalled();
+				expect( createElementStyle ).not.toHaveBeenCalled();
+				expect( undoableLocalStyleWrite ).not.toHaveBeenCalled();
+			}
 		);
 	} );
 } );

@@ -42,7 +42,6 @@ interface OnboardingConfig {
 	choices: Record< string, unknown >;
 	hadUnexpectedExit: boolean;
 	isConnected: boolean;
-	shouldShowProInstallScreen?: boolean;
 	isHelloThemeActive?: boolean;
 	userName?: string;
 	translations?: Record< string, string >;
@@ -80,7 +79,6 @@ const defaultConfig: OnboardingConfig = {
 	choices: {},
 	hadUnexpectedExit: false,
 	isConnected: true,
-	shouldShowProInstallScreen: false,
 	urls: {
 		dashboard: 'https://test.local/wp-admin/',
 		editor: 'https://test.local/editor',

@@ -42,7 +42,7 @@
     "test:playwright:elements-regression:atomic": "playwright test -c tests/elements-regression/playwright.config.ts tests/elements-regression/tests/atomic-elements-regression.test.ts",
     "test:jest": "node scripts/motion/build-motion.mjs --if-needed && jest --config='./tests/jest/jest.config.js'",
     "test:packages": "jest --config='./packages/jest.config.js'",
-    "test:node": "node --test scripts/vite/shared/__tests__/*.mjs",
+    "test:node": "node --test scripts/vite/shared/__tests__/*.mjs .github/scripts/__tests__/*.test.mjs",
     "test": "npm run test:jest && npm run test:packages && npm run test:node",
     "scripts": "node scripts/vite/build-scripts.mjs && npm run packages:assets",
     "scripts:watch": "concurrently \"node scripts/vite/build-scripts.mjs --watch\" \"node scripts/vite/build-packages.mjs --watch\"",

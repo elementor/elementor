@@ -14,7 +14,9 @@ class Scanner_Report_Store {
 
 	const DEFAULT_COOLDOWN = 300;
 
-	const REPORT_FIELDS = [ 'score', 'scannedAt', 'retryAt', 'layers', 'checks', 'scoringHistory' ];
+	const REPORT_FIELDS = [ 'score', 'scannedAt', 'retryAt', 'layers', 'checks', 'scoringHistory', 'testType', 'testTypes', 'isCommerce', 'commerce' ];
+
+	const TEST_TYPE_FIELDS = [ 'id', 'checkIds', 'readiness' ];
 
 	const CHECK_FIELDS = [
 		'id',
@@ -24,6 +26,7 @@ class Scanner_Report_Store {
 		'task',
 		'tier',
 		'status',
+		'state',
 		'earned',
 		'possible',
 		'maxScore',
@@ -86,6 +89,19 @@ class Scanner_Report_Store {
 			$checks
 		) );
 
+		if ( isset( $trimmed['testTypes'] ) ) {
+			$trimmed['testTypes'] = $this->trim_to_active_test_type( (array) $trimmed['testTypes'], $report['testType'] ?? null );
+		}
+
 		return $trimmed;
+	}
+
+	private function trim_to_active_test_type( array $test_types, $active_id ): array {
+		$active = array_filter( $test_types, fn( $test_type ) => ( ( (array) $test_type )['id'] ?? null ) === $active_id );
+
+		return array_values( array_map(
+			fn( $test_type ) => array_intersect_key( (array) $test_type, array_flip( self::TEST_TYPE_FIELDS ) ),
+			$active
+		) );
 	}
 }

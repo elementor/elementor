@@ -2,8 +2,10 @@
 
 namespace Elementor\Modules\Agents;
 
+use Elementor\Core\Utils\Woocommerce_Coming_Soon;
 use Elementor\Modules\Agents\Classes\Post_Noindex;
 use Elementor\Modules\Agents\Classes\Post_Title;
+use Elementor\Modules\Agents\Classes\Woocommerce_Llms_Guidance;
 use Elementor\Modules\Agents\Components\Discovery\Mcp_Discovery;
 use Elementor\Modules\Agents\Components\Discovery\Openapi_Spec;
 use Elementor\Modules\Agents\Components\Readability\Content_Extractor;
@@ -79,8 +81,21 @@ class Content_Generator {
 
 	private Prompt_Injection_Sanitizer $sanitizer;
 
-	public function __construct( Prompt_Injection_Sanitizer $sanitizer ) {
-		$this->sanitizer = $sanitizer;
+	private Woocommerce_Llms_Guidance $woocommerce_guidance;
+
+	/** @var callable|null fn( \WP_Post ): ?string */
+	private $markdown_url_resolver = null;
+
+	public function __construct( Prompt_Injection_Sanitizer $sanitizer, ?Woocommerce_Llms_Guidance $woocommerce_guidance = null ) {
+		$this->sanitizer            = $sanitizer;
+		$this->woocommerce_guidance = $woocommerce_guidance ?? new Woocommerce_Llms_Guidance();
+	}
+
+	/**
+	 * @param callable( \WP_Post ): ?string $resolver
+	 */
+	public function set_markdown_url_resolver( callable $resolver ): void {
+		$this->markdown_url_resolver = $resolver;
 	}
 
 	// -------------------------------------------------------------------------
@@ -119,6 +134,8 @@ class Content_Generator {
 
 			$lines[] = '';
 		}
+
+		$this->append_woocommerce_guidance( $lines );
 
 		array_push( $lines, ...$this->get_api_section_lines() );
 		array_push( $lines, ...$this->get_mcp_section_lines() );
@@ -334,7 +351,7 @@ class Content_Generator {
 		if ( 'page' === $show_on_front ) {
 			$page_id = (int) get_option( 'page_on_front' );
 
-			if ( $page_id && ! in_array( $page_id, $excluded_post_ids, true ) ) {
+			if ( $page_id && ! in_array( $page_id, $excluded_post_ids, true ) && ! $this->is_hidden_by_coming_soon( $page_id ) ) {
 				$candidate = $this->get_post_description( $page_id );
 
 				if ( '' !== $candidate ) {
@@ -348,6 +365,12 @@ class Content_Generator {
 		return '' !== $tagline
 			? $this->sanitizer->sanitize( $tagline, Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT )
 			: '';
+	}
+
+	private function is_hidden_by_coming_soon( int $post_id ): bool {
+		$post = get_post( $post_id );
+
+		return $post instanceof \WP_Post && Woocommerce_Coming_Soon::is_hidden_from_public( $post );
 	}
 
 	// -------------------------------------------------------------------------
@@ -493,7 +516,7 @@ class Content_Generator {
 			}
 
 			// Respect noindex signals from SEO plugins.
-			if ( Post_Noindex::is_noindex( $post->ID ) ) {
+			if ( Post_Noindex::is_noindex( $post->ID ) || Woocommerce_Coming_Soon::is_hidden_from_public( $post ) ) {
 				continue;
 			}
 
@@ -503,15 +526,33 @@ class Content_Generator {
 				continue;
 			}
 
-			$result[] = [
+			$item = [
 				'id'          => $post->ID,
 				'title'       => Post_Title::to_plain_text( get_the_title( $post->ID ) ),
 				'url'         => $permalink,
 				'description' => $this->get_post_description( $post->ID ),
 			];
+
+			$md_url = $this->resolve_markdown_url( $post );
+
+			if ( null !== $md_url ) {
+				$item['md_url'] = $md_url;
+			}
+
+			$result[] = $item;
 		}
 
 		return $result;
+	}
+
+	private function resolve_markdown_url( \WP_Post $post ): ?string {
+		if ( ! is_callable( $this->markdown_url_resolver ) ) {
+			return null;
+		}
+
+		$md_url = ( $this->markdown_url_resolver )( $post );
+
+		return is_string( $md_url ) && '' !== $md_url ? $md_url : null;
 	}
 
 	/**
@@ -723,10 +764,11 @@ class Content_Generator {
 	/**
 	 * Format a single link line per the llmstxt.org spec.
 	 *
-	 * @param array{title: string, url: string, description: string} $item
+	 * @param array{title: string, url: string, description: string, md_url?: string} $item
 	 */
 	private function format_link_line( array $item ): string {
-		$line = '- [' . $this->escape_markdown_link_text( $item['title'] ) . '](' . esc_url_raw( $item['url'] ) . ')';
+		$url  = $item['md_url'] ?? $item['url'];
+		$line = '- [' . $this->escape_markdown_link_text( $item['title'] ) . '](' . esc_url_raw( $url ) . ')';
 
 		if ( '' !== $item['description'] ) {
 			$line .= ': ' . $item['description'];
@@ -798,6 +840,25 @@ class Content_Generator {
 		$lines[] = '';
 		$lines[] = $this->sanitizer->sanitize( $custom_text, Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
 		$lines[] = '';
+	}
+
+	/**
+	 * The section is added verbatim because WooCommerce's readiness check looks for the exact text.
+	 *
+	 * @param string[] $lines Passed by reference.
+	 */
+	private function append_woocommerce_guidance( array &$lines ): void {
+		$section = Woocommerce_Coming_Soon::is_enabled() ? '' : $this->woocommerce_guidance->get_section();
+
+		if ( '' === $section ) {
+			return;
+		}
+
+		$lines[] = $section;
+
+		if ( "\n" !== substr( $section, -1 ) ) {
+			$lines[] = '';
+		}
 	}
 
 	/**

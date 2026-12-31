@@ -18,6 +18,7 @@ use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Render_Hooks_Widget_Fixture;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -26,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/fixtures/render-hooks-widget-fixture.php';
 require_once __DIR__ . '/fixtures/settings-widget-fixture.php';
 require_once __DIR__ . '/fixtures/site-definition-fixture.php';
 require_once __DIR__ . '/fixtures/composite-widget-id.php';
@@ -66,6 +68,28 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( [], $settings['elementsPresets'] );
 	}
 
+	public function test_import_export_experiment__is_registered_when_the_module_loads() {
+		// Arrange.
+		new Module();
+
+		// Act.
+		$feature = Plugin::$instance->experiments->get_features( Module::IMPORT_EXPORT_EXPERIMENT_NAME );
+
+		// Assert.
+		$this->assertTrue( $feature['hidden'] );
+	}
+
+	public function test_import_export_experiment__is_declared_hidden_and_inactive_by_default() {
+		// Act.
+		$data = Module::get_import_export_experimental_data();
+
+		// Assert.
+		$this->assertSame( Module::IMPORT_EXPORT_EXPERIMENT_NAME, $data['name'] );
+		$this->assertTrue( $data['hidden'] );
+		$this->assertSame( Experiments_Manager::STATE_INACTIVE, $data['default'] );
+		$this->assertSame( Experiments_Manager::RELEASE_STATUS_DEV, $data['release_status'] );
+	}
+
 	public function test_native_widgets_filter__registers_a_widget_hooked_after_the_module_is_constructed() {
 		// Arrange.
 		$module = new Module();
@@ -81,6 +105,18 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertArrayHasKey( Widget_Definition::SETTINGS_KEY, $definition );
 		$this->assertTrue( $definition[ Module::HAS_FRONTEND_HANDLERS_KEY ] );
 		$this->assertFalse( $settings['compositeWidgets'][ self::ICON_BUTTON_ID ][ Module::HAS_FRONTEND_HANDLERS_KEY ] );
+	}
+
+	public function test_render_hooks__are_registered_once_elementor_has_loaded() {
+		// Arrange.
+		add_filter( Native_Widgets::NATIVE_WIDGETS_FILTER, fn ( array $classes ) => array_merge( $classes, [ Render_Hooks_Widget_Fixture::class ] ) );
+		new Module();
+
+		// Act.
+		do_action( 'elementor/init' );
+
+		// Assert.
+		$this->assertTrue( apply_filters( Render_Hooks_Widget_Fixture::RENDER_FILTER, false ) );
 	}
 
 	public function test_native_widgets_filter__changes_the_definitions_revision() {
@@ -186,7 +222,7 @@ class Test_Module extends Elementor_Test_Base {
 		$definitions = $module->get_registry()->all();
 
 		// Assert.
-		$this->assertSame( [ self::ICON_BUTTON_ID, self::THIRD_PARTY_ID ], array_keys( $definitions ) );
+		$this->assertSame( [ ...self::get_core_ids(), self::THIRD_PARTY_ID ], array_keys( $definitions ) );
 	}
 
 	public function test_get_registry__fires_the_register_hook_once() {
@@ -335,7 +371,7 @@ class Test_Module extends Elementor_Test_Base {
 
 		// Assert.
 		$items = array_column( $settings[ Legacy_Panel_Widgets::SETTINGS_KEY ], null, 'name' );
-		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID, self::ICON_BUTTON_ID ], array_keys( $items ) );
+		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID, ...self::get_core_ids() ], array_keys( $items ) );
 		$this->assertSame( ! $is_insertable, $items[ Site_Definition_Fixture::WIDGET_ID ]['disabled'] );
 		$this->assertFalse( $items[ self::ICON_BUTTON_ID ]['disabled'] );
 	}
@@ -388,6 +424,52 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( $is_copy_rendered, false !== strpos( $site_copy_html, 'sitecopy' ) );
 		$this->assertSame( $is_copy_rendered, false !== strpos( $site_copy_html, 'sitechild' ) );
 		$this->assertStringContainsString( 'plainbox', $plain_html );
+	}
+
+	/**
+	 * @dataProvider newer_version_definition_provider
+	 */
+	public function test_frontend_render__renders_copies_of_a_site_widget_saved_by_a_newer_version( array $added ) {
+		// Arrange.
+		add_action( Module::REGISTER_SITE_HOOK, fn ( Site_Definitions_Registrar $registrar ) => $registrar->register(
+			Site_Definition_Fixture::definition() + $added
+		) );
+		$this->detach_booted_module_render_hooks();
+		new Module();
+		$site_copy = $this->create_element( [
+			'id' => 'sitecopy',
+			'part' => 'root',
+			'widget' => [
+				'id' => Site_Definition_Fixture::WIDGET_ID,
+				'version' => 1,
+			],
+		] );
+
+		// Act.
+		$html = $this->render( $site_copy );
+
+		// Assert.
+		$this->assertStringContainsString( 'sitecopy', $html );
+	}
+
+	public function newer_version_definition_provider(): array {
+		$variant = [
+			'meta' => [
+				'breakpoint' => 'desktop',
+				'state' => null,
+			],
+			'props' => [
+				'added-by-a-newer-version' => [
+					'$$type' => 'string',
+					'value' => 'x',
+				],
+			],
+		];
+
+		return [
+			'unknown key' => [ [ 'added_by_a_newer_version' => true ] ],
+			'unknown style prop' => [ [ 'style' => [ 'defaults' => [ 'root' => [ 'variants' => [ $variant ] ] ] ] ] ],
+		];
 	}
 
 	public function site_widget_render_provider(): array {
@@ -559,5 +641,12 @@ class Test_Module extends Elementor_Test_Base {
 				],
 			],
 		];
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private static function get_core_ids(): array {
+		return array_map( fn ( string $core_definition ) => $core_definition::ID, Module::CORE_DEFINITIONS );
 	}
 }

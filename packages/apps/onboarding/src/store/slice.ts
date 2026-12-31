@@ -4,14 +4,6 @@ import type { OnboardingChoices, OnboardingState, Step, StepIdType, StepType } f
 import { StepId } from '../types';
 import { t } from '../utils/translations';
 
-function createThemeSelectionStep(): Step {
-	return {
-		id: StepId.THEME_SELECTION,
-		label: t( 'steps.theme_selection.title' ),
-		type: 'single',
-	};
-}
-
 function getDefaultSteps(): Step[] {
 	return [
 		{
@@ -20,16 +12,6 @@ function getDefaultSteps(): Step[] {
 			type: 'multiple',
 		},
 	];
-}
-
-function applyProInstalledSteps( steps: Step[] ): Step[] {
-	const withoutSiteFeatures = steps.filter( ( step ) => step.id !== StepId.SITE_FEATURES );
-
-	if ( withoutSiteFeatures.some( ( step ) => step.id === StepId.THEME_SELECTION ) ) {
-		return withoutSiteFeatures;
-	}
-
-	return [ ...withoutSiteFeatures, createThemeSelectionStep() ];
 }
 
 function parseStepsFromConfig( configSteps?: Array< { id: string; label: string; type?: string } > ): Step[] {
@@ -81,8 +63,6 @@ function getEmptyState(): OnboardingState {
 		isGuest: false,
 		userName: '',
 		urls: { dashboard: '', editor: '', connect: '', signUp: '', comparePlans: '', upgradeUrl: '' },
-		shouldShowProInstallScreen: false,
-		hasProInstallScreenDismissed: false,
 	};
 }
 
@@ -131,8 +111,6 @@ function buildStateFromConfig(
 			comparePlans: '',
 			upgradeUrl: '',
 		},
-		shouldShowProInstallScreen: config.shouldShowProInstallScreen ?? false,
-		hasProInstallScreenDismissed: false,
 	};
 }
 
@@ -241,21 +219,6 @@ export const slice = __createSlice( {
 		setGuest: ( state, action: PayloadAction< boolean > ) => {
 			state.isGuest = action.payload;
 		},
-
-		setShouldShowProInstallScreen: ( state, action: PayloadAction< boolean > ) => {
-			state.shouldShowProInstallScreen = action.payload;
-		},
-
-		dismissProInstallScreen: ( state ) => {
-			state.hasProInstallScreenDismissed = true;
-		},
-
-		markProInstalled: ( state ) => {
-			state.hasProInstallScreenDismissed = true;
-			state.steps = applyProInstalledSteps( state.steps );
-			state.currentStepIndex = 0;
-			state.currentStepId = state.steps[ 0 ]?.id ?? StepId.THEME_SELECTION;
-		},
 	},
 } );
 
@@ -277,9 +240,6 @@ export const {
 	clearResumeStepIdForTracking,
 	setConnected,
 	setGuest,
-	setShouldShowProInstallScreen,
-	dismissProInstallScreen,
-	markProInstalled,
 } = slice.actions;
 
 export function registerOnboardingSlice() {

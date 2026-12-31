@@ -2,9 +2,11 @@
 
 namespace Elementor\Modules\Agents\Components\Readability;
 
+use Elementor\Core\Utils\Woocommerce_Coming_Soon;
 use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Classes\Feature_Component;
 use Elementor\Modules\Agents\Classes\Post_Noindex;
+use Elementor\Modules\Agents\Components\Discovery\Link_Headers;
 use Elementor\Modules\Agents\Markdown_Manual_Content;
 use Elementor\Utils;
 
@@ -24,6 +26,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * and adds missing response headers to pages served by markdown-render.
  */
 class Markdown_Endpoint extends Feature_Component {
+
+	const DEFAULT_MD_CACHE_MAX_AGE = 300;
+
+	const MAX_MD_CACHE_MAX_AGE = 3600;
 
 	/**
 	 * Stable string identifier for this component.
@@ -77,7 +83,68 @@ class Markdown_Endpoint extends Feature_Component {
 			add_action( 'template_redirect', [ $this, 'on_markdown_request_fallback' ], 2 );
 			add_action( 'elementor/markdown/headers', [ $this, 'on_markdown_headers' ] );
 			add_filter( 'elementor/markdown/should_serve', [ $this, 'filter_should_serve' ], 10, 2 );
+			add_action( 'wp_head', [ $this, 'print_head_markdown_link' ] );
 		}
+	}
+
+	public function print_head_markdown_link(): void {
+		if ( ! is_singular() ) {
+			return;
+		}
+
+		$post = get_queried_object();
+
+		if ( ! ( $post instanceof \WP_Post ) ) {
+			return;
+		}
+
+		if ( ! $this->is_markdown_access_allowed( $post ) ) {
+			return;
+		}
+
+		$markdown_url = $this->get_markdown_url( $post );
+
+		if ( null === $markdown_url ) {
+			return;
+		}
+
+		printf(
+			'<link rel="alternate" type="text/markdown" href="%s" />' . "\n",
+			esc_url( $markdown_url )
+		);
+	}
+
+	public function get_markdown_url( \WP_Post $post ): ?string {
+		if ( '' === (string) get_option( 'permalink_structure' ) ) {
+			return null;
+		}
+
+		if ( $this->is_static_front_page( $post ) ) {
+			return untrailingslashit( home_url() ) . Link_Headers::HOMEPAGE_MARKDOWN_PATH;
+		}
+
+		$permalink = get_permalink( $post );
+
+		if ( ! is_string( $permalink ) || '' === $permalink ) {
+			return null;
+		}
+
+		if ( str_ends_with( $permalink, '?' ) || str_ends_with( $permalink, '#' ) ) {
+			return null;
+		}
+
+		$parts = wp_parse_url( $permalink );
+
+		if ( ! empty( $parts['query'] ) || ! empty( $parts['fragment'] ) ) {
+			return null;
+		}
+
+		return untrailingslashit( $permalink ) . '.md';
+	}
+
+	private function is_static_front_page( \WP_Post $post ): bool {
+		return 'page' === get_option( 'show_on_front' )
+			&& (int) get_option( 'page_on_front' ) === $post->ID;
 	}
 
 	// -------------------------------------------------------------------------
@@ -260,6 +327,10 @@ class Markdown_Endpoint extends Feature_Component {
 	 * @param \WP_Post $post The post to serve.
 	 */
 	public function serve_markdown( \WP_Post $post ): void {
+		if ( Woocommerce_Coming_Soon::is_hidden_from_current_user( $post ) ) {
+			return;
+		}
+
 		if ( ! $this->is_markdown_access_allowed( $post ) ) {
 			$this->deny_markdown_access();
 		}
@@ -308,7 +379,7 @@ class Markdown_Endpoint extends Feature_Component {
 			return false;
 		}
 
-		if ( Post_Noindex::is_noindex( $post->ID ) ) {
+		if ( Post_Noindex::is_noindex( $post->ID ) || Woocommerce_Coming_Soon::is_hidden_from_current_user( $post ) ) {
 			return false;
 		}
 
@@ -320,7 +391,7 @@ class Markdown_Endpoint extends Feature_Component {
 	}
 
 	public function is_included_by_settings( \WP_Post $post ): bool {
-		return $this->settings->is_markdown_enabled()
+		return $this->settings->is_module_active( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT )
 			&& in_array( $post->post_type, $this->settings->get_markdown_post_types(), true )
 			&& ! $this->settings->is_post_excluded( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT, $post->ID );
 	}
@@ -336,8 +407,16 @@ class Markdown_Endpoint extends Feature_Component {
 			return;
 		}
 
+		$post               = get_post( $post_id );
+		$allow_public_cache = $this->should_allow_public_md_cache( $post instanceof \WP_Post ? $post : null );
+
 		foreach ( $this->build_response_headers( $post_id ) as $name => $value ) {
 			header( $name . ': ' . $value );
+		}
+
+		if ( $allow_public_cache ) {
+			header_remove( 'Expires' );
+			header_remove( 'Pragma' );
 		}
 	}
 
@@ -345,13 +424,54 @@ class Markdown_Endpoint extends Feature_Component {
 	 * @return array<string, string>
 	 */
 	public function build_response_headers( int $post_id ): array {
-		return array_merge(
+		$headers = array_merge(
 			$this->build_base_markdown_headers(),
-			array_filter( wp_get_nocache_headers() ),
 			[
 				'Link' => '<' . esc_url_raw( get_permalink( $post_id ) ) . '>; rel="canonical"',
 			]
 		);
+
+		$post = get_post( $post_id );
+
+		if ( $this->should_allow_public_md_cache( $post instanceof \WP_Post ? $post : null ) ) {
+			$headers['Cache-Control'] = 'public, max-age=' . $this->get_md_cache_max_age();
+
+			return $headers;
+		}
+
+		return array_merge( $headers, array_filter( wp_get_nocache_headers() ) );
+	}
+
+	private function should_allow_public_md_cache( ?\WP_Post $post ): bool {
+		if ( ! $this->serving_md || ! ( $post instanceof \WP_Post ) ) {
+			return false;
+		}
+
+		if ( is_user_logged_in() ) {
+			return false;
+		}
+
+		if ( '' !== (string) $post->post_password ) {
+			return false;
+		}
+
+		if ( 'publish' !== $post->post_status || ! is_post_publicly_viewable( $post ) ) {
+			return false;
+		}
+
+		return ! Woocommerce_Coming_Soon::is_hidden_from_public( $post );
+	}
+
+	private function get_md_cache_max_age(): int {
+		/**
+		 * Filters how long (in seconds) clients and shared caches may reuse
+		 * a dedicated `.md` response without revalidating.
+		 *
+		 * @param int $max_age Cache lifetime in seconds.
+		 */
+		$max_age = (int) apply_filters( 'elementor/agents/markdown/cache_max_age', self::DEFAULT_MD_CACHE_MAX_AGE );
+
+		return max( 0, min( self::MAX_MD_CACHE_MAX_AGE, $max_age ) );
 	}
 
 	/**
