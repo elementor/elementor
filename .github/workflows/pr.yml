@@ -58,13 +58,25 @@ jobs:
       startsWith( github.repository, 'elementor/' ) &&
       (github.event.action != 'labeled' || contains(fromJSON('["run-tests","full-browser-compatibility"]'), github.event.label.name))
     outputs:
+      base_sha: ${{ steps.scope.outputs.base_sha }}
+      full_run: ${{ steps.scope.outputs.full_run }}
+      has_js_packages: ${{ steps.scope.outputs.has_js_packages }}
+      has_js_root: ${{ steps.scope.outputs.has_js_root }}
+      has_node_tests: ${{ steps.scope.outputs.has_node_tests }}
       js: ${{ steps.filter.outputs.js }}
+      jest_packages_files: ${{ steps.scope.outputs.jest_packages_files }}
+      jest_root_files: ${{ steps.scope.outputs.jest_root_files }}
+      js_packages_files: ${{ steps.scope.outputs.js_packages_files }}
+      js_qunit: ${{ steps.scope.outputs.js_qunit }}
+      js_root_files: ${{ steps.scope.outputs.js_root_files }}
       php: ${{ steps.filter.outputs.php }}
+      php_files: ${{ steps.scope.outputs.php_files }}
       playwright: ${{ steps.filter.outputs.playwright }}
       composer: ${{ steps.filter.outputs.composer }}
       plugin_check: ${{ steps.plugin_check_files.outputs.plugin_check }}
       plugin_check_files: ${{ steps.plugin_check_files.outputs.plugin_check_files }}
       skip_checks: ${{ steps.filter.outputs.changelog == 'true' && steps.filter.outputs.all_count == steps.filter.outputs.changelog_count && !contains(github.event.pull_request.labels.*.name, 'run-tests') && !contains(github.event.pull_request.labels.*.name, 'full-browser-compatibility') }}
+      twig_changed: ${{ steps.scope.outputs.twig_changed }}
     steps:
       - name: Checkout source code
         uses: actions/checkout@v6
@@ -119,6 +131,43 @@ jobs:
               - 'scripts/vite/shared/plugin-files.mjs'
               - '.github/workflows/pr.yml'
               - '.github/plugin-check/**'
+            js_sources:
+              - '**/*.{js,ts,jsx,tsx}'
+            php_only:
+              - '**/*.php'
+            twig:
+              - '**/*.twig'
+            node_tests:
+              - 'scripts/vite/shared/**'
+            full_run_triggers:
+              - '.github/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'composer.json'
+              - 'composer.lock'
+              - 'ruleset.xml'
+              - '**/eslint*'
+              - '**/tsconfig*'
+              - '**/jest.config*'
+              - 'bin/check-twig-safety.sh'
+              - 'bin/strip-comments.php'
+              - 'tests/jest/**'
+              - 'packages/**/package.json'
+              - 'turbo.json'
+              - 'phpunit.xml'
+              - 'tests/bootstrap.php'
+      - name: Resolve scoped CI targets
+        id: scope
+        env:
+          ALL_COUNT: ${{ steps.filter.outputs.all_count }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          FULL_RUN_TRIGGERS: ${{ steps.filter.outputs.full_run_triggers }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          JS_SOURCES_FILES: ${{ steps.filter.outputs.js_sources_files }}
+          NODE_TESTS_CHANGED: ${{ steps.filter.outputs.node_tests }}
+          PHP_ONLY_FILES: ${{ steps.filter.outputs.php_only_files }}
+          TWIG_CHANGED: ${{ steps.filter.outputs.twig }}
+        run: node .github/scripts/resolve-pr-ci-scope.mjs
       - name: Resolve Plugin Check files
         id: plugin_check_files
         env:
@@ -187,6 +236,14 @@ jobs:
         uses: ./.github/actions/restore-dependencies-cache
         with:
           install-on-miss: 'true'
+      - name: Cache Turbo
+        uses: actions/cache@v5
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.base_ref }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.base_ref }}-
+            turbo-${{ runner.os }}-
       - name: Build plugin
         uses: ./.github/workflows/build-plugin
         with:
@@ -315,9 +372,38 @@ jobs:
         with:
           install-on-miss: 'true'
       - name: Build tools
+        if: |
+          needs.detect-changes.outputs.full_run == 'true' ||
+          needs.detect-changes.outputs.has_js_packages == 'true'
         run: npm run build:tools
       - name: Run Lint
+        if: needs.detect-changes.outputs.full_run == 'true'
         run: npm run lint
+      - name: Lint root JS files
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.js_root_files != '[]'
+        env:
+          JS_ROOT_FILES_JSON: ${{ needs.detect-changes.outputs.js_root_files }}
+        run: |
+          mapfile -t FILES < <(jq -r '.[]' <<< "$JS_ROOT_FILES_JSON")
+          npx eslint "${FILES[@]}"
+      - name: Lint package JS files
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.js_packages_files != '[]'
+        working-directory: packages
+        env:
+          JS_PACKAGES_FILES_JSON: ${{ needs.detect-changes.outputs.js_packages_files }}
+        run: |
+          mapfile -t FILES < <(jq -r '.[]' <<< "$JS_PACKAGES_FILES_JSON" | sed 's|^packages/||')
+          npx eslint --report-unused-disable-directives-severity error "${FILES[@]}"
+      - name: Typecheck packages
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.has_js_packages == 'true'
+        working-directory: packages
+        run: npx tsc && npx tsc -p packages/tools/generate-font-awesome-7/tsconfig.json --noEmit
 
   lint-php:
     name: Lint PHP
@@ -347,10 +433,25 @@ jobs:
           composer install
           composer require php-parallel-lint/php-parallel-lint
       - name: Run Lint
+        if: needs.detect-changes.outputs.full_run == 'true'
         run: |
           vendor/bin/phpcs -p -s -n . --standard=./ruleset.xml --extensions=php
+      - name: Run Lint on changed PHP files
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.php_files != '[]'
+        env:
+          PHP_FILES_JSON: ${{ needs.detect-changes.outputs.php_files }}
+        run: |
+          mapfile -t FILES < <(jq -r '.[]' <<< "$PHP_FILES_JSON")
+          vendor/bin/phpcs -p -s -n --standard=./ruleset.xml --extensions=php "${FILES[@]}"
       - name: Twig safety check
-        if: ${{ !cancelled() }}
+        if: |
+          !cancelled() && (
+            needs.detect-changes.outputs.full_run == 'true' ||
+            needs.detect-changes.outputs.twig_changed == 'true' ||
+            needs.detect-changes.outputs.php_files != '[]'
+          )
         run: composer run check-twig-safety
       - name: Setup PHP 7.4
         uses: shivammathur/setup-php@v2
@@ -359,10 +460,22 @@ jobs:
       - name: Remove Composer GitHub OAuth token
         run: composer config --global --unset github-oauth.github.com || true
       - name: Run PHP Syntax Lint 7.4
+        if: needs.detect-changes.outputs.full_run == 'true'
         run: |
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
           php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
+      - name: Run PHP Syntax Lint 7.4 on changed files
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.php_files != '[]'
+        env:
+          PHP_FILES_JSON: ${{ needs.detect-changes.outputs.php_files }}
+        run: |
+          export PATH=$HOME/.composer/vendor/bin:$PATH
+          php -v
+          mapfile -t FILES < <(jq -r '.[]' <<< "$PHP_FILES_JSON")
+          php vendor/bin/parallel-lint --blame "${FILES[@]}"
       - name: Setup PHP 8.0
         uses: shivammathur/setup-php@v2
         with:
@@ -370,10 +483,22 @@ jobs:
       - name: Remove Composer GitHub OAuth token
         run: composer config --global --unset github-oauth.github.com || true
       - name: Run PHP Syntax Lint 8.0
+        if: needs.detect-changes.outputs.full_run == 'true'
         run: |
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
           php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
+      - name: Run PHP Syntax Lint 8.0 on changed files
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.php_files != '[]'
+        env:
+          PHP_FILES_JSON: ${{ needs.detect-changes.outputs.php_files }}
+        run: |
+          export PATH=$HOME/.composer/vendor/bin:$PATH
+          php -v
+          mapfile -t FILES < <(jq -r '.[]' <<< "$PHP_FILES_JSON")
+          php vendor/bin/parallel-lint --blame "${FILES[@]}"
       - name: Setup PHP 8.1
         uses: shivammathur/setup-php@v2
         with:
@@ -381,10 +506,22 @@ jobs:
       - name: Remove Composer GitHub OAuth token
         run: composer config --global --unset github-oauth.github.com || true
       - name: Run PHP Syntax Lint 8.1
+        if: needs.detect-changes.outputs.full_run == 'true'
         run: |
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
           php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
+      - name: Run PHP Syntax Lint 8.1 on changed files
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.php_files != '[]'
+        env:
+          PHP_FILES_JSON: ${{ needs.detect-changes.outputs.php_files }}
+        run: |
+          export PATH=$HOME/.composer/vendor/bin:$PATH
+          php -v
+          mapfile -t FILES < <(jq -r '.[]' <<< "$PHP_FILES_JSON")
+          php vendor/bin/parallel-lint --blame "${FILES[@]}"
 
   jest:
     name: Jest
@@ -407,7 +544,32 @@ jobs:
         with:
           install-on-miss: 'true'
       - name: Run Jest
+        if: needs.detect-changes.outputs.full_run == 'true'
         run: npm run test
+      - name: Run root Jest related tests
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.has_js_root == 'true'
+        env:
+          JEST_ROOT_FILES_JSON: ${{ needs.detect-changes.outputs.jest_root_files }}
+        run: |
+          node scripts/motion/build-motion.mjs --if-needed
+          mapfile -t FILES < <(jq -r '.[]' <<< "$JEST_ROOT_FILES_JSON")
+          npx jest --config='./tests/jest/jest.config.js' --findRelatedTests --passWithNoTests "${FILES[@]}"
+      - name: Run package Jest related tests
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.has_js_packages == 'true'
+        env:
+          JEST_PACKAGES_FILES_JSON: ${{ needs.detect-changes.outputs.jest_packages_files }}
+        run: |
+          mapfile -t FILES < <(jq -r '.[]' <<< "$JEST_PACKAGES_FILES_JSON")
+          npx jest --config='./packages/jest.config.js' --findRelatedTests --passWithNoTests "${FILES[@]}"
+      - name: Run Node tests
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.has_node_tests == 'true'
+        run: npm run test:node
 
   js-qunit:
     name: QUnit
@@ -416,7 +578,10 @@ jobs:
     if: |
       github.event.action != 'ready_for_review' &&
       needs.detect-changes.outputs.skip_checks != 'true' &&
-      needs.detect-changes.outputs.js == 'true'
+      (
+        needs.detect-changes.outputs.full_run == 'true' ||
+        needs.detect-changes.outputs.js_qunit == 'true'
+      )
     steps:
       - name: Checkout source code
         uses: actions/checkout@v6
