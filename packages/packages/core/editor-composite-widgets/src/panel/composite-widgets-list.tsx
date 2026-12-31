@@ -100,7 +100,8 @@ export function CompositeWidgetsList( { renderItem, searchQuery = '', onClearSea
 			{ !! matches.length &&
 				renderGrid(
 					matches,
-					( definition ) => renderItem?.( definition ) ?? renderDefaultItem( definition, !! searchQuery.trim() )
+					( definition ) =>
+						renderItem?.( definition ) ?? renderDefaultItem( definition, !! searchQuery.trim() )
 				) }
 			{ !! draftMatches.length && (
 				<Box sx={ { mt: matches.length ? 2 : 0 } }>
