@@ -112,6 +112,52 @@ CSS;
 		$this->assertStringContainsString( 'color: navy;', $result );
 	}
 
+	public function overscroll_behavior_provider(): array {
+		return [
+			'overscroll-behavior' => [ 'overscroll-behavior: contain;' ],
+			'overscroll-behavior-x' => [ 'overscroll-behavior-x: none;' ],
+			'overscroll-behavior-y' => [ 'overscroll-behavior-y: auto;' ],
+		];
+	}
+
+	/**
+	 * @dataProvider overscroll_behavior_provider
+	 */
+	public function test_sanitize__keeps_overscroll_behavior_declarations( string $declaration ): void {
+		// Arrange.
+		$css = $declaration . ' color: red;';
+
+		// Act.
+		$result = $this->sanitizer->sanitize( $css );
+
+		// Assert.
+		$this->assertSame( $css, $result );
+		$this->assertStringNotContainsString( 'overscroll-;', $result );
+	}
+
+	public function behavior_declaration_provider(): array {
+		return [
+			'at the start' => [ 'behavior: url(x.htc); color: red;', 'color: red;' ],
+			'after a semicolon' => [ 'color: red;behavior: url(x.htc);', 'color: red;' ],
+			'after an opening brace' => [ '.a{behavior: url(x.htc); color: red;}', 'color: red;' ],
+			'after a space' => [ 'color: red; behavior: url(x.htc);', 'color: red;' ],
+			'after a newline' => [ "color: red;\nbehavior: url(x.htc);", 'color: red;' ],
+			'uppercase with space before colon' => [ 'BEHAVIOR : url(x.htc); color: red;', 'color: red;' ],
+		];
+	}
+
+	/**
+	 * @dataProvider behavior_declaration_provider
+	 */
+	public function test_sanitize__removes_behavior_at_any_declaration_start( string $css, string $kept ): void {
+		// Act.
+		$result = $this->sanitizer->sanitize( $css );
+
+		// Assert.
+		$this->assertStringNotContainsString( 'behavior', strtolower( $result ) );
+		$this->assertStringContainsString( $kept, $result );
+	}
+
 	public function test_sanitize__removes_data_text_html_urls(): void {
 		// Arrange.
 		$css = 'background: url(data:text/html,<script>alert(1)</script>); color: black;';
