@@ -1,5 +1,5 @@
-import { getAngieSessionRefusal } from '../session-refusal';
 import { getAngieSessionInfo, resetAngieSessionInfoForTests } from '../session-info';
+import { getAngieSessionRefusal } from '../session-refusal';
 import { fetchAngieSessionToken } from '../session-token';
 
 describe( 'angie session info', () => {
