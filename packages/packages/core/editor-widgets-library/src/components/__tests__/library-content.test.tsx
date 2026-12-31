@@ -92,6 +92,21 @@ describe( 'LibraryContent', () => {
 		expect( get ).toHaveBeenLastCalledWith( 'elementor/v1/widgets-library', { params: { retry: true } } );
 	} );
 
+	it( 'should replace the retry button with the loading screen while retrying', async () => {
+		// Arrange.
+		const { get, reject } = mockLibraryRequest();
+		reject();
+		get.mockReturnValueOnce( new Promise( () => {} ) );
+		renderWithQuery( <LibraryContent /> );
+
+		// Act.
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Try again' } ) );
+
+		// Assert.
+		expect( await screen.findByRole( 'status', { name: 'Loading widgets' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Try again' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'should show the error screen again when the retry fails', async () => {
 		// Arrange.
 		const { get, reject } = mockLibraryRequest();

@@ -5,6 +5,7 @@ namespace Elementor\Modules\WidgetsLibrary;
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
+use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
 use Elementor\Utils;
 
@@ -51,5 +52,22 @@ class Module extends BaseModule {
 		( new Widgets_Library_REST_API( new Catalog(), $version_picker ) )->register_hooks();
 
 		add_filter( 'elementor/editor/v2/packages', fn ( array $packages ) => array_merge( $packages, self::PACKAGES ) );
+		add_action( 'elementor/editor/templates/panel/elements/categories/before', fn () => $this->render_classic_panel_button() );
+	}
+
+	/**
+	 * The atomic elements panel has its own buttons, but it's not loaded when Editor Experience is off.
+	 */
+	private function render_classic_panel_button(): void {
+		if ( Editor_Experience_Module::is_active() ) {
+			return;
+		}
+		?>
+		<div class="elementor-panel-widgets-library">
+			<button type="button" class="elementor-button e-btn-txt e-btn-txt-border" aria-haspopup="dialog" data-widgets-library-open>
+				<?php echo esc_html__( 'Widgets library', 'elementor' ); ?>
+			</button>
+		</div>
+		<?php
 	}
 }

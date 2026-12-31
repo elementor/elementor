@@ -1,24 +1,31 @@
-import { useQuery, useQueryClient } from '@elementor/query';
+import { useRef } from 'react';
+import { useQuery } from '@elementor/query';
 
 import { apiClient } from '../api';
 
 const QUERY_KEY = [ 'widgets-library' ];
 
 export function useLibraryWidgets() {
-	const queryClient = useQueryClient();
+	const isRetryRef = useRef( false );
 
-	const { data, isPending } = useQuery( {
+	const { data, isPending, refetch } = useQuery( {
+		// eslint-disable-next-line @tanstack/query/exhaustive-deps -- a retry returns the same data, so it shares the cache entry.
 		queryKey: QUERY_KEY,
-		queryFn: apiClient.getWidgets,
+		queryFn: () => {
+			const isRetry = isRetryRef.current;
+			isRetryRef.current = false;
+
+			return isRetry ? apiClient.retryGetWidgets() : apiClient.getWidgets();
+		},
 		// The HTTP client already retries failed requests, so retrying here would multiply them.
 		retry: false,
 	} );
 
-	const retry = () =>
-		queryClient.prefetchQuery( {
-			queryKey: QUERY_KEY,
-			queryFn: apiClient.retryGetWidgets,
-		} );
+	const retry = () => {
+		isRetryRef.current = true;
+
+		return refetch();
+	};
 
 	return { data, isPending, retry };
 }

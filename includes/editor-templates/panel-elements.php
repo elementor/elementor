@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 </script>
 
 <script type="text/template" id="tmpl-elementor-panel-categories">
+	<?php do_action( 'elementor/editor/templates/panel/elements/categories/before' ); ?>
 	<div id="elementor-panel-categories"></div>
 	<?php
 	$has_pro = Utils::has_pro();

@@ -85,4 +85,27 @@ describe( 'init', () => {
 		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
 		expect( opener ).toHaveFocus();
 	} );
+
+	it( 'should open from the button of the classic panel', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [ createLibraryWidget() ] );
+		renderEditor( () => (
+			<button data-widgets-library-open>
+				<span>Classic panel button</span>
+			</button>
+		) );
+
+		// Act.
+		fireEvent.click( screen.getByText( 'Classic panel button' ) );
+
+		// Assert.
+		expect( screen.getByRole( 'dialog', { name: 'Widgets library' } ) ).toBeInTheDocument();
+		expect( await screen.findByRole( 'button', { name: 'Pricing card' } ) ).toBeInTheDocument();
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
+
+		// Assert.
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+	} );
 } );

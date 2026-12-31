@@ -12,7 +12,7 @@ type LibrarySortProps = {
 };
 
 export function LibrarySort( { sort, onSort }: LibrarySortProps ) {
-	const popupState = usePopupState( { variant: 'popover', popupId: 'widgets-library-sort' } );
+	const popupState = usePopupState( { variant: 'popover' } );
 
 	const labels: Record< SortOption, string > = {
 		newest: __( 'Newest', 'elementor' ),

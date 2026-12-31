@@ -27,21 +27,13 @@ export function MyWidgetsTab() {
 		}
 	}, [ query, totalResults ] );
 
-	if ( ! sections.length ) {
-		return (
-			<>
-				<MyWidgetsEmptyState />
-				<MyWidgetsTabActionsSlot />
-			</>
-		);
-	}
-
 	const isEmpty = sections.every( ( { id } ) => statuses[ id ] === 'empty' );
 	const isSearchable = Object.values( statuses ).includes( 'listed' );
 
 	return (
 		<>
 			{ isEmpty && <MyWidgetsEmptyState /> }
+			<MyWidgetsTabActionsSlot />
 			{ isSearchable && (
 				<ElementsSearch
 					id={ MY_WIDGETS_SEARCH_INPUT_ID }
@@ -51,7 +43,6 @@ export function MyWidgetsTab() {
 					resultsCount={ totalResults }
 				/>
 			) }
-			<MyWidgetsTabActionsSlot />
 			<Box sx={ { px: 2, pt: 1, display: isEmpty ? 'none' : 'block' } }>
 				{ sections.map( ( { id, title, component: SectionComponent } ) => (
 					<MyWidgetsSectionGroup key={ id } id={ id } title={ title }>
