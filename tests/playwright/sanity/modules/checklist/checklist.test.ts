@@ -1,11 +1,37 @@
 import { expect } from '@playwright/test';
 import { parallelTest as test } from '../../../parallelTest';
 import { timeouts } from '../../../config/timeouts';
+import EditorPage from '../../../pages/editor-page';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import { controlIds, selectors } from './selectors';
 import { ChecklistHelper } from './helper';
 import { StepId } from '../../../types/checklist';
 import { newUser } from './new-user';
+
+async function openNewPageWithEditorLoadRetry( wpAdmin: WpAdminPage ): Promise<EditorPage> {
+	const waitForEditorReady = async () => {
+		await wpAdmin.page.waitForSelector( '.elementor-panel-loading', { state: 'detached', timeout: timeouts.heavyAction } );
+		await wpAdmin.page.waitForFunction(
+			() => Boolean( ( window as unknown as { elementor?: { getContainer?: ( id: string ) => unknown } } ).elementor?.getContainer?.( 'document' ) ),
+			null,
+			{ timeout: timeouts.heavyAction },
+		);
+		await wpAdmin.page.locator( '#elementor-editor-wrapper-v2' ).waitFor( { state: 'visible', timeout: timeouts.heavyAction } );
+		await wpAdmin.closeAnnouncementsIfVisible();
+	};
+
+	await wpAdmin.createNewPostWithAPI();
+	await wpAdmin.page.waitForLoadState( 'load', { timeout: timeouts.heavyAction } );
+
+	try {
+		await waitForEditorReady();
+	} catch {
+		await wpAdmin.page.reload( { waitUntil: 'load', timeout: timeouts.heavyAction } );
+		await waitForEditorReady();
+	}
+
+	return new EditorPage( wpAdmin.page, wpAdmin.testInfo );
+}
 
 test.describe( 'Launchpad checklist tests', () => {
 	let newTestUser;
@@ -91,7 +117,7 @@ test.describe( 'Launchpad checklist tests', () => {
 
 	test( 'Checklist first time closed infotip', async ( { page, apiRequests }, testInfo ) => {
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests ),
-			editor = await wpAdmin.openNewPage(),
+			editor = await openNewPageWithEditorLoadRetry( wpAdmin ),
 			rocketButton = editor.page.locator( selectors.topBarIcon ),
 			closeButton = editor.page.locator( selectors.closeButton ),
 			checklist = editor.page.locator( selectors.popup ),
