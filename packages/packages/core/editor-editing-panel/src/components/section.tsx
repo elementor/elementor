@@ -97,7 +97,7 @@ export function Section( {
 			aria-label={ `${ title } section` }
 			onClick={ handleClick }
 			tabIndex={ collapsible ? undefined : -1 }
-			disableRipple={ ! collapsible }
+			disableRipple
 			sx={ {
 				'&:hover': { backgroundColor: 'transparent' },
 				...( ! collapsible && { cursor: 'default' } ),

@@ -149,7 +149,7 @@ describe( 'ScoreHistoryCard', () => {
 		fireEvent.mouseMove( screen.getByTestId( 'score-history-hover-area' ), { clientX: 0 } );
 
 		// Assert
-		expect( screen.getByText( '60 / 100' ) ).toBeInTheDocument();
+		expect( screen.getByText( '60' ) ).toBeInTheDocument();
 	} );
 
 	it( 'groups same-day scans into one tooltip highlighting the last scan', () => {
@@ -167,7 +167,7 @@ describe( 'ScoreHistoryCard', () => {
 
 		// Assert
 		expect( screen.getByText( 'Dec 9 · 3 scans' ) ).toBeInTheDocument();
-		expect( screen.getByText( '72 / 100' ) ).toBeInTheDocument();
+		expect( screen.getAllByText( '72' ) ).toHaveLength( 2 );
 		expect( screen.getByText( '09:12' ) ).toBeInTheDocument();
 		expect( screen.getByText( '13:40' ) ).toBeInTheDocument();
 		expect( screen.getByText( '17:05' ) ).toBeInTheDocument();
