@@ -20,6 +20,10 @@ class Code_Effect_Code_Refs {
 		return self::map_elements( $elements, [ self::class, 'inline_option_code' ] );
 	}
 
+	public static function drop_inline_code_in_elements( $elements ) {
+		return self::map_elements( $elements, [ self::class, 'drop_inline_option_code' ] );
+	}
+
 	public static function inline_in_items( array $items ): array {
 		return self::map_items( $items, [ self::class, 'inline_option_code' ] );
 	}
@@ -66,6 +70,14 @@ class Code_Effect_Code_Refs {
 
 		if ( null !== $hash ) {
 			$option['value']['code'] = Code_Ref_Prop_Type::make_ref( $hash );
+		}
+
+		return $option;
+	}
+
+	private static function drop_inline_option_code( $option ) {
+		if ( ! Code_Ref_Prop_Type::is_ref( $option['value']['code'] ?? null ) ) {
+			unset( $option['value']['code'] );
 		}
 
 		return $option;

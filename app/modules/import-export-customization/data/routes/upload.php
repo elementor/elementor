@@ -93,6 +93,7 @@ class Upload extends Base_Route {
 			$result = [
 				'session' => $uploaded_kit['session'],
 				'manifest' => $uploaded_kit['manifest'],
+				'code_effects' => $uploaded_kit['code_effects'],
 			];
 
 			if ( ! empty( $import_result['file_url'] ) ) {

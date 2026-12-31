@@ -11,6 +11,9 @@ use Elementor\Core\Base\Document;
 use Elementor\Core\Kits\Documents\Kit;
 use Elementor\Modules\AtomicWidgets\Utils\Atomic_Prop_Remap;
 use Elementor\Modules\Components\Module as Components_Module;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
+use Elementor\Modules\Interactions\Code_Effect_Files;
 use Elementor\Plugin;
 
 use Elementor\App\Modules\ImportExportCustomization\Runners\Import\Elementor_Content;
@@ -29,6 +32,11 @@ class Import {
 	const ZIP_FILE_ERROR_KEY = 'invalid-zip-file';
 
 	const ZIP_ARCHIVE_ERROR_KEY = 'zip-archive-module-missing';
+
+	// Runs before the default-priority save filters so the interactions guard never sees imported elements before the final save.
+	const SAVE_DATA_CAPTURE_PRIORITY = 5;
+
+	const PRIORITY_CODE_EFFECTS = -70;
 
 	const PRIORITY_SITE_SETTINGS = -60;
 
@@ -333,7 +341,7 @@ class Import {
 		$this->init_import_session();
 
 		remove_filter( 'elementor/document/save/data', [ Plugin::$instance->modules_manager->get_modules( 'content-sanitizer' ), 'sanitize_content' ] );
-		add_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], 10, 2 );
+		add_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], static::SAVE_DATA_CAPTURE_PRIORITY, 2 );
 
 		// Set the Request's state as an Elementor upload request, in order to support unfiltered file uploads.
 		Plugin::$instance->uploads_manager->set_elementor_upload_state( true );
@@ -350,7 +358,7 @@ class Import {
 		// After the upload complete, set the elementor upload state back to false.
 		Plugin::$instance->uploads_manager->set_elementor_upload_state( false );
 
-		remove_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], 10 );
+		remove_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], static::SAVE_DATA_CAPTURE_PRIORITY );
 
 		$this->finalize_import_session_option();
 
@@ -376,7 +384,7 @@ class Import {
 
 		$data = $this->build_runner_data();
 
-		add_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], 10, 2 );
+		add_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], static::SAVE_DATA_CAPTURE_PRIORITY, 2 );
 
 		// Set the Request's state as an Elementor upload request, in order to support unfiltered file uploads.
 		Plugin::$instance->uploads_manager->set_elementor_upload_state( true );
@@ -397,7 +405,7 @@ class Import {
 		// After the upload complete, set the elementor upload state back to false.
 		Plugin::$instance->uploads_manager->set_elementor_upload_state( false );
 
-		remove_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], 10 );
+		remove_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], static::SAVE_DATA_CAPTURE_PRIORITY );
 
 		$is_last_runner = $this->is_last_runner( $runner_name, $data );
 		if ( $is_last_runner ) {
@@ -727,7 +735,7 @@ class Import {
 	 * @throws \Error If import process fails, file validation errors occur, or data corruption is detected.
 	 */
 	private function extract_zip( $zip_path ) {
-		$extraction_result = Plugin::$instance->uploads_manager->extract_and_validate_zip( $zip_path, [ 'json', 'xml' ] );
+		$extraction_result = Plugin::$instance->uploads_manager->extract_and_validate_zip( $zip_path, [ 'json', 'xml', Code_Effect_Files::EXTENSION ] );
 
 		if ( is_wp_error( $extraction_result ) ) {
 			if ( isset( $extraction_result->errors['zip_error'] ) ) {
@@ -920,8 +928,22 @@ class Import {
 				$data['settings'] = $document->on_import_update_settings( $data['settings'], $imported_data_replacements );
 			}
 
-			$document->save( $data );
+			$this->save_imported_document( $document, $data );
 		}
+	}
+
+	private function save_imported_document( Document $document, array $data ): void {
+		if ( ! Code_Effect_Files::is_import_confirmed( $this->settings_customization ) ) {
+			$document->save( $data );
+
+			return;
+		}
+
+		if ( isset( $data['elements'] ) ) {
+			$data['elements'] = Code_Effect_Code_Refs::drop_inline_code_in_elements( $data['elements'] );
+		}
+
+		Code_Effect_Authoring::run( fn () => $document->save( $data ) );
 	}
 
 	private function merge_atomic_prop_remap_warnings( array $warnings ): void {

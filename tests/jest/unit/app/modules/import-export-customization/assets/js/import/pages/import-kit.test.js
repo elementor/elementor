@@ -215,4 +215,72 @@ describe( 'ImportKit Page', () => {
 		expect( mockDispatch ).toHaveBeenCalledWith( { type: 'SET_IMPORT_STATUS', payload: 'CUSTOMIZING' } );
 		expect( mockNavigate ).toHaveBeenCalledWith( 'import-customization/content' );
 	} );
+
+	describe( 'code effects', () => {
+		const uploadedData = ( canAuthor ) => ( {
+			manifest: { templates: { template1: {} } },
+			code_effects: { has_code_effects: true, can_author: canAuthor },
+		} );
+
+		it( 'asks before continuing and does not navigate', () => {
+			// Arrange
+			setup( { data: { uploadedData: uploadedData( true ), customization: {} } } );
+			// Act
+			render( <ImportKit /> );
+			// Assert
+			expect( screen.getByText( 'This file contains custom code' ) ).toBeTruthy();
+			expect( mockNavigate ).not.toHaveBeenCalled();
+		} );
+
+		it( 'imports with code only when the user chooses to', () => {
+			// Arrange
+			setup( { data: { uploadedData: uploadedData( true ), customization: {} } } );
+			render( <ImportKit /> );
+			// Act
+			fireEvent.click( screen.getByText( 'Import with code' ) );
+			// Assert
+			expect( mockDispatch ).toHaveBeenCalledWith( { type: 'SET_CUSTOMIZATION', payload: { key: 'code-effects', value: { import: true } } } );
+		} );
+
+		it( 'imports without code', () => {
+			// Arrange
+			setup( { data: { uploadedData: uploadedData( true ), customization: {} } } );
+			render( <ImportKit /> );
+			// Act
+			fireEvent.click( screen.getByText( 'Import without code' ) );
+			// Assert
+			expect( mockDispatch ).toHaveBeenCalledWith( { type: 'SET_CUSTOMIZATION', payload: { key: 'code-effects', value: { import: false } } } );
+		} );
+
+		it( 'offers only to import without code when the user cannot save code', () => {
+			// Arrange
+			setup( { data: { uploadedData: uploadedData( false ), customization: {} } } );
+			// Act
+			render( <ImportKit /> );
+			// Assert
+			expect( screen.queryByText( 'Import with code' ) ).toBeNull();
+			expect( screen.getByText( 'Import without code' ) ).toBeTruthy();
+		} );
+
+		it( 'resets the import when cancelled', () => {
+			// Arrange
+			setup( { data: { uploadedData: uploadedData( true ), customization: {} } } );
+			render( <ImportKit /> );
+			// Act
+			fireEvent.click( screen.getByText( 'Cancel' ) );
+			// Assert
+			expect( mockDispatch ).toHaveBeenCalledWith( { type: 'RESET_STATE' } );
+			expect( mockNavigate ).not.toHaveBeenCalled();
+		} );
+
+		it( 'continues without asking once a decision exists', () => {
+			// Arrange
+			setup( { data: { uploadedData: uploadedData( true ), customization: { 'code-effects': { import: false } } } } );
+			// Act
+			render( <ImportKit /> );
+			// Assert
+			expect( screen.queryByText( 'This file contains custom code' ) ).toBeNull();
+			expect( mockNavigate ).toHaveBeenCalledWith( 'import-customization/content' );
+		} );
+	} );
 } );
