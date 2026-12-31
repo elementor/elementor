@@ -52,7 +52,8 @@ class Test_Editor_Loading extends Elementor_Test_Base {
 		$this->assertTrue( Editor_Loading::is_atomic() );
 		$this->assertStringContainsString( 'class="e-atomic-loader"', $html );
 		$this->assertSame( 4, substr_count( $html, 'class="e-atomic-loader__bar"' ) );
-		$this->assertSame( 2, substr_count( $html, 'e-atomic-ring__arc' ) );
+		$this->assertSame( 1, substr_count( $html, 'class="e-atomic-ring__arc"' ) );
+		$this->assertSame( 1, substr_count( $html, 'e-atomic-ring__arc--soft' ) );
 		$this->assertStringNotContainsString( 'elementor-loader-box', $html );
 	}
 
@@ -83,10 +84,14 @@ class Test_Editor_Loading extends Elementor_Test_Base {
 		// Arrange.
 		( new Opt_In() )->opt_in_v4();
 
-		// Act.
-		ob_start();
-		include ELEMENTOR_PATH . 'includes/editor-templates/templates.php';
-		$html = ob_get_clean();
+		// Act. The templates file calls `$this->get_assets_base_url()`, so render it bound to the common app.
+		$render = function ( string $path ): string {
+			ob_start();
+			include $path;
+			return ob_get_clean();
+		};
+
+		$html = $render->call( Plugin::$instance->common, ELEMENTOR_PATH . 'includes/editor-templates/templates.php' );
 
 		// Assert.
 		$loading_template = explode( '</script>', explode( 'id="tmpl-elementor-template-library-loading"', $html )[1] )[0];
