@@ -5,6 +5,7 @@ namespace Elementor\Testing\Modules\WidgetsLibrary;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
+use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Modules\WidgetsLibrary\Module;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -14,7 +15,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Module extends Elementor_Test_Base {
+	private string $editor_experience_default_state;
+
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->editor_experience_default_state = Plugin::$instance->experiments->get_features( Editor_Experience_Module::EXPERIMENT_NAME )['default'];
+	}
+
 	public function tearDown(): void {
+		$this->set_default_state( Editor_Experience_Module::EXPERIMENT_NAME, $this->editor_experience_default_state );
 		$this->set_default_state( Atomic_Widgets_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
 		$this->set_default_state( Composite_Widgets_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
 
@@ -41,6 +51,36 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertInstanceOf( Module::class, $module );
 	}
 
+	public function test_editor_packages__include_the_library_ui() {
+		// Act.
+		$packages = apply_filters( 'elementor/editor/v2/packages', [] );
+
+		// Assert.
+		$this->assertContains( 'editor-widgets-library', $packages );
+	}
+
+	public function test_classic_panel__has_a_library_button_when_editor_experience_is_off() {
+		// Arrange.
+		$this->set_default_state( Editor_Experience_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
+
+		// Act.
+		$html = $this->render_classic_panel_action();
+
+		// Assert.
+		$this->assertStringContainsString( 'data-widgets-library-open', $html );
+	}
+
+	public function test_classic_panel__has_no_library_button_when_editor_experience_is_on() {
+		// Arrange.
+		$this->set_default_state( Editor_Experience_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$html = $this->render_classic_panel_action();
+
+		// Assert.
+		$this->assertStringNotContainsString( 'data-widgets-library-open', $html );
+	}
+
 	public function test_is_active__when_composite_widgets_are_available() {
 		// Assert.
 		$this->assertTrue( Module::is_active() );
@@ -65,6 +105,13 @@ class Test_Module extends Elementor_Test_Base {
 			'composite widgets' => [ Composite_Widgets_Module::EXPERIMENT_NAME ],
 			'atomic widgets' => [ Atomic_Widgets_Module::EXPERIMENT_NAME ],
 		];
+	}
+
+	private function render_classic_panel_action(): string {
+		ob_start();
+		do_action( 'elementor/editor/templates/panel/elements/categories/before' );
+
+		return ob_get_clean();
 	}
 
 	private function set_default_state( string $experiment_name, string $state ): void {
