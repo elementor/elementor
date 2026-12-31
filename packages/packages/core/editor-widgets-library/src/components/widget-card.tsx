@@ -12,6 +12,7 @@ const CLAMPED_DESCRIPTION_SX = {
 	display: '-webkit-box',
 	WebkitLineClamp: DESCRIPTION_MAX_LINES,
 	WebkitBoxOrient: 'vertical',
+	minHeight: `${ DESCRIPTION_MAX_LINES }lh`,
 	overflow: 'hidden',
 };
 
@@ -36,11 +37,24 @@ export function WidgetCard( { widget, shouldFocus, onClick, onImport }: WidgetCa
 				aria-labelledby={ titleId }
 				aria-describedby={ descriptionId }
 				onClick={ onClick }
-				sx={ { flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'stretch' } }
+				sx={ {
+					flexGrow: 1,
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'stretch',
+					justifyContent: 'flex-start',
+				} }
 			>
 				<WidgetCover widget={ widget } />
 				<CardContent component={ Stack } gap={ 1 } alignItems="flex-start" sx={ { pb: 0 } }>
-					<Typography id={ titleId } variant="subtitle1" component="span" color="text.primary">
+					<Typography
+						id={ titleId }
+						variant="subtitle1"
+						component="span"
+						color="text.primary"
+						noWrap
+						sx={ { maxWidth: '100%' } }
+					>
 						{ title }
 					</Typography>
 					<Typography
