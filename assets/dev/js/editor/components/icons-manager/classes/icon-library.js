@@ -1,6 +1,10 @@
 export default class {
 	loaded = {};
 
+	wpCollectionCache = {};
+
+	wpCollectionCallbacks = {};
+
 	notifyCallback = null;
 
 	fetchIcons = ( library ) => {
@@ -53,7 +57,99 @@ export default class {
 		return this.notifyCallback( library );
 	};
 
+	fetchWpCollectionIcons = ( libraryConfig, callback ) => {
+		const slug = libraryConfig.wpIconCollection,
+			notify = ( icons ) => {
+				libraryConfig.icons = icons;
+				if ( 'function' === typeof callback ) {
+					callback( libraryConfig );
+				}
+			};
+
+		if ( Object.prototype.hasOwnProperty.call( this.wpCollectionCache, slug ) ) {
+			this.loaded[ libraryConfig.name ] = true;
+			notify( this.wpCollectionCache[ slug ] );
+			return;
+		}
+
+		if ( this.wpCollectionCallbacks[ slug ] ) {
+			this.wpCollectionCallbacks[ slug ].push( notify );
+			return;
+		}
+
+		this.wpCollectionCallbacks[ slug ] = [ notify ];
+
+		const iconsConfig = ( elementor.config && elementor.config.icons ) || {},
+			headers = {};
+
+		const finish = ( icons, cacheResult = true ) => {
+			if ( cacheResult ) {
+				this.wpCollectionCache[ slug ] = icons;
+				this.loaded[ libraryConfig.name ] = true;
+			}
+
+			const pending = this.wpCollectionCallbacks[ slug ] || [];
+			delete this.wpCollectionCallbacks[ slug ];
+			pending.forEach( ( cb ) => cb( icons ) );
+		};
+
+		if ( ! iconsConfig.restUrl ) {
+			finish( {}, false );
+			return;
+		}
+
+		if ( iconsConfig.restNonce ) {
+			headers[ 'X-WP-Nonce' ] = iconsConfig.restNonce;
+		}
+
+		const url = new URL( iconsConfig.restUrl, window.location.href );
+		url.searchParams.set( 'collection', slug );
+
+		fetch( url.toString(), {
+			credentials: 'same-origin',
+			headers,
+		} )
+			.then( ( res ) => ( res.ok ? res.json() : Promise.reject() ) )
+			.then( ( items ) => {
+				if ( ! Array.isArray( items ) ) {
+					finish( {}, false );
+					return;
+				}
+
+				const icons = {};
+
+				items.forEach( ( item ) => {
+					if ( ! item || ! item.name || ! item.content ) {
+						return;
+					}
+
+					const content = elementor.helpers.sanitizeInlineSvg( item.content );
+					if ( ! content ) {
+						return;
+					}
+
+					icons[ item.name ] = {
+						value: item.name,
+						library: 'wp-icon',
+						name: item.label || item.name,
+						content,
+						keywords: Array.isArray( item.keywords ) ? item.keywords : [],
+						prefix: '',
+						selector: item.name,
+						displayPrefix: '',
+					};
+				} );
+
+				finish( icons );
+			} )
+			.catch( () => finish( {}, false ) );
+	};
+
 	initIconType = ( libraryConfig, callback ) => {
+		if ( libraryConfig.wpIconCollection ) {
+			return this.fetchWpCollectionIcons( libraryConfig, callback );
+		}
+
 		this.notifyCallback = callback;
 		const store = elementor.iconManager.store;
 

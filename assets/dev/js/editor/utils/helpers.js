@@ -24,6 +24,9 @@ module.exports = {
 	},
 	_enqueuedIconFonts: [],
 	_inlineSvg: [],
+	_wpIconSvgs: {},
+	_wpIconSvgCallbacks: {},
+	_wpIconSvgErrors: {},
 
 	elementsHierarchy: {
 		document: {
@@ -174,6 +177,83 @@ module.exports = {
 		} );
 	},
 
+	getWpIconSvg( name ) {
+		if ( 'string' !== typeof name || ! name ) {
+			return undefined;
+		}
+
+		if ( Object.prototype.hasOwnProperty.call( this._wpIconSvgs, name ) ) {
+			return this._wpIconSvgs[ name ];
+		}
+
+		return undefined;
+	},
+
+	fetchWpIconSvg( name, callback ) {
+		if ( 'string' !== typeof name || -1 === name.indexOf( '/' ) ) {
+			callback( '' );
+			return;
+		}
+
+		const cached = this.getWpIconSvg( name );
+		if ( undefined !== cached ) {
+			callback( cached );
+			return;
+		}
+
+		if ( this._wpIconSvgErrors[ name ] && this._wpIconSvgErrors[ name ] > Date.now() ) {
+			callback( '' );
+			return;
+		}
+
+		if ( this._wpIconSvgCallbacks[ name ] ) {
+			this._wpIconSvgCallbacks[ name ].push( callback );
+			return;
+		}
+
+		this._wpIconSvgCallbacks[ name ] = [ callback ];
+
+		const done = ( svg, success ) => {
+			if ( success ) {
+				this._wpIconSvgs[ name ] = svg;
+				delete this._wpIconSvgErrors[ name ];
+			} else {
+				this._wpIconSvgErrors[ name ] = Date.now() + 30000;
+			}
+
+			const callbacks = this._wpIconSvgCallbacks[ name ] || [];
+			delete this._wpIconSvgCallbacks[ name ];
+			callbacks.forEach( ( cb ) => cb( svg ) );
+		};
+
+		const iconsConfig = ( elementor.config && elementor.config.icons ) || {};
+		if ( ! iconsConfig.restUrl ) {
+			done( '', false );
+			return;
+		}
+
+		const url = new URL( iconsConfig.restUrl, window.location.href ),
+			headers = {};
+
+		if ( url.searchParams.has( 'rest_route' ) ) {
+			url.searchParams.set( 'rest_route', url.searchParams.get( 'rest_route' ).replace( /\/$/, '' ) + '/' + name );
+		} else {
+			url.pathname = url.pathname.replace( /\/$/, '' ) + '/' + name.split( '/' ).map( encodeURIComponent ).join( '/' );
+		}
+
+		if ( iconsConfig.restNonce ) {
+			headers[ 'X-WP-Nonce' ] = iconsConfig.restNonce;
+		}
+
+		fetch( url.toString(), { credentials: 'same-origin', headers } )
+			.then( ( res ) => ( res.ok ? res.json() : null ) )
+			.then( ( json ) => {
+				const svg = json && json.content ? this.sanitizeInlineSvg( json.content ) : '';
+				done( svg, Boolean( svg ) );
+			} )
+			.catch( () => done( '', false ) );
+	},
+
 	enqueueIconFonts( iconType ) {
 		if ( -1 !== this._enqueuedIconFonts.indexOf( iconType ) || !! elementor.config.icons_update_needed ) {
 			return;
@@ -241,6 +321,27 @@ module.exports = {
 				rendered: true,
 				value: this.getInlineSvg( iconValue, view ),
 			};
+		}
+		if ( 'wp-icon' === iconType ) {
+			const cachedSvg = this.getWpIconSvg( iconValue );
+
+			if ( undefined === cachedSvg ) {
+				this.fetchWpIconSvg( iconValue, ( svg ) => {
+					if ( svg && view && view.render ) {
+						view.render();
+					}
+				} );
+			}
+
+			if ( 'panel' === returnType ) {
+				return cachedSvg || '';
+			}
+
+			if ( cachedSvg ) {
+				return 'object' === returnType ? { rendered: true, value: cachedSvg } : cachedSvg;
+			}
+
+			return 'object' === returnType ? { rendered: false } : '';
 		}
 		const iconSettings = this.getIconLibrarySettings( iconType );
 		if ( iconSettings && ! Object.prototype.hasOwnProperty.call( iconSettings, 'isCustom' ) ) {

@@ -20,10 +20,12 @@ class Tab extends Component {
 		return Object.entries( icons ).map( ( icon ) => {
 			const iconData = icon[ 1 ],
 				iconName = icon[ 0 ],
-				className = iconData.displayPrefix + ' ' + iconData.selector;
+				isWpIcon = 'wp-icon' === iconData.library,
+				value = isWpIcon ? iconData.value : iconData.displayPrefix + ' ' + iconData.selector,
+				className = isWpIcon ? '' : iconData.displayPrefix + ' ' + iconData.selector;
 
 			let containerClass = 'elementor-icons-manager__tab__item';
-			if ( selected.value === className ) {
+			if ( selected.value === value && ( ! isWpIcon || 'wp-icon' === selected.library ) ) {
 				containerClass += ' elementor-selected';
 			}
 
@@ -93,7 +95,11 @@ class Tab extends Component {
 
 		if ( filter ) {
 			iconsToShow = Object.values( iconsToShow ).filter( ( icon ) => {
-				return icon.props.data.name.toLowerCase().indexOf( filter ) > -1;
+				const data = icon.props.data;
+				if ( -1 < data.name.toLowerCase().indexOf( filter ) ) {
+					return true;
+				}
+				return Array.isArray( data.keywords ) && data.keywords.some( ( keyword ) => -1 < keyword.toLowerCase().indexOf( filter ) );
 			} );
 		}
 		return iconsToShow;

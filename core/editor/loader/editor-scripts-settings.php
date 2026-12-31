@@ -58,6 +58,8 @@ class Editor_Scripts_Settings {
 			'icons' => [
 				'libraries' => Icons_Manager::get_icon_manager_tabs_config(),
 				'goProURL' => 'https://go.elementor.com/go-pro-icon-library/',
+				'restUrl' => rest_url( 'wp/v2/icons' ),
+				'restNonce' => wp_create_nonce( 'wp_rest' ),
 			],
 			'fa4_to_fa5_mapping_url' => ELEMENTOR_ASSETS_URL . 'lib/font-awesome/migration/mapping.js',
 			'settings' => $settings,

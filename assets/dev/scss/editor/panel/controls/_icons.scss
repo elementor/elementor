@@ -12,6 +12,11 @@
 
 		svg {
 			height: 75%;
+			width: auto;
+		}
+
+		svg:not([fill="none"]) {
+			fill: currentColor;
 		}
 	}
 
@@ -20,5 +25,15 @@
 		i.eicon-upload {
 			font-size: 15px;
 		}
+	}
+
+	.elementor-control-icons--inline__displayed-icon svg {
+		width: 1em;
+		height: 1em;
+		vertical-align: middle;
+	}
+
+	.elementor-control-icons--inline__displayed-icon svg:not([fill="none"]) {
+		fill: currentColor;
 	}
 }
