@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * `items` (`repeater id => item count`) on a widget root. At insertion it sets how many items each list starts with;
  * on a placed widget it only adds items, so a count never removes content.
+ * A repeater's count also applies to the repeaters that follow it.
  */
 class Widget_Items_Choice {
 	const ITEMS_KEY = 'items';
@@ -45,12 +46,20 @@ class Widget_Items_Choice {
 				continue;
 			}
 
+			if ( isset( $entry[ Repeaters::FOLLOWS_KEY ] ) ) {
+				/* translators: 1: configuration-id or element id, 2: repeater id, 3: id of the repeater it follows */
+				$errors[] = sprintf( __( '[%1$s] Repeater "%2$s" follows "%3$s": set items.%3$s, which sets both.', 'elementor' ), $config_id, $repeater_id, $entry[ Repeaters::FOLLOWS_KEY ] );
+				continue;
+			}
+
 			if ( ! self::is_count_in_range( $count, $entry ) ) {
 				$errors[] = self::get_range_error( $config_id, $entry );
 				continue;
 			}
 
-			$counts[ (string) $repeater_id ] = $count;
+			foreach ( Repeaters::get_group( $definition, $entry ) as $member ) {
+				$counts[ $member[ Repeaters::REPEATER_KEY ] ] = $count;
+			}
 		}
 
 		return $counts;
@@ -58,6 +67,7 @@ class Widget_Items_Choice {
 
 	/**
 	 * Adds the missing items of a placed widget after the last one in each list, like the editor's "Add".
+	 * A follower that is longer than its leader keeps its items.
 	 *
 	 * @param array                        $root       The widget root element, unchanged when there are errors.
 	 * @param string                       $element_id
@@ -75,6 +85,12 @@ class Widget_Items_Choice {
 		foreach ( $counts as $repeater_id => $count ) {
 			$entry = Repeaters::find_entry( $definition, (string) $repeater_id );
 			$current_counts[ $repeater_id ] = count( Repeaters::get_items( $root, $entry ) );
+
+			if ( isset( $entry[ Repeaters::FOLLOWS_KEY ] ) ) {
+				$counts[ $repeater_id ] = max( $count, $current_counts[ $repeater_id ] );
+				continue;
+			}
+
 			$error = self::get_placed_list_error( $root, $element_id, $entry, $count, $current_counts[ $repeater_id ] );
 
 			if ( null !== $error ) {

@@ -20,6 +20,7 @@ import { getCompositeWidgetDefinition } from '../sync/get-composite-widget-defin
 import { type CompositeWidgetDefinition } from '../types';
 import { findWidgetPartModels, findWidgetParts, getElementModel } from './find-widget-part';
 import { isRemovablePart } from './general-fields';
+import { matchLinkedItemCounts } from './match-linked-item-counts';
 import { PART_STRUCTURE_EVENTS } from './part-structure-events';
 import { findPartInDefinition, type PartTemplateLocation, resolvePartInsertIndex } from './part-template';
 
@@ -89,13 +90,14 @@ function disablePart( { root, targetParents }: ResolvedPartContext, part: string
 	} );
 }
 
-function enablePart( { root, location, targetParents }: ResolvedPartContext, part: string ): void {
+function enablePart( { root, definition, location, targetParents }: ResolvedPartContext, part: string ): void {
 	const templateChildren = location.parentNode.elements ?? [];
 	const elementsToCreate: CreateElementParams[] = targetParents
 		.filter( ( parent ) => ! findDirectChildPart( parent, part ) )
 		.map( ( parent ) => {
 			const stashed = widgetPartsStash.get( parent.id, part );
-			const model = ( stashed ?? preparePartForInsert( location.partNode ) ) as CreateElementParams[ 'model' ];
+			const partData = stashed ?? preparePartForInsert( location.partNode );
+			const model = matchLinkedItemCounts( root, definition, partData ) as CreateElementParams[ 'model' ];
 			const at = resolvePartInsertIndex( templateChildren, location.partIndex, parent.children ?? [] );
 
 			return {

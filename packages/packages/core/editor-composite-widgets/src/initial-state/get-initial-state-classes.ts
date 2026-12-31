@@ -9,6 +9,7 @@ import { numberPropTypeUtil } from '@elementor/editor-props';
 
 import { findOwnerWidgetRoot } from '../closed-structure/find-locking-widget-root';
 import { findWidgetPartIds } from '../general/find-widget-part';
+import { getLeader, getRepeaters } from '../general/general-fields';
 import { getCompositeWidgetDefinition } from '../sync/get-composite-widget-definition';
 import { type CompositeWidgetDefinition, type CompositeWidgetInitialState } from '../types';
 import { getPreviewItemId } from './preview-item';
@@ -52,14 +53,39 @@ function getItemIdInState(
 	const itemIds = findWidgetPartIds( root, part );
 	const previewItemId = getPreviewItemId( root.id );
 
-	if ( previewItemId && itemIds.includes( previewItemId ) ) {
-		return previewItemId;
+	const previewedId = previewItemId ? getPairedItemId( root, definition, previewItemId, part ) : undefined;
+
+	if ( previewedId ) {
+		return previewedId;
 	}
 
 	const position = Math.trunc( getSettingValue( root, definition, setting ) ?? FIRST_POSITION );
 	const nearestPosition = Math.max( FIRST_POSITION, Math.min( position, itemIds.length ) );
 
 	return itemIds[ nearestPosition - FIRST_POSITION ];
+}
+
+// The previewed item itself, or the item at its position in a repeater linked to its own.
+function getPairedItemId(
+	root: V1Element,
+	definition: CompositeWidgetDefinition,
+	previewItemId: ElementID,
+	part: string
+): ElementID | undefined {
+	const itemIds = findWidgetPartIds( root, part );
+
+	if ( itemIds.includes( previewItemId ) ) {
+		return previewItemId;
+	}
+
+	const repeaters = getRepeaters( definition );
+	const repeater = repeaters.find( ( { item } ) => item === part );
+	const leader = repeater ? getLeader( definition, repeater ) : null;
+	const positions = repeaters
+		.filter( ( candidate ) => getLeader( definition, candidate ) === leader )
+		.map( ( { item } ) => findWidgetPartIds( root, item ).indexOf( previewItemId ) );
+
+	return itemIds[ Math.max( ...positions ) ];
 }
 
 function getSettingValue( root: V1Element, definition: CompositeWidgetDefinition, setting: string ): number | null {

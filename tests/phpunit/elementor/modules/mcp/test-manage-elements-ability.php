@@ -13,6 +13,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
+use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
@@ -2384,6 +2385,44 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$items = $this->find_element_in_document( $post_id, $list['container'] )['elements'];
 		$this->assertSame( [ $second_id, $first_id ], array_column( $items, 'id' ) );
 		$this->assertSame( 'item_title', $items[0]['elements'][0]['part'] );
+	}
+
+	public function test_execute__changes_paired_items_of_linked_repeaters_together() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$registry = Closed_Structure_Factory::make_registry();
+		$root = ( new Widget_Instance_Factory() )->create( $registry->get( Closed_Structure_Factory::TABS_WIDGET_ID ) );
+		$this->append_elements_to_document( $post_id, [ $root ] );
+		[ $tab_list, $panel_area ] = $root['elements'];
+		$tab_ids = array_column( $tab_list['elements'], 'id' );
+		$panel_ids = array_column( $panel_area['elements'], 'id' );
+
+		// Act.
+		$result = $this->make_ability_with_widget_registry( $registry )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'move', 'element_id' => $tab_ids[1], 'new_parent_id' => $tab_list['id'], 'index' => 0 ],
+				[ 'action' => 'duplicate', 'element_id' => $panel_ids[0] ],
+				[ 'action' => 'duplicate', 'element_id' => $panel_ids[0] ],
+				[ 'action' => 'delete', 'element_id' => $tab_ids[1] ],
+			],
+		] );
+
+		// Assert.
+		$rows = $result['results'];
+		$this->assertSame( [ [ 'repeater' => 'panels', 'element_id' => $panel_ids[1] ] ], $rows[0]['linked_items'] );
+		$this->assertSame( $tab_ids[0], $rows[1]['linked_items'][0]['element_id'] );
+		$this->assertSame( Closed_Structure::REPEATER_LIMIT_ERROR_CODE, $rows[2]['code'] );
+		$this->assertSame( 'ok', $rows[3]['status'] );
+		$this->assertSame(
+			[ $tab_ids[0], $rows[1]['linked_items'][0]['new_element_id'] ],
+			array_column( $this->find_element_in_document( $post_id, $tab_list['id'] )['elements'], 'id' )
+		);
+		$this->assertSame(
+			[ $panel_ids[0], $rows[1]['new_element_id'] ],
+			array_column( $this->find_element_in_document( $post_id, $panel_area['id'] )['elements'], 'id' )
+		);
 	}
 
 	public function test_execute__updates_widget_preset_and_keeps_parts_and_local_styles() {

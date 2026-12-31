@@ -10,6 +10,7 @@ import {
 } from '../types';
 import {
 	findListToggle,
+	getFollowers,
 	getGeneralEntries,
 	getRemovablePart,
 	getSectionFields,
@@ -64,12 +65,13 @@ function WidgetGeneral( { rootId, definition }: WidgetGeneralProps ) {
 						);
 					}
 
-					if ( isRepeater( entry ) ) {
+					if ( isRepeater( entry ) && ! entry.follows ) {
 						return (
 							<WidgetRepeaterSection
 								key={ index }
 								rootId={ rootId }
 								repeater={ entry }
+								followers={ getFollowers( definition, entry ) }
 								toggle={ findListToggle( definition, entry ) }
 							/>
 						);

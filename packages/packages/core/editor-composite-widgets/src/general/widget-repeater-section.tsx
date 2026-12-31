@@ -8,21 +8,25 @@ import { useRemovablePart } from './use-removable-part';
 import { WidgetListField } from './widget-list-field';
 import { WidgetRepeater } from './widget-repeater';
 
+const NO_FOLLOWERS: CompositeWidgetRepeater[] = [];
+
 type Props = {
 	rootId: ElementID;
 	repeater: CompositeWidgetRepeater;
+	followers?: CompositeWidgetRepeater[];
 	toggle?: SectionToggle | null;
 };
 
-export function WidgetRepeaterSection( { rootId, repeater, toggle }: Props ) {
+export function WidgetRepeaterSection( { rootId, repeater, followers = NO_FOLLOWERS, toggle }: Props ) {
 	const removable = useRemovablePart( rootId, toggle?.part ?? null, toggle?.group.label ?? '' );
+	const listFields = [ repeater, ...followers ].flatMap( ( { list_fields: fields } ) => fields ?? [] );
 
 	return (
 		<Section title={ repeater.label } defaultExpanded removable={ removable }>
-			{ ( repeater.list_fields ?? [] ).map( ( field, index ) => (
+			{ listFields.map( ( field, index ) => (
 				<WidgetListField key={ index } rootId={ rootId } field={ field } />
 			) ) }
-			<WidgetRepeater rootId={ rootId } repeater={ repeater } />
+			<WidgetRepeater rootId={ rootId } repeater={ repeater } followers={ followers } />
 		</Section>
 	);
 }

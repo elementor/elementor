@@ -125,6 +125,56 @@ class Test_Widget_Items_Choice extends Elementor_Test_Base {
 		$this->assert_invalid( $result, 'is hidden' );
 	}
 
+	public function test_update__fills_both_linked_lists_and_reports_the_items_of_each() {
+		// Arrange.
+		$root = $this->widget_root( Closed_Structure_Factory::TABS_WIDGET_ID );
+		array_pop( $root['elements'][1]['elements'] );
+
+		// Act.
+		$result = $this->set_items( $root, [ 'tabs' => Closed_Structure_Factory::TABS_MAX_ITEMS ] );
+
+		// Assert.
+		[ $tabs, $panels ] = array_column( $root['elements'], 'elements' );
+
+		$this->assertNull( $result['error'] );
+		$this->assertCount( Closed_Structure_Factory::TABS_MAX_ITEMS, $tabs );
+		$this->assertCount( Closed_Structure_Factory::TABS_MAX_ITEMS, $panels );
+		$this->assertSame(
+			[
+				[ 'repeater' => 'tabs', 'element_id' => $tabs[2]['id'] ],
+				[ 'repeater' => 'panels', 'element_id' => $panels[1]['id'] ],
+				[ 'repeater' => 'panels', 'element_id' => $panels[2]['id'] ],
+			],
+			$result['result'][ Widget_Root_Update::ADDED_ITEMS_KEY ]
+		);
+	}
+
+	public function test_update__keeps_the_items_of_a_longer_follower() {
+		// Arrange.
+		$root = $this->widget_root( Closed_Structure_Factory::TABS_WIDGET_ID );
+		array_pop( $root['elements'][0]['elements'] );
+		$panels = $root['elements'][1]['elements'];
+
+		// Act.
+		$unchanged = $this->set_items( $root, [ 'tabs' => 1 ] );
+
+		// Assert.
+		$this->assertNull( $unchanged['error'] );
+		$this->assertSame( [], $unchanged['result'] );
+		$this->assertSame( $panels, $root['elements'][1]['elements'] );
+	}
+
+	public function test_update__rejects_a_count_for_a_follower() {
+		// Arrange.
+		$root = $this->widget_root( Closed_Structure_Factory::TABS_WIDGET_ID );
+
+		// Act.
+		$result = $this->set_items( $root, [ 'panels' => Closed_Structure_Factory::TABS_MAX_ITEMS ] );
+
+		// Assert.
+		$this->assert_invalid( $result, 'set items.tabs' );
+	}
+
 	private function assert_invalid( array $result, string $message ): void {
 		$this->assertWPError( $result['error'] );
 		$this->assertSame( Widget_Instance_Expander::ERROR_CODE, $result['error']->get_error_code() );
@@ -136,8 +186,10 @@ class Test_Widget_Items_Choice extends Elementor_Test_Base {
 	}
 
 	private function list_root(): array {
-		return ( new Widget_Instance_Factory() )->create(
-			Closed_Structure_Factory::make_registry()->get( Closed_Structure_Factory::LIST_WIDGET_ID )
-		);
+		return $this->widget_root( Closed_Structure_Factory::LIST_WIDGET_ID );
+	}
+
+	private function widget_root( string $widget_id ): array {
+		return ( new Widget_Instance_Factory() )->create( Closed_Structure_Factory::make_registry()->get( $widget_id ) );
 	}
 }

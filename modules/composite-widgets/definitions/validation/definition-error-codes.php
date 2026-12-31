@@ -24,6 +24,7 @@ class Definition_Error_Codes {
 	const REPEATER_RANGE_INVALID = 'widget_repeater_range_invalid';
 	const REPEATER_PROTOTYPE_INVALID = 'widget_repeater_prototype_invalid';
 	const REPEATER_FIELD_OUTSIDE_ITEM = 'widget_repeater_field_outside_item';
+	const REPEATER_FOLLOWS_INVALID = 'widget_repeater_follows_invalid';
 	const TEMPLATE_SETTINGS_INVALID = 'widget_template_settings_invalid';
 	const TEMPLATE_STYLE_INVALID = 'widget_template_style_invalid';
 	const TEMPLATE_EDITOR_SETTINGS_INVALID = 'widget_template_editor_settings_invalid';

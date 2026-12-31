@@ -92,6 +92,18 @@ class Manage_Elements_Ability extends Abstract_Ability {
 									'type' => 'string',
 									'description' => 'Only for action=duplicate: the id of the new copy. Use it to edit the copy instead of the source.',
 								],
+								'linked_items' => [
+									'type' => 'array',
+									'description' => 'Items of the repeaters linked to this item\'s repeater ("follows") that the operation also duplicated, moved or deleted. Don\'t repeat the operation on them.',
+									'items' => [
+										'type' => 'object',
+										'properties' => [
+											'repeater' => [ 'type' => 'string' ],
+											'element_id' => [ 'type' => 'string' ],
+											'new_element_id' => [ 'type' => 'string' ],
+										],
+									],
+								],
 								'widget' => [
 									'type' => 'object',
 									'description' => 'Only for action=update with widget.items that added items: added_items has the repeater id and element_id of each new item. Use the ids to edit or move them.',
@@ -452,7 +464,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	}
 
 	private function reject_closed_structure_edit( array $tree, string $action, string $element_id, array $operation ): ?\WP_Error {
-		$closed_structure = $this->closed_structure ?? Composite_Widgets_Module::get_active_closed_structure();
+		$closed_structure = $this->get_closed_structure();
 
 		if ( ! $closed_structure || 'update' === $action ) {
 			return null;
@@ -471,21 +483,52 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		return null;
 	}
 
+	/**
+	 * @return array{tree: array, linked_items: array[]}|\WP_Error
+	 */
+	private function apply_linked_item_edits( array $tree, array $new_tree, string $action, string $element_id ) {
+		$closed_structure = $this->get_closed_structure();
+
+		if ( ! $closed_structure ) {
+			return [
+				'tree' => $new_tree,
+				'linked_items' => [],
+			];
+		}
+
+		$edit = $closed_structure->apply_linked_item_edits( $tree, $new_tree, $action, $element_id, $this->get_mutator() );
+
+		return is_wp_error( $edit ) ? $this->to_public_error( $edit ) : $edit;
+	}
+
 	private function apply_delete( array $tree, string $element_id ) {
 		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'delete' );
 		if ( $skipped ) {
 			return $skipped;
 		}
 
-		$removed_element = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$new_tree = $this->get_mutator()->remove( $tree, $element_id );
 		if ( is_wp_error( $new_tree ) ) {
 			return $this->to_public_error( $new_tree );
 		}
 
+		$edit = $this->apply_linked_item_edits( $tree, $new_tree, 'delete', $element_id );
+		if ( is_wp_error( $edit ) ) {
+			return $edit;
+		}
+
+		$interactions_applier = new Interactions_Applier( $this->get_plain_values_resolver() );
+		$warnings = Warnings_Bag::make();
+
+		foreach ( array_merge( [ $element_id ], array_column( $edit['linked_items'], 'element_id' ) ) as $removed_id ) {
+			$removed_element = $this->get_mutator()->find_by_id( $tree, $removed_id );
+			$warnings->merge( $interactions_applier->warn_about_removed_element( $removed_element ?? [], $tree ) );
+		}
+
 		return [
-			'tree' => $new_tree,
-			'warnings' => ( new Interactions_Applier( $this->get_plain_values_resolver() ) )->warn_about_removed_element( $removed_element ?? [], $tree ),
+			'tree' => $edit['tree'],
+			'warnings' => $warnings,
+			'linked_items' => $edit['linked_items'],
 		];
 	}
 
@@ -495,13 +538,18 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $skipped;
 		}
 
-		$source_node = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$duplicate_result = $this->get_mutator()->duplicate( $tree, $element_id );
 		if ( is_wp_error( $duplicate_result ) ) {
 			return $this->to_public_error( $duplicate_result );
 		}
 
-		$new_tree = $duplicate_result['tree'];
+		$edit = $this->apply_linked_item_edits( $tree, $duplicate_result['tree'], 'duplicate', $element_id );
+		if ( is_wp_error( $edit ) ) {
+			return $edit;
+		}
+
+		$new_tree = $edit['tree'];
+		$new_element_ids = array_merge( [ (string) $duplicate_result['new_element_id'] ], array_column( $edit['linked_items'], 'new_element_id' ) );
 
 		$form_structure_error = $this->reject_new_single_instance_violations( $tree, $new_tree );
 		if ( $form_structure_error ) {
@@ -510,7 +558,9 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		$nesting = $this->sanitize_nesting( $tree, $new_tree );
 
-		if ( ! Nesting_Guard::contains_element( $nesting['tree'], (string) $duplicate_result['new_element_id'] ) ) {
+		$omitted_ids = array_filter( $new_element_ids, fn ( string $id ) => ! Nesting_Guard::contains_element( $nesting['tree'], $id ) );
+
+		if ( ! empty( $omitted_ids ) ) {
 			return [
 				'tree' => $tree,
 				'warnings' => $this->build_nesting_warnings( $nesting['omitted'] ),
@@ -520,7 +570,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		}
 
 		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
-			->reconcile( $nesting['tree'], null, null, (string) $duplicate_result['new_element_id'] );
+			->reconcile( $nesting['tree'], $tree );
 
 		$warnings = $this->build_nesting_warnings( array_merge( $nesting['omitted'], $submenu['omitted'] ) );
 
@@ -533,8 +583,12 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			'warnings' => $warnings,
 			'omitted' => array_merge( $nesting['omitted'], $submenu['omitted'] ),
 			'new_element_id' => $duplicate_result['new_element_id'],
+			'linked_items' => $edit['linked_items'],
 			'event_metadata' => [
-				'duplicated_element_types' => is_array( $source_node ) ? $this->collect_element_types( $source_node ) : [],
+				'duplicated_element_types' => array_merge( ...array_map(
+					fn ( string $id ) => $this->collect_element_types( $this->get_mutator()->find_by_id( $new_tree, $id ) ?? [] ),
+					$new_element_ids
+				) ),
 			],
 		];
 	}
@@ -544,6 +598,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		if ( 'duplicate' === $action && array_key_exists( 'new_element_id', $outcome ) ) {
 			$fields['new_element_id'] = $outcome['new_element_id'];
+		}
+
+		if ( ! empty( $outcome['linked_items'] ) ) {
+			$fields['linked_items'] = $outcome['linked_items'];
 		}
 
 		if ( ! empty( $outcome['widget'] ) ) {
@@ -595,6 +653,13 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $this->to_public_error( $new_tree );
 		}
 
+		$edit = $this->apply_linked_item_edits( $tree, $new_tree, 'move', $element_id );
+		if ( is_wp_error( $edit ) ) {
+			return $edit;
+		}
+
+		$new_tree = $edit['tree'];
+
 		$form_structure_error = $this->reject_new_single_instance_violations( $tree, $new_tree );
 		if ( $form_structure_error ) {
 			return $form_structure_error;
@@ -616,6 +681,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		return [
 			'tree' => $new_tree,
 			'warnings' => Warnings_Bag::make(),
+			'linked_items' => $edit['linked_items'],
 		];
 	}
 
@@ -1066,6 +1132,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 	private function get_mutator(): Document_Mutator {
 		return $this->mutator ?? Document_Mutator::instance();
+	}
+
+	private function get_closed_structure(): ?Closed_Structure {
+		return $this->closed_structure ?? Composite_Widgets_Module::get_active_closed_structure();
 	}
 
 	private function get_widget_registry(): ?Widgets_Definitions_Registry {

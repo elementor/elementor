@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\CompositeWidgets\ClosedStructure;
 
+use Elementor\Core\Utils\Document\Document_Mutator;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
@@ -60,7 +61,35 @@ class Closed_Structure {
 			return $this->element_error( $element_id );
 		}
 
-		return Repeater_Item_Edits::get_edit_error( $item, $action, $new_parent_id );
+		if ( self::MOVE_ACTION !== $action ) {
+			$root = $this->find_root_of( $tree, $element_id );
+			$item = Linked_Items::get_leader_item( $root, $this->get_definition( $root ), $item );
+		}
+
+		return $item ? Repeater_Item_Edits::get_edit_error( $item, $action, $new_parent_id ) : null;
+	}
+
+	/**
+	 * Repeats a structural edit of a repeater item on the items paired with it. Any other element has no pairs.
+	 *
+	 * @param array            $previous_tree The tree before the edit, where the pairs still line up.
+	 * @param array            $tree          The tree after the edit.
+	 * @param string           $action
+	 * @param string           $element_id
+	 * @param Document_Mutator $mutator
+	 *
+	 * @return array{tree: array, linked_items: array[]}|\WP_Error
+	 */
+	public function apply_linked_item_edits( array $previous_tree, array $tree, string $action, string $element_id, Document_Mutator $mutator ) {
+		$root = $this->find_root_of( $previous_tree, $element_id );
+		$linked_ids = $root ? Linked_Items::get_ids( $root, $this->get_definition( $root ), $element_id ) : [];
+
+		return ( new Linked_Item_Edits( $mutator ) )->apply(
+			$tree,
+			$action,
+			$linked_ids,
+			fn ( array $current_tree, string $linked_id ) => $this->get_linked_item_move( $current_tree, $element_id, $linked_id )
+		);
 	}
 
 	/**
@@ -178,10 +207,24 @@ class Closed_Structure {
 	}
 
 	private function find_repeater_item( array $tree, string $element_id ): ?array {
-		$path = $this->find_path( $tree, $element_id );
-		$root = null === $path ? null : $this->find_closing_root( array_slice( $path, 0, -1 ) );
+		$root = $this->find_root_of( $tree, $element_id );
 
-		return null === $root ? null : Repeater_Item_Edits::find_item( $path, $this->get_definition( $root ) );
+		return null === $root ? null : Repeater_Item_Edits::find_item( $this->find_path( $tree, $element_id ), $this->get_definition( $root ) );
+	}
+
+	/**
+	 * @return array{new_parent_id: string, index: int}|null
+	 */
+	private function get_linked_item_move( array $tree, string $moved_id, string $linked_id ): ?array {
+		$root = $this->find_root_of( $tree, $moved_id );
+
+		return $root ? Linked_Items::get_move( $root, $this->get_definition( $root ), $moved_id, $linked_id ) : null;
+	}
+
+	private function find_root_of( array $tree, string $element_id ): ?array {
+		$path = $this->find_path( $tree, $element_id );
+
+		return null === $path ? null : $this->find_closing_root( array_slice( $path, 0, -1 ) );
 	}
 
 	private function get_definition( array $root ): array {

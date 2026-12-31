@@ -62,6 +62,8 @@ export type CompositeWidgetRepeater = {
 	item_fields: CompositeWidgetPartField[];
 	list_fields?: CompositeWidgetField[];
 	prototype: CompositeWidgetTemplateNode;
+	// The repeater whose items this one's items pair with, by position.
+	follows?: string;
 	min?: number;
 	max?: number;
 };
