@@ -47,7 +47,7 @@ describe( 'openLoadedEditorAngie', () => {
 		expect( openAngie ).toHaveBeenCalledWith( { prompt: 'Help me with ' } );
 	} );
 
-	it( 'sends the agent context to the SDK and the full text to the plugin', () => {
+	it( 'sends the agent context to the SDK as a one-message attachment and the full text to the plugin', () => {
 		// Arrange
 		const openAngie = jest.fn();
 		( window as Window & { elementorV2?: { editorAngie?: { openAngie: typeof openAngie } } } ).elementorV2 = {
@@ -64,10 +64,9 @@ describe( 'openLoadedEditorAngie', () => {
 		expect( openAngie ).toHaveBeenCalledWith( {
 			prompt: 'Edit the text in this Heading.\n\nI want to: ',
 			sdk: {
-				context: {
-					entryPoint: 'atomic-text',
-					elementId: 'abc123',
-					instructions: 'Change only the text.',
+				contextAttachment: {
+					label: 'Editor: atomic-text',
+					content: 'Change only the text.\n\nelementId: abc123',
 				},
 			},
 			plugin: {

@@ -4,6 +4,7 @@
 <nav class="{{ classes }} {{ editor_classes | default('') }}" aria-label="{{ settings['menu-name'] | default('Menu') | e('html_attr') }}"
 	data-e-collapse="{{ (collapse_breakpoints | default({}))[collapse_saved] | default(collapse_saved) | e('html_attr') }}"
 	data-e-collapsed-position="{{ settings['collapsed-position'] | default('overlay') | e('html_attr') }}"
+	{%- if settings['horizontal-scroll'] %} data-e-horizontal-scroll="true"{% endif %}
 	data-e-settings="{{ {
 		'open-submenus-on': settings['open-submenus-on'] | default('click'),
 		'collapsed-submenus': settings['collapsed-submenus'] | default('one-per-level'),
