@@ -60,7 +60,7 @@ class Widgets_Library_REST_API {
 		return [
 			'id' => sanitize_text_field( $widget['id'] ),
 			'title' => sanitize_text_field( $widget['title'] ),
-			'description' => sanitize_text_field( $widget['description'] ),
+			'description' => sanitize_textarea_field( $widget['description'] ),
 			'keywords' => array_values( array_map( 'sanitize_text_field', $widget['keywords'] ) ),
 			'categories' => array_values( array_map( 'sanitize_text_field', $widget['categories'] ) ),
 			'added_at' => sanitize_text_field( $widget['added_at'] ),

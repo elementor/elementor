@@ -76,6 +76,19 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 		$this->assertSame( [ 'https://assets.elementor.com/widgets-library/v1/catalog.json' ], $this->requested_urls );
 	}
 
+	public function test_get__keeps_the_line_breaks_of_the_description() {
+		// Arrange.
+		$this->act_as_editor();
+		$description = "A plan with a price\n\nAnd a list of features";
+		$this->catalog = [ 'widgets' => [ array_merge( $this->widget(), [ 'description' => $description ] ) ] ];
+
+		// Act.
+		$response = $this->send_request();
+
+		// Assert.
+		$this->assertSame( $description, $response->get_data()['data'][0]['description'] );
+	}
+
 	public function test_get__reads_the_catalog_from_the_cache_on_the_second_request() {
 		// Arrange.
 		$this->act_as_editor();
@@ -179,6 +192,7 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 			'not an array' => [ 'broken' ],
 			'only an id' => [ [ 'id' => 'broken' ] ],
 			'empty id' => $broken( [ 'id' => '' ] ),
+			'blank title' => $broken( [ 'title' => ' ' ] ),
 			'title is not a string' => $broken( [ 'title' => [ 'Broken' ] ] ),
 			'description is null' => $broken( [ 'description' => null ] ),
 			'keywords is a string' => $broken( [ 'keywords' => 'plan' ] ),
@@ -186,11 +200,14 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 			'categories is a string' => $broken( [ 'categories' => 'Cards' ] ),
 			'category is not a string' => $broken( [ 'categories' => [ [ 'Cards' ] ] ] ),
 			'no categories' => $broken( [ 'categories' => [] ] ),
+			'images is a string' => $broken( [ 'images' => 'broken/images/cover.webp' ] ),
+			'image is not a string' => $broken( [ 'images' => [ [ 'cover.webp' ] ] ] ),
 			'no images' => $broken( [ 'images' => [] ] ),
 			'versions is a string' => $broken( [ 'versions' => '1.0.0' ] ),
 			'no versions' => $broken( [ 'versions' => [] ] ),
 			'version is not an array' => $broken( [ 'versions' => [ '1.0.0' ] ] ),
 			'version without minimums' => $broken( [ 'versions' => [ [ 'version' => '1.0.0' ] ] ] ),
+			'version with an empty file' => $broken( [ 'versions' => [ array_merge( $this->version( '1.0.0', '4.6.0' ), [ 'file' => '' ] ) ] ] ),
 			'invalid minimum version' => $broken( [ 'versions' => [ array_merge( $this->version( '1.0.0', '4.6.0' ), [ 'minimum_core_version' => 'latest' ] ) ] ] ),
 		];
 	}

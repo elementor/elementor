@@ -17,10 +17,51 @@ class Catalog {
 	const RETRY_LIMIT_KEY = 'elementor_widgets_library_retry_limit';
 	const RETRY_LIMIT_SECONDS = 10;
 
-	const REQUIRED_WIDGET_TEXTS = [ 'id', 'title' ];
-	const WIDGET_TEXTS = [ 'description', 'added_at' ];
 	const VERSION_NUMBERS = [ 'version', 'minimum_core_version', 'minimum_pro_version' ];
-	const VERSION_FILE_KEYS = [ 'file', 'checksum' ];
+	const WIDGET_LISTS = [ 'keywords', 'categories', 'images', 'versions' ];
+
+	const NON_EMPTY_TEXT_SCHEMA = [
+		'type' => 'string',
+		'pattern' => '\S',
+	];
+
+	const WIDGET_SCHEMA = [
+		'type' => 'object',
+		'required' => [ 'id', 'title', 'description', 'added_at', 'keywords', 'categories', 'images', 'versions' ],
+		'properties' => [
+			'id' => self::NON_EMPTY_TEXT_SCHEMA,
+			'title' => self::NON_EMPTY_TEXT_SCHEMA,
+			'description' => [ 'type' => 'string' ],
+			'added_at' => [ 'type' => 'string' ],
+			'keywords' => [
+				'type' => 'array',
+				'items' => [ 'type' => 'string' ],
+			],
+			'categories' => [
+				'type' => 'array',
+				'items' => [ 'type' => 'string' ],
+				'minItems' => 1,
+			],
+			'images' => [
+				'type' => 'array',
+				'items' => [ 'type' => 'string' ],
+				'minItems' => 1,
+			],
+			'versions' => [ 'type' => 'array' ],
+		],
+	];
+
+	const VERSION_SCHEMA = [
+		'type' => 'object',
+		'required' => [ 'version', 'minimum_core_version', 'minimum_pro_version', 'file', 'checksum' ],
+		'properties' => [
+			'version' => self::NON_EMPTY_TEXT_SCHEMA,
+			'minimum_core_version' => self::NON_EMPTY_TEXT_SCHEMA,
+			'minimum_pro_version' => self::NON_EMPTY_TEXT_SCHEMA,
+			'file' => self::NON_EMPTY_TEXT_SCHEMA,
+			'checksum' => self::NON_EMPTY_TEXT_SCHEMA,
+		],
+	];
 
 	/**
 	 * @return array|null The valid widgets with their valid versions, or null when the catalog can't be loaded.
@@ -55,15 +96,7 @@ class Catalog {
 	}
 
 	private function is_valid_widget( $widget ): bool {
-		return is_array( $widget )
-			&& $this->has_non_empty_strings( $widget, self::REQUIRED_WIDGET_TEXTS )
-			&& $this->has_strings( $widget, self::WIDGET_TEXTS )
-			&& $this->is_list_of_strings( $widget['keywords'] ?? null )
-			&& $this->is_list_of_strings( $widget['categories'] ?? null )
-			&& ! empty( $widget['categories'] )
-			&& $this->is_list_of_strings( $widget['images'] ?? null )
-			&& ! empty( $widget['images'] )
-			&& is_array( $widget['versions'] ?? null );
+		return $this->matches_schema( $widget, self::WIDGET_SCHEMA ) && $this->has_only_real_lists( $widget );
 	}
 
 	private function keep_valid_versions( array $widget ): array {
@@ -73,7 +106,7 @@ class Catalog {
 	}
 
 	private function is_valid_version( $version ): bool {
-		if ( ! is_array( $version ) || ! $this->has_non_empty_strings( $version, array_merge( self::VERSION_NUMBERS, self::VERSION_FILE_KEYS ) ) ) {
+		if ( ! $this->matches_schema( $version, self::VERSION_SCHEMA ) ) {
 			return false;
 		}
 
@@ -86,27 +119,20 @@ class Catalog {
 		return true;
 	}
 
-	private function has_non_empty_strings( array $data, array $keys ): bool {
-		foreach ( $keys as $key ) {
-			if ( ! is_string( $data[ $key ] ?? null ) || '' === trim( $data[ $key ] ) ) {
+	private function matches_schema( $value, array $schema ): bool {
+		return true === rest_validate_value_from_schema( $value, $schema );
+	}
+
+	/**
+	 * The WordPress validator also accepts a comma-separated string as an array.
+	 */
+	private function has_only_real_lists( array $widget ): bool {
+		foreach ( self::WIDGET_LISTS as $key ) {
+			if ( ! is_array( $widget[ $key ] ) ) {
 				return false;
 			}
 		}
 
 		return true;
-	}
-
-	private function has_strings( array $data, array $keys ): bool {
-		foreach ( $keys as $key ) {
-			if ( ! is_string( $data[ $key ] ?? null ) ) {
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	private function is_list_of_strings( $value ): bool {
-		return is_array( $value ) && count( array_filter( $value, 'is_string' ) ) === count( $value );
 	}
 }
