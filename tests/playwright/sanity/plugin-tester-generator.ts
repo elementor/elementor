@@ -56,12 +56,54 @@ const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, on
 // Plugins commonly flag a one-time activation redirect with a short-lived transient (e.g. Royal Addons, 60s),
 // so whether it fires depends on how fast the test reaches wp-admin. Clearing transients and loading wp-admin
 // once consumes any remaining one-shot redirect before the editor is opened.
-const skipPluginOnboarding = async ( page: Page ): Promise<void> => {
+const skipPluginOnboarding = async ( page: Page, onboardingRedirect?: OnboardingRedirect ): Promise<void> => {
 	await wpCli( 'wp transient delete --all' );
 	await page.goto( '/wp-admin/index.php', {
 		waitUntil: 'domcontentloaded',
 		timeout: timeouts.heavyAction,
 	} );
+
+	if ( onboardingRedirect && page.url().includes( onboardingRedirect.urlPart ) ) {
+		await onboardingRedirect.dismiss( page );
+	}
+};
+
+const lawFirmProgressBarSelector = '[data-widget_type="progress.default"] .elementor-progress-bar';
+
+const areLawFirmProgressBarsSettled = async ( page: Page ): Promise<boolean> => {
+	return page.evaluate( ( progressBarSelector ) => {
+		const progressBars = document.querySelectorAll<HTMLElement>( progressBarSelector );
+
+		return Array.from( progressBars ).every( ( progressBar ) => {
+			const maxPercent = parseFloat( progressBar.getAttribute( 'data-max' ) ?? '' );
+
+			if ( Number.isNaN( maxPercent ) ) {
+				return true;
+			}
+
+			const progressWrapper = progressBar.parentElement;
+
+			if ( ! progressWrapper ) {
+				return true;
+			}
+
+			const wrapperWidth = progressWrapper.getBoundingClientRect().width;
+
+			if ( wrapperWidth <= 0 ) {
+				return false;
+			}
+
+			const widthPercent = ( progressBar.getBoundingClientRect().width / wrapperWidth ) * 100;
+
+			return Math.abs( widthPercent - maxPercent ) < 1;
+		} );
+	}, lawFirmProgressBarSelector );
+};
+
+const waitForLawFirmProgressBarsToSettle = async ( page: Page ): Promise<void> => {
+	await expect.poll( () => areLawFirmProgressBarsSettled( page ), {
+		timeout: timeouts.longAction,
+	} ).toBe( true );
 };
 
 const uninstallPlugin = async ( pluginName: string ): Promise<void> => {
@@ -130,7 +172,20 @@ const pluginList: PluginConfig[] = [
 	// { pluginName: 'happy-elementor-addons', installSource: 'cli' },
 	{ pluginName: 'enqueue-media-on-front', installSource: 'zip' },
 	{ pluginName: 'akismet', installSource: 'api' },
-	{ pluginName: 'wordpress-seo', installSource: 'api', minWp: '6.9' },
+	{
+		pluginName: 'wordpress-seo',
+		installSource: 'api',
+		minWp: '6.9',
+		onboardingRedirect: {
+			urlPart: 'page=wpseo_installation_successful_free',
+			dismiss: async ( page ) => {
+				await page.goto( '/wp-admin/admin.php?page=wpseo_dashboard', {
+					waitUntil: 'domcontentloaded',
+					timeout: timeouts.heavyAction,
+				} );
+			},
+		},
+	},
 	{ pluginName: 'hello-plus', installSource: 'cli' },
 	{ pluginName: 'template-kit-import', installSource: 'api', minPhp: '8.3' },
 	{ pluginName: 'template-kit-export', installSource: 'api' },
@@ -170,7 +225,7 @@ export const generatePluginTests = ( testType: string ) => {
 				const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 				const adminBar = 'wpadminbar';
 
-				await skipPluginOnboarding( page );
+				await skipPluginOnboarding( page, plugin.onboardingRedirect );
 
 				await page.goto( '/law-firm-about/' );
 				await page.locator( `#${ adminBar }` ).waitFor();
@@ -179,8 +234,9 @@ export const generatePluginTests = ( testType: string ) => {
 					admin.remove();
 				}, adminBar );
 				await editor.removeClasses( 'elementor-motion-effects-element' );
+				await editor.scrollPage();
+				await waitForLawFirmProgressBarsToSettle( page );
 				const progressWidget = page.locator( '[data-widget_type="progress.default"]' ).first();
-				await progressWidget.scrollIntoViewIfNeeded();
 				await expect( progressWidget ).toBeVisible();
 				await expect.soft( page ).toHaveScreenshot( 'frontPage.png', { fullPage: true } );
 
