@@ -6,7 +6,7 @@ export const toAngiePrompt = ( input: string | AngiePrompt | undefined ): AngieP
 const formatContextValue = ( value: unknown ): string =>
 	'string' === typeof value ? value : JSON.stringify( value );
 
-const formatAgentContext = ( { entryPoint, instructions, ...details }: AngieAgentContext ): string => {
+export const formatAgentContext = ( { entryPoint, instructions, ...details }: AngieAgentContext ): string => {
 	const detailLines = Object.entries( details )
 		.filter( ( [ , value ] ) => undefined !== value && null !== value && '' !== value )
 		.map( ( [ key, value ] ) => `${ key }: ${ formatContextValue( value ) }` );

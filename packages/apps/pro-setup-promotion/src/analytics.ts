@@ -102,7 +102,7 @@ export function trackProSetupPromotionDismiss( state: ProSetupPromotionState ): 
 }
 
 /**
- * Primary CTA in the popover (install / activate / connect).
+ * Primary CTA in the popover (activate / connect).
  *
  * @param state Current Pro setup step shown in the panel.
  */
