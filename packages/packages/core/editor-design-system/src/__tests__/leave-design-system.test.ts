@@ -1,4 +1,4 @@
-import { getV1CurrentDocument, reloadCurrentDocument } from '@elementor/editor-documents';
+import { getV1CurrentDocument, getV1DocumentsManager, reloadCurrentDocument } from '@elementor/editor-documents';
 import { consumeElementsPanelRestoreTab } from '@elementor/editor-elements-panel';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import {
@@ -14,6 +14,7 @@ import { leaveDesignSystem, leaveDesignSystemForNavigation } from '../leave-desi
 jest.mock( '@elementor/editor-documents', () => ( {
 	reloadCurrentDocument: jest.fn( () => Promise.resolve() ),
 	getV1CurrentDocument: jest.fn(),
+	getV1DocumentsManager: jest.fn(),
 } ) );
 jest.mock( '@elementor/editor-canvas', () => ( {
 	GLOBAL_STYLES_IMPORTED_EVENT: 'elementor/global-styles/imported',
@@ -37,9 +38,20 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	__privateRunCommand: jest.fn( () => Promise.resolve() ),
 } ) );
 
+const PAGE_ID = 1;
+const KIT_ID = 6;
+
+function mockInitialDocument( id: number ) {
+	jest.mocked( getV1DocumentsManager ).mockReturnValue( { getInitialId: () => id } as ReturnType<
+		typeof getV1DocumentsManager
+	> );
+}
+
 function mockCurrentDocument( id: number | null ) {
+	const config = { type: id === KIT_ID ? 'kit' : 'wp-page' };
+
 	jest.mocked( getV1CurrentDocument ).mockReturnValue(
-		( id === null ? null : { id } ) as ReturnType< typeof getV1CurrentDocument >
+		( id === null ? null : { id, config } ) as ReturnType< typeof getV1CurrentDocument >
 	);
 }
 
@@ -65,7 +77,8 @@ describe( 'leaveDesignSystem', () => {
 		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 		jest.mocked( getCurrentEditMode ).mockReturnValue( 'design-system' );
 		jest.mocked( isRouteActive ).mockReturnValue( false );
-		mockCurrentDocument( 1 );
+		mockCurrentDocument( PAGE_ID );
+		mockInitialDocument( PAGE_ID );
 	} );
 
 	it( 'should leave once per session', async () => {
@@ -329,6 +342,61 @@ describe( 'leaveDesignSystem', () => {
 
 			// Assert.
 			expect( reloadCurrentDocument ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should return to the page before proceeding when opened from Site Settings', async () => {
+			// Arrange.
+			mockCurrentDocument( KIT_ID );
+			startSession();
+			changeGlobals();
+			jest.mocked( runCommand ).mockImplementationOnce( async () => mockCurrentDocument( PAGE_ID ) );
+			const proceed = jest.fn();
+
+			// Act.
+			leaveDesignSystemForNavigation( proceed );
+
+			// Assert.
+			expect( runCommand ).toHaveBeenCalledWith( 'panel/global/close' );
+			expect( proceed ).not.toHaveBeenCalled();
+
+			// Act.
+			await flushPromises();
+
+			// Assert.
+			expect( proceed ).toHaveBeenCalledTimes( 1 );
+			expect( changeEditMode ).toHaveBeenCalledWith( 'edit' );
+			expect( reloadCurrentDocument ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should stay in Design System when closing Site Settings was canceled', async () => {
+			// Arrange.
+			mockCurrentDocument( KIT_ID );
+			startSession();
+			const proceed = jest.fn();
+
+			// Act.
+			leaveDesignSystemForNavigation( proceed );
+			await flushPromises();
+
+			// Assert.
+			expect( proceed ).not.toHaveBeenCalled();
+			expect( changeEditMode ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should not close Site Settings when the kit is the initial document', async () => {
+			// Arrange.
+			mockCurrentDocument( KIT_ID );
+			mockInitialDocument( KIT_ID );
+			startSession();
+			const proceed = jest.fn();
+
+			// Act.
+			leaveDesignSystemForNavigation( proceed );
+			await flushPromises();
+
+			// Assert.
+			expect( runCommand ).not.toHaveBeenCalled();
+			expect( proceed ).toHaveBeenCalledTimes( 1 );
 		} );
 	} );
 } );
