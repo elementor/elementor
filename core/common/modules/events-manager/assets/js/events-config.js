@@ -354,6 +354,9 @@ const eventsConfig = {
 			viewPromotion: 'view_promotion',
 			upgradePromotionClick: 'upgrade_promotion_click',
 		},
+		guidedTours: {
+			opened: 'guided_tour_opened',
+		},
 	},
 };
 

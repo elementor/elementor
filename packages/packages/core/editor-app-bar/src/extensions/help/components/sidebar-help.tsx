@@ -15,6 +15,7 @@ import {
 } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import { trackGuidedTourOpened } from '../../../utils/track-guided-tour';
 import { trackHelpMenuItemClicked, trackHelpMenuOpened } from '../../../utils/track-sidebar';
 import { dispatchHelpClickEvent, HELP_CENTER_ANGIE_PROMPT, HELP_CENTER_URL } from '../hooks/use-action-props';
 import { useGuidedTours } from '../hooks/use-guided-tours';
@@ -52,6 +53,7 @@ export default function SidebarHelp() {
 						key={ id }
 						onClick={ () => {
 							trackHelpMenuItemClicked( 'take_a_tour', { tour_id: id } );
+							trackGuidedTourOpened( id );
 							startTour( id );
 						} }
 					>

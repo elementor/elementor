@@ -5,6 +5,7 @@ import { __ } from '@wordpress/i18n';
 
 import { SECONDARY_BAR_ACTION_PADDING_INLINE_PX, SECONDARY_BAR_ICON_SIZE_PX } from '../constants';
 import { type GuidedToursConfig } from '../types';
+import { trackGuidedTourOpened } from '../utils/track-guided-tour';
 
 const TOUR_ORIGIN_STORAGE_KEY = 'elementorGuidedToursOrigin';
 
@@ -65,6 +66,7 @@ export function GuidedToursButton( { guidedTours }: Props ) {
 						key={ id }
 						onClick={ () => {
 							popupState.close();
+							trackGuidedTourOpened( id );
 							restartTour( guidedTours, id );
 						} }
 					>

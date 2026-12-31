@@ -13,6 +13,7 @@ import {
 	getTourProgressNumbers,
 	isLastTourStep,
 } from './tour-steps';
+import { trackTourOpenedFromInvitation } from './track-tour-opened';
 
 export class GuidedTours {
 	constructor( config, driverFactory = window.driver?.js?.driver, request = null ) {
@@ -88,6 +89,8 @@ export class GuidedTours {
 	}
 
 	startFromInvitation( firstStep ) {
+		trackTourOpenedFromInvitation( this.activeTour.id, this.isEditor() );
+
 		if ( ! this.isEditor() ) {
 			rememberTourOrigin();
 		}

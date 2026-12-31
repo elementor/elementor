@@ -522,6 +522,27 @@ describe( 'GuidedTours', () => {
 			expect( window.location.assign ).toHaveBeenCalledWith( 'https://example.test/wp-admin/index.php' );
 		} );
 
+		it( 'tracks opening the tour from the invitation', () => {
+			// Arrange.
+			const dispatchEvent = jest.fn();
+			window.elementorCommon = {
+				eventsManager: { dispatchEvent, config: { names: { guidedTours: { opened: 'guided_tour_opened' } } } },
+			};
+			const guidedTours = createInvitedTours( 'dashboard' );
+			guidedTours.init();
+
+			// Act.
+			driverConfig.onNextClick();
+
+			// Assert.
+			expect( dispatchEvent ).toHaveBeenCalledWith(
+				'guided_tour_opened',
+				{ tour_id: TOUR.id, surface: 'wp_admin', source: 'invitation' },
+				{ transport: 'sendBeacon' },
+			);
+			delete window.elementorCommon;
+		} );
+
 		it( 'starts the tour when the first step is on the current screen', () => {
 			// Arrange.
 			const guidedTours = createInvitedTours( 'dashboard' );

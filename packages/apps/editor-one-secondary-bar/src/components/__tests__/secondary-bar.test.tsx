@@ -205,6 +205,38 @@ describe( '<SecondaryBar />', () => {
 		await waitFor( () => expect( fetchMock ).toHaveBeenCalled() );
 	} );
 
+	it( 'should track opening a guided tour', async () => {
+		// Arrange
+		const dispatchEvent = jest.fn();
+		Object.assign( window, {
+			elementorCommon: {
+				eventsManager: {
+					dispatchEvent,
+					config: { names: { guidedTours: { opened: 'guided_tour_opened' } } },
+				},
+			},
+		} );
+		global.fetch = jest.fn().mockRejectedValue( new Error( 'network' ) );
+		const guidedTours = {
+			ajax: { url: '/ajax', action: 'restart', nonce: 'nonce' },
+			items: [ { id: 'admin-navigation', label: 'Take a tour' } ],
+		};
+
+		render( <SecondaryBar config={ createConfig( { guided_tours: guidedTours } ) } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Guided tours' } ) );
+
+		// Act
+		fireEvent.click( await screen.findByRole( 'menuitem', { name: 'Take a tour' } ) );
+
+		// Assert
+		expect( dispatchEvent ).toHaveBeenCalledWith(
+			'guided_tour_opened',
+			{ tour_id: 'admin-navigation', surface: 'wp_admin', source: 'top_bar' },
+			{ transport: 'sendBeacon' }
+		);
+		Reflect.deleteProperty( window, 'elementorCommon' );
+	} );
+
 	it( 'should hide the guided tours button when there are no tours', () => {
 		// Act
 		render( <SecondaryBar config={ createConfig( { guided_tours: [] } ) } /> );
