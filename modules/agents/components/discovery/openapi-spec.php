@@ -82,6 +82,10 @@ class Openapi_Spec extends Feature_Component {
 	}
 
 	public function is_publishable(): bool {
+		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
+			return false;
+		}
+
 		if ( '' === get_option( 'permalink_structure' ) ) {
 			return false;
 		}
