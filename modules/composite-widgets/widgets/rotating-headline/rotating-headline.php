@@ -15,7 +15,6 @@ use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\CompositeWidgets\Definitions\Utils\Field_Utils;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
-use Elementor\Modules\CompositeWidgets\Widgets\Has_Render_Hooks;
 use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,10 +24,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * A headline whose highlighted word keeps changing in place, between an optional text before and after it.
  * The server marks the word it starts on, so one shows without the handler; the handler moves on from there and runs
- * the clock. How a word comes and goes is a style preset. The root is printed as
- * a heading of the chosen level, so screen readers read every word in it, with or without the handler.
+ * the clock. How a word comes and goes is a style preset. The root is a real heading, an `h2` unless its HTML tag says
+ * otherwise, so everything inside it is a `span` and screen readers read every word in it.
  */
-class Rotating_Headline implements Has_Frontend_Handlers, Has_Render_Hooks {
+class Rotating_Headline implements Has_Frontend_Handlers {
 	use Field_Utils;
 
 	const ID = 'elementor/core/rotating-headline';
@@ -42,24 +41,13 @@ class Rotating_Headline implements Has_Frontend_Handlers, Has_Render_Hooks {
 	const DEFAULT_INTERVAL_SECONDS = 2.5;
 	const DEFAULT_SPEED_SECONDS = 0.5;
 
-	const NO_HEADING = 'none';
-	const DEFAULT_LEVEL = 'h2';
-	const HEADING_LEVELS = [
-		'h1' => 1,
-		'h2' => 2,
-		'h3' => 3,
-		'h4' => 4,
-		'h5' => 5,
-		'h6' => 6,
-	];
-
-	// After the handler settings reach the root.
-	const HEADING_FILTER_PRIORITY = 20;
+	const DEFAULT_TAG = 'h2';
+	const INLINE_TAG = 'span';
 
 	public static function definition(): Widget_Definition {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Rotating headline', 'elementor' ) )
-			->description( __( 'A headline with one highlighted word that keeps changing in place, like "We design [websites / brands / shops] that people remember". Use it for hero headlines and taglines that list services, audiences or benefits ("rotating text", "changing word", "typing headline"); not for text that scrolls past or reveals as the visitor scrolls. It animates by itself with no setup, and screen readers hear it as one heading with all the words, an H2 unless the heading level setting says otherwise. Keep the words short and of similar length. The words are a list of up to eight; the heading level, start word, time per word, change speed, loop, typing cursor and pause on hover are widget settings, and the animation is a style preset.', 'elementor' ) )
+			->description( __( 'A headline with one highlighted word that keeps changing in place, like "We design [websites / brands / shops] that people remember". Use it for hero headlines and taglines that list services, audiences or benefits ("rotating text", "changing word", "typing headline"); not for text that scrolls past or reveals as the visitor scrolls. It animates by itself with no setup, and screen readers hear it as one heading with all the words, an H2 unless the HTML tag of its root says otherwise: set that tag to another h1-h6 to change the level, or to div when it is not a heading, and keep the parts inside it as span. Keep the words short and of similar length. The words are a list of up to eight; the start word, time per word, change speed, loop, typing cursor and pause on hover are widget settings, and the animation is a style preset.', 'elementor' ) )
 			->icon( 'eicon-animated-headline' )
 			->category( 'v4-elements' )
 			->detachable( true )
@@ -85,36 +73,6 @@ class Rotating_Headline implements Has_Frontend_Handlers, Has_Render_Hooks {
 		);
 	}
 
-	public static function register_render_hooks(): void {
-		add_filter( 'elementor/atomic-widgets/render/settings', [ self::class, 'add_heading_role' ], self::HEADING_FILTER_PRIORITY, 2 );
-	}
-
-	/**
-	 * Prints the root as a heading of the chosen level. A flexbox can't be an `h1`-`h6`, so it's a role, printed by the
-	 * server so it's there without the handler. A role the site set itself in the root's attributes wins.
-	 *
-	 * @param mixed $settings The root's render settings.
-	 * @return mixed
-	 */
-	public static function add_heading_role( $settings ) {
-		$handler_settings = is_array( $settings ) ? ( $settings['handler_settings'] ?? null ) : null;
-
-		if ( self::ID !== ( $handler_settings['handler'] ?? null ) ) {
-			return $settings;
-		}
-
-		$level = self::HEADING_LEVELS[ $handler_settings['values']['level'] ?? self::DEFAULT_LEVEL ] ?? null;
-		$attributes = is_string( $settings['attributes'] ?? null ) ? $settings['attributes'] : '';
-
-		if ( ! $level || preg_match( '/(^|\s)role\s*=/i', $attributes ) ) {
-			return $settings;
-		}
-
-		$settings['attributes'] = trim( $attributes . sprintf( ' role="heading" aria-level="%d"', $level ) );
-
-		return $settings;
-	}
-
 	public static function get_script_depends(): array {
 		return [ self::SCRIPT_HANDLE ];
 	}
@@ -122,10 +80,12 @@ class Rotating_Headline implements Has_Frontend_Handlers, Has_Render_Hooks {
 	private static function template(): array {
 		return Element_Builder::make( 'e-flexbox' )
 			->part( 'root' )
+			->settings( [ 'tag' => String_Prop_Type::generate( self::DEFAULT_TAG ) ] )
 			->children( [
 				self::text( 'before', __( 'Before', 'elementor' ), __( 'Before', 'elementor' ) ),
 				Element_Builder::make( 'e-div-block' )
 					->part( 'words' )
+					->settings( [ 'tag' => String_Prop_Type::generate( self::INLINE_TAG ) ] )
 					->editor_settings( [ 'title' => __( 'Words', 'elementor' ) ] )
 					->children( [
 						/* translators: %d: The word's number in the list. */
@@ -154,7 +114,7 @@ class Rotating_Headline implements Has_Frontend_Handlers, Has_Render_Hooks {
 			->editor_settings( [ 'title' => $title ] )
 			->settings( [
 				'paragraph' => Escaped_Html_Prop_Type::generate( $text ),
-				'tag' => String_Prop_Type::generate( 'span' ),
+				'tag' => String_Prop_Type::generate( self::INLINE_TAG ),
 			] )
 			->build();
 	}
@@ -166,7 +126,6 @@ class Rotating_Headline implements Has_Frontend_Handlers, Has_Render_Hooks {
 				'fields' => [
 					self::part_field( __( 'Before', 'elementor' ), 'before', 'paragraph', true ),
 					self::part_field( __( 'After', 'elementor' ), 'after', 'paragraph', true ),
-					self::setting_field( __( 'Heading level', 'elementor' ), 'level' ),
 				],
 			],
 			[
@@ -200,22 +159,7 @@ class Rotating_Headline implements Has_Frontend_Handlers, Has_Render_Hooks {
 	}
 
 	private static function add_settings( Widget_Definition $definition ): void {
-		$level_labels = [
-			'h1' => 'H1',
-			'h2' => 'H2',
-			'h3' => 'H3',
-			'h4' => 'H4',
-			'h5' => 'H5',
-			'h6' => 'H6',
-			self::NO_HEADING => __( 'Not a heading', 'elementor' ),
-		];
-
 		$definition
-			->setting(
-				'level',
-				String_Prop_Type::make()->enum( array_keys( $level_labels ) )->default( self::DEFAULT_LEVEL ),
-				self::select( 'level', __( 'Heading level', 'elementor' ), $level_labels )
-			)
 			->setting(
 				'start_word',
 				Number_Prop_Type::make()->default( self::DEFAULT_START_WORD ),

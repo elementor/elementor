@@ -517,6 +517,18 @@ describe( 'rotating headline handler', () => {
 		expect( getTypedText( 'apps' ) ).toBe( 'apps' );
 	} );
 
+	it( 'should type what reads as one letter in one step, like a letter with its vowel mark or a joined emoji', () => {
+		// Arrange.
+		const letters = [ 'שָׁ', 'ל', 'וֹ', 'ם', '👩‍👩‍👧' ];
+		const word = letters.join( '' );
+
+		// Act.
+		mount( buildHeadline( { words: [ word, 'apps' ], isTyped: true } ) );
+
+		// Assert.
+		expect( getTypedLetters( word ).map( ( letter ) => letter.textContent ) ).toEqual( letters );
+	} );
+
 	it( 'should hold the typing mid-word while paused', async () => {
 		// Arrange.
 		const headline = buildHeadline( { words: [ 'web', 'applications' ], isTyped: true } );
@@ -623,13 +635,13 @@ describe( 'rotating headline handler', () => {
 		};
 
 		document.body.innerHTML = `
-			<div class="${ PART }root" data-e-handler="${ WIDGET_ID }" data-e-part="root">
+			<h2 class="${ PART }root" data-e-handler="${ WIDGET_ID }" data-e-part="root">
 				<span class="${ PART }before" data-e-part="before">${ before }</span>
-				<div class="${ PART }words" data-e-part="words">
+				<span class="${ PART }words" data-e-part="words">
 					${ words.map( ( text, i ) => `<div class="elementor-element">${ word( text, i ) }</div>` ).join( '' ) }
-				</div>
+				</span>
 				<span class="${ PART }after" data-e-part="after">${ after }</span>
-			</div>`;
+			</h2>`;
 
 		return document.querySelector( `[data-e-handler="${ WIDGET_ID }"]` );
 	}
@@ -679,8 +691,12 @@ describe( 'rotating headline handler', () => {
 		return word ? getText( word ) : undefined;
 	}
 
+	function getTypedLetters( text ) {
+		return [ ...getWord( text ).querySelectorAll( '[data-e-rotating-headline-layer="typed"] > span:not([data-e-rotating-headline-layer])' ) ];
+	}
+
 	function getTypedText( text ) {
-		return [ ...getWord( text ).querySelectorAll( '[data-e-rotating-headline-layer="typed"] > span:not([data-e-rotating-headline-layer])' ) ]
+		return getTypedLetters( text )
 			.filter( ( letter ) => 'none' !== letter.style.display )
 			.map( ( letter ) => letter.textContent )
 			.join( '' );

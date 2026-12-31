@@ -39,6 +39,23 @@ const createLayer = ( name, styles = {} ) => {
 };
 
 /**
+ * Letters as a reader sees them: a Hebrew letter keeps its vowel marks and a joined emoji stays whole. A browser with
+ * no `Intl.Segmenter` splits by code point.
+ *
+ * @param {string} text
+ * @return {string[]} The letters, in order.
+ */
+const splitLetters = ( text ) => {
+	if ( ! window.Intl?.Segmenter ) {
+		return [ ...text ];
+	}
+
+	const segmenter = new Intl.Segmenter( undefined, { granularity: 'grapheme' } );
+
+	return Array.from( segmenter.segment( text ), ( { segment } ) => segment );
+};
+
+/**
  * Splits a word into letters that can be typed and erased. Screen readers read the whole word from a hidden copy, not
  * the letters, so they never hear half a word. The zero-width space keeps the line's height while the word is empty.
  *
@@ -54,7 +71,7 @@ const splitWord = ( word ) => {
 	typed.textContent = ZERO_WIDTH_SPACE;
 	spoken.textContent = text;
 
-	const letters = [ ...text ].map( ( character ) => {
+	const letters = splitLetters( text ).map( ( character ) => {
 		const letter = document.createElement( 'span' );
 
 		letter.textContent = character;

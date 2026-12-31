@@ -58,13 +58,13 @@ test.describe( 'Native composite widget: Rotating headline @atomic-widgets', () 
 		await context.close();
 	} );
 
-	test( 'General shows the text, the heading level, the list of words and the motion settings', async () => {
+	test( 'General shows the text, the list of words and the motion settings', async () => {
 		// Act
 		await insertHeadline();
 		await editor.v4Panel.openTab( 'general' );
 
 		// Assert
-		for ( const label of [ 'Before', 'After', 'Heading level', 'Start with word', 'Time per word', 'Change speed', 'Loop', 'Typing cursor', 'Pause on hover' ] ) {
+		for ( const label of [ 'Before', 'After', 'Start with word', 'Time per word', 'Change speed', 'Loop', 'Typing cursor', 'Pause on hover' ] ) {
 			await expect( getField( label ) ).toBeVisible();
 		}
 
@@ -103,9 +103,9 @@ test.describe( 'Native composite widget: Rotating headline @atomic-widgets', () 
 		const current = getCurrentWord( root );
 
 		// Assert: the server prints the heading, with every word in it.
-		await expect( root ).toHaveAttribute( 'role', 'heading' );
-		await expect( root ).toHaveAttribute( 'aria-level', '2' );
-		await expect( editor.page.getByRole( 'heading', { name: /Before\s*Word 1\s*Word 2\s*Word 3\s*After/ } ) ).toBeVisible();
+		await expect( root ).toHaveJSProperty( 'tagName', 'H2' );
+		await expect( root ).toHaveCSS( 'margin', '0px' );
+		await expect( editor.page.getByRole( 'heading', { level: 2, name: /Before\s*Word 1\s*Word 2\s*Word 3\s*After/ } ) ).toBeVisible();
 		await expect( current ).toHaveText( 'Word 1' );
 
 		// Act: the word changes by itself.

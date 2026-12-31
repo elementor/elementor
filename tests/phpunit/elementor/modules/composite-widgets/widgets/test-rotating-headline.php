@@ -80,7 +80,6 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'data-e-handler="' . Rotating_Headline::ID . '"', html_entity_decode( $html ) );
 		$this->assertEquals(
 			[
-				'level' => Rotating_Headline::DEFAULT_LEVEL,
 				'start_word' => Rotating_Headline::DEFAULT_START_WORD,
 				'interval' => [
 					'size' => Rotating_Headline::DEFAULT_INTERVAL_SECONDS,
@@ -147,69 +146,49 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		$this->assertTrue( $settings['pause_on_hover'] );
 	}
 
-	public function test_render__the_root_is_a_heading_when_the_frontend_scripts_are_not_registered() {
-		// Act: as in a REST response or a feed, where `wp_enqueue_scripts` never runs.
+	public function test_render__the_root_is_an_h2_with_no_role() {
+		// Act.
 		$html = $this->render( $this->create_instance() );
 
 		// Assert.
-		$this->assertStringContainsString( 'role="heading" aria-level="2"', $html );
-	}
-
-	public function test_render__the_root_is_a_heading_of_the_chosen_level() {
-		// Arrange.
-		$instance = $this->create_instance();
-		$instance['widget'][ Widget_Markers::CONFIG_KEY ] = [
-			'level' => String_Prop_Type::generate( 'h3' ),
-		];
-
-		// Act.
-		$default_html = $this->render( $this->create_instance() );
-		$html = $this->render( $instance );
-
-		// Assert.
-		$this->assertStringContainsString( 'role="heading" aria-level="2"', $default_html );
-		$this->assertStringContainsString( 'role="heading" aria-level="3"', $html );
-		$this->assertSame( 1, substr_count( $html, 'role="heading"' ) );
-		$this->assertStringNotContainsString( 'aria-hidden', $html );
-	}
-
-	public function test_render__the_root_is_no_heading_when_the_level_says_so() {
-		// Arrange.
-		$instance = $this->create_instance();
-		$instance['widget'][ Widget_Markers::CONFIG_KEY ] = [
-			'level' => String_Prop_Type::generate( Rotating_Headline::NO_HEADING ),
-		];
-
-		// Act.
-		$html = $this->render( $instance );
-
-		// Assert.
+		$this->assertMatchesRegularExpression( '/^<h2\b[^>]*' . self::CLASS_PREFIX . '__root/', trim( $html ) );
+		$this->assertStringEndsWith( '</h2>', trim( $html ) );
 		$this->assertStringNotContainsString( 'role=', $html );
-		$this->assertStringNotContainsString( 'aria-level', $html );
+		$this->assertStringNotContainsString( 'aria-', $html );
 	}
 
-	public function test_add_heading_role__keeps_a_role_the_site_set_and_leaves_other_elements_alone() {
+	public function test_render__the_root_takes_the_chosen_html_tag() {
 		// Arrange.
-		$handler_settings = [
-			'handler' => Rotating_Headline::ID,
-			'values' => [ 'level' => 'h2' ],
-		];
+		$instance = $this->create_instance();
+		$instance['settings']['tag'] = String_Prop_Type::generate( 'h3' );
 
 		// Act.
-		$own_role = Rotating_Headline::add_heading_role( [
-			'attributes' => 'role="banner"',
-			'handler_settings' => $handler_settings,
-		] );
-		$other_widget = Rotating_Headline::add_heading_role( [
-			'attributes' => '',
-			'handler_settings' => [ 'handler' => 'elementor/core/icon-button' ] + $handler_settings,
-		] );
-		$not_a_root = Rotating_Headline::add_heading_role( [ 'attributes' => '' ] );
+		$html = trim( $this->render( $instance ) );
 
 		// Assert.
-		$this->assertSame( 'role="banner"', $own_role['attributes'] );
-		$this->assertSame( '', $other_widget['attributes'] );
-		$this->assertSame( '', $not_a_root['attributes'] );
+		$this->assertStringStartsWith( '<h3', $html );
+		$this->assertStringEndsWith( '</h3>', $html );
+	}
+
+	public function test_render__only_inline_tags_sit_inside_the_heading() {
+		// Act.
+		$html = $this->render( $this->create_instance() );
+
+		// Assert.
+		preg_match_all( '/<([a-z][a-z0-9]*)\b/', $html, $matches );
+
+		$this->assertSame( [ 'h2', 'span' ], array_values( array_unique( $matches[1] ) ) );
+	}
+
+	public function test_styles__the_heading_has_no_margin_of_its_own() {
+		// Arrange.
+		$style = $this->get_registered_definition()['style']['defaults']['root'];
+
+		// Act.
+		$css = $this->render_style( 'root', $style );
+
+		// Assert.
+		$this->assertStringContainsString( 'margin:0px;', $css );
 	}
 
 	public function test_render__each_option_marks_the_parts_it_styles() {

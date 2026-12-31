@@ -122,6 +122,7 @@ class Rotating_Headline_Styles {
 					'letter-spacing' => self::em( -0.03 ),
 					'line-height' => self::custom_size( '1.1' ),
 					'text-align' => self::string( 'start' ),
+					'margin' => self::px( 0 ),
 					'padding' => self::px( 0 ),
 					'display' => self::string( 'flex' ),
 					'flex-direction' => self::string( 'row' ),

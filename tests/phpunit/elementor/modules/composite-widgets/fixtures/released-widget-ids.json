@@ -48,7 +48,7 @@
 			"animation": [ "slide_up", "slide_down", "fade", "blur", "flip", "type" ]
 		},
 		"settings": {
-			"level": "string",
+			"start_word": "number",
 			"interval": "size",
 			"speed": "size",
 			"loop": "boolean",
