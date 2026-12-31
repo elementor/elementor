@@ -1,10 +1,44 @@
-// Editor boot loader shown to Editor V4 (atomic) users only.
-// The legacy loader lives in `_loader.scss`; this file is self-contained so it can be removed on its own.
+// Loaders shown to Editor V4 (atomic) users only: the editor boot screen and the preview reload spinner.
+// The legacy loaders live in `_loader.scss` and `_global.scss`; this file is self-contained so it can be removed on its own.
 
-$e-atomic-loader-draw-cycle: 1.8s;
-$e-atomic-loader-turn-cycle: 2.8s;
-$e-atomic-loader-ease: cubic-bezier(.45, 0, .55, 1);
+$e-atomic-ring-draw-cycle: 1.8s;
+$e-atomic-ring-turn-cycle: 2.8s;
+$e-atomic-ring-ease: cubic-bezier(.45, 0, .55, 1);
 
+// The ring: a track with a two-tone pink arc that draws all the way around, then unwinds, while the ring turns.
+.e-atomic-ring {
+	display: block;
+	overflow: visible;
+	transform: rotate(-90deg);
+	animation: e-atomic-ring-turn $e-atomic-ring-turn-cycle linear infinite;
+	will-change: transform;
+}
+
+.e-atomic-ring__track,
+.e-atomic-ring__arc {
+	fill: none;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.e-atomic-ring__track {
+	stroke: var(--e-a-border-color-bold);
+}
+
+.e-atomic-ring__arc {
+	stroke: var(--e-a-color-primary-bold);
+	stroke-dasharray: .02 .98;
+	stroke-dashoffset: 0;
+	animation: e-atomic-ring-draw $e-atomic-ring-draw-cycle $e-atomic-ring-ease infinite;
+
+	// A softer second tone that runs a little ahead of the solid stroke.
+	&--soft {
+		opacity: .35;
+		animation-delay: -.22s;
+	}
+}
+
+// Editor boot screen.
 .e-atomic-loader {
 	@include absolute-center;
 	display: grid;
@@ -20,6 +54,13 @@ $e-atomic-loader-ease: cubic-bezier(.45, 0, .55, 1);
 	height: 88px;
 	border-radius: 50%;
 	background-color: var(--e-a-bg-active);
+}
+
+.e-atomic-loader__ring {
+	position: absolute;
+	inset: -9px;
+	width: calc(100% + 18px);
+	height: calc(100% + 18px);
 }
 
 // Same inner proportions as the Elementor logo mark (20% stem, 60% arms, 20% gaps),
@@ -61,38 +102,14 @@ $e-atomic-loader-ease: cubic-bezier(.45, 0, .55, 1);
 	}
 }
 
-.e-atomic-loader__ring {
-	position: absolute;
-	inset: -9px;
-	width: calc(100% + 18px);
-	height: calc(100% + 18px);
-	overflow: visible;
-	transform: rotate(-90deg);
-	animation: e-atomic-loader-turn $e-atomic-loader-turn-cycle linear infinite;
-	will-change: transform;
-}
+// Preview reload / document switch: the ring alone, at the size of the legacy spinner icon.
+.e-atomic-preview-loading__ring {
+	width: 50px;
+	height: 50px;
 
-.e-atomic-loader__ring-track,
-.e-atomic-loader__ring-arc {
-	fill: none;
-	stroke-width: 2;
-	stroke-linecap: round;
-}
-
-.e-atomic-loader__ring-track {
-	stroke: var(--e-a-border-color-bold);
-}
-
-.e-atomic-loader__ring-arc {
-	stroke: var(--e-a-color-primary-bold);
-	stroke-dasharray: .02 .98;
-	stroke-dashoffset: 0;
-	animation: e-atomic-loader-draw $e-atomic-loader-draw-cycle $e-atomic-loader-ease infinite;
-
-	// A softer second tone that runs a little ahead of the solid stroke.
-	&--soft {
-		opacity: .35;
-		animation-delay: -.22s;
+	.e-atomic-ring__track,
+	.e-atomic-ring__arc {
+		stroke-width: 2.5;
 	}
 }
 
@@ -108,7 +125,7 @@ $e-atomic-loader-ease: cubic-bezier(.45, 0, .55, 1);
 	}
 }
 
-@keyframes e-atomic-loader-turn {
+@keyframes e-atomic-ring-turn {
 	from {
 		transform: rotate(-90deg);
 	}
@@ -120,7 +137,7 @@ $e-atomic-loader-ease: cubic-bezier(.45, 0, .55, 1);
 
 // The head draws forward around the whole circle, then the tail catches up with it:
 // together with the slow turn the arc travels all the way around every cycle.
-@keyframes e-atomic-loader-draw {
+@keyframes e-atomic-ring-draw {
 	0% {
 		stroke-dasharray: .02 .98;
 		stroke-dashoffset: 0;
@@ -139,16 +156,16 @@ $e-atomic-loader-ease: cubic-bezier(.45, 0, .55, 1);
 
 @media (prefers-reduced-motion: reduce) {
 	.e-atomic-loader,
-	.e-atomic-loader__ring,
-	.e-atomic-loader__ring-arc {
+	.e-atomic-ring,
+	.e-atomic-ring__arc {
 		animation: none;
 	}
 
-	.e-atomic-loader__ring-arc {
+	.e-atomic-ring__arc {
 		stroke-dasharray: .5 .5;
 	}
 
-	.e-atomic-loader__ring-arc--soft {
+	.e-atomic-ring__arc--soft {
 		stroke-dasharray: .75 .25;
 	}
 }

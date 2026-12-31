@@ -2,6 +2,7 @@
 namespace Elementor\Modules\Gutenberg;
 
 use Elementor\Core\Base\Module as BaseModule;
+use Elementor\Core\Editor\Loader\Editor_Loading;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Plugin;
 use Elementor\User;
@@ -114,17 +115,7 @@ class Module extends BaseModule {
 						<i class="eicon-elementor-square" aria-hidden="true"></i>
 						<?php echo esc_html__( 'Edit with Elementor', 'elementor' ); ?>
 					</button>
-					<div class="elementor-loader-wrapper">
-						<div class="elementor-loader">
-							<div class="elementor-loader-boxes">
-								<div class="elementor-loader-box"></div>
-								<div class="elementor-loader-box"></div>
-								<div class="elementor-loader-box"></div>
-								<div class="elementor-loader-box"></div>
-							</div>
-						</div>
-						<div class="elementor-loading-title"><?php echo esc_html__( 'Loading', 'elementor' ); ?></div>
-					</div>
+					<?php Editor_Loading::print_loader(); ?>
 				</div>
 			</div>
 		</script>

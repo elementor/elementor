@@ -100,3 +100,12 @@ $e-elementor-loader-dark-box-color: tints(700);
 	50% { opacity: 1; }
 	100% { opacity: .3; }
 }
+
+// Editor V4 ring loader (see `assets/dev/scss/editor/_loader-atomic.scss`): the App has no dark editor tokens,
+// so give the loader the dark theme's values here.
+.eps-theme-dark .e-atomic-loader {
+	--e-a-bg-active: #{tints(725)};
+	--e-a-color-txt-hover: #{tints(300)};
+	--e-a-border-color-bold: #{tints(700)};
+	--e-a-color-primary-bold: #{$e-pink-300};
+}

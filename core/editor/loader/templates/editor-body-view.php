@@ -1,7 +1,7 @@
 <?php
 namespace Elementor\Core\Editor\Loader\Templates;
 
-use Elementor\Modules\AtomicWidgets\OptIn\Opt_In;
+use Elementor\Core\Editor\Loader\Editor_Loading;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -9,26 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $notice = Plugin::$instance->editor->notice_bar->get_notice();
-$is_atomic_editor = Plugin::$instance->experiments->is_feature_active( Opt_In::EXPERIMENT_NAME );
+$is_atomic_editor = Editor_Loading::is_atomic();
 ?>
 
-<?php if ( $is_atomic_editor ) {
-	include __DIR__ . '/editor-loading-atomic.php';
-} else { ?>
-<div id="elementor-loading">
-	<div class="elementor-loader-wrapper">
-		<div class="elementor-loader" aria-hidden="true">
-			<div class="elementor-loader-boxes">
-				<div class="elementor-loader-box"></div>
-				<div class="elementor-loader-box"></div>
-				<div class="elementor-loader-box"></div>
-				<div class="elementor-loader-box"></div>
-			</div>
-		</div>
-		<div class="elementor-loading-title"><?php echo esc_html__( 'Loading', 'elementor' ); ?></div>
-	</div>
+<div id="elementor-loading"<?php echo $is_atomic_editor ? ' class="e-atomic-loading"' : ''; ?>>
+	<?php Editor_Loading::print_loader(); ?>
 </div>
-<?php } ?>
 
 <h1 class="elementor-screen-only"><?php printf(
 	/* translators: %s: Page title. */
@@ -43,9 +29,15 @@ $is_atomic_editor = Plugin::$instance->experiments->is_feature_active( Opt_In::E
 	<main id="elementor-preview" aria-label="<?php echo esc_attr__( 'Preview', 'elementor' ); ?>">
 		<div id="elementor-responsive-bar"></div>
 		<div id="elementor-preview-responsive-wrapper" class="elementor-device-desktop elementor-device-rotate-portrait">
+			<?php if ( $is_atomic_editor ) { ?>
+			<div id="elementor-preview-loading" class="e-atomic-preview-loading">
+				<?php Editor_Loading::print_ring( 'e-atomic-preview-loading__ring' ); ?>
+			</div>
+			<?php } else { ?>
 			<div id="elementor-preview-loading">
 				<i class="eicon-loading eicon-animation-spin" aria-hidden="true"></i>
 			</div>
+			<?php } ?>
 			<?php if ( $notice ) {
 				$notice->render();
 			} // IFrame will be created here by the Javascript later. ?>

@@ -50,7 +50,9 @@ class Test_Editor_Body_View extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 1, substr_count( $html, 'id="elementor-loading"' ) );
 		$this->assertStringContainsString( 'class="e-atomic-loading"', $html );
-		$this->assertStringContainsString( 'e-atomic-loader__ring-arc', $html );
+		$this->assertStringContainsString( 'e-atomic-ring__arc', $html );
+		$this->assertStringContainsString( 'class="e-atomic-preview-loading"', $html );
+		$this->assertStringNotContainsString( 'eicon-loading', $html );
 		$this->assertStringNotContainsString( 'elementor-loader-box', $html );
 	}
 
@@ -64,6 +66,7 @@ class Test_Editor_Body_View extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 1, substr_count( $html, 'id="elementor-loading"' ) );
 		$this->assertSame( 4, substr_count( $html, 'class="elementor-loader-box"' ) );
-		$this->assertStringNotContainsString( 'e-atomic-load', $html );
+		$this->assertStringNotContainsString( 'e-atomic-', $html );
+		$this->assertStringContainsString( 'eicon-loading eicon-animation-spin', $html );
 	}
 }
