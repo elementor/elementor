@@ -1,10 +1,20 @@
 import * as React from 'react';
 import { Children, type PropsWithChildren, type ReactNode, useEffect, useId, useRef } from 'react';
 import { CollapseIcon, type CollapsibleValue, getCollapsibleValue, SectionRefContext } from '@elementor/editor-ui';
-import { Collapse, Divider, ListItemButton, ListItemText, Stack } from '@elementor/ui';
+import { Box, Collapse, Divider, ListItemButton, ListItemText, Stack, type Theme } from '@elementor/ui';
 
 import { useStateByElement } from '../hooks/use-state-by-element';
 import { type Removable, RemovableButton } from './removable';
+
+// The chevron sits before the title, inset from the panel edge; the section content starts where the title does,
+// so the titles line up with the field labels. A section without a chevron (e.g. a hidden removable part) keeps
+// its space, so the titles of all sections line up too.
+const HEADER_INSET = 1;
+const CHEVRON_SIZE = 16;
+const CHEVRON_GAP = 0.5;
+const CONTENT_PADDING = 2;
+const contentPaddingStart = ( theme: Theme ) =>
+	`calc(${ theme.spacing( HEADER_INSET + CHEVRON_GAP ) } + ${ CHEVRON_SIZE }px)`;
 
 type Props = PropsWithChildren< {
 	title: string;
@@ -97,13 +107,28 @@ export function Section( {
 			aria-label={ `${ title } section` }
 			onClick={ handleClick }
 			tabIndex={ collapsible ? undefined : -1 }
+			// The header reads as a heading, not a button: no ripple on press and no hover background.
 			disableRipple
 			sx={ {
 				'&:hover': { backgroundColor: 'transparent' },
+				paddingInlineStart: HEADER_INSET,
 				...( ! collapsible && { cursor: 'default' } ),
 				...( removable && { flexGrow: 1, paddingInlineEnd: 1 } ),
 			} }
 		>
+			<Box
+				sx={ {
+					display: 'flex',
+					flexShrink: 0,
+					height: CHEVRON_SIZE,
+					marginInlineEnd: CHEVRON_GAP,
+					width: CHEVRON_SIZE,
+				} }
+			>
+				{ collapsible && (
+					<CollapseIcon open={ isOpen } color="secondary" fontSize="tiny" disabled={ isDisabled } />
+				) }
+			</Box>
 			<Stack direction="row" alignItems="center" justifyItems="start" flexGrow={ 1 } gap={ 0.5 }>
 				<ListItemText
 					secondary={ title }
@@ -126,15 +151,6 @@ export function Section( {
 				) }
 			</Stack>
 			{ action?.component }
-			{ collapsible && (
-				<CollapseIcon
-					open={ isOpen }
-					color="secondary"
-					fontSize="tiny"
-					disabled={ isDisabled }
-					sx={ { ml: 1 } }
-				/>
-			) }
 		</ListItemButton>
 	);
 
@@ -156,7 +172,13 @@ export function Section( {
 				unmountOnExit={ unmountOnExit }
 			>
 				<SectionRefContext.Provider value={ ref }>
-					<Stack ref={ ref } gap={ 2.5 } p={ 2 } aria-label={ `${ title } section content` }>
+					<Stack
+						ref={ ref }
+						gap={ 2.5 }
+						p={ CONTENT_PADDING }
+						sx={ { paddingInlineStart: contentPaddingStart } }
+						aria-label={ `${ title } section content` }
+					>
 						{ children }
 					</Stack>
 				</SectionRefContext.Provider>

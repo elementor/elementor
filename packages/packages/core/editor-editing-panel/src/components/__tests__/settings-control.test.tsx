@@ -11,16 +11,32 @@ jest.mock( '../../controls-registry/settings-field', () => ( {
 } ) );
 
 jest.mock( '../../controls-registry/control', () => ( {
-	Control: ( { type, props }: { type: string; props: { headerEnd?: React.ReactNode } } ) => (
+	Control: ( {
+		type,
+		props,
+	}: {
+		type: string;
+		props: {
+			headerEnd?: React.ReactNode;
+			endCell?: React.ReactNode;
+			mutedPreview?: { label: string; onRestore: ( isKeyboard: boolean ) => void } | null;
+		};
+	} ) => (
 		<div role="group" aria-label={ type }>
+			{ props.mutedPreview && (
+				<button type="button" onClick={ () => props.mutedPreview?.onRestore( false ) }>
+					{ props.mutedPreview.label }
+				</button>
+			) }
 			{ props.headerEnd }
+			{ props.endCell && <span role="cell">{ props.endCell }</span> }
 		</div>
 	),
 } ) );
 
-const createControl = ( type: string ): Control => ( {
+const createControl = ( type: string, props: Record< string, unknown > = {} ): Control => ( {
 	type: 'control',
-	value: { bind: 'text', label: 'Text', type, props: {} },
+	value: { bind: 'text', label: 'Text', type, props },
 } );
 
 describe( '<SettingsControl />', () => {
@@ -56,6 +72,57 @@ describe( '<SettingsControl />', () => {
 		expect( screen.getByRole( 'group', { name: 'text' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'group', { name: 'text' } ) ).toBeEmptyDOMElement();
 		expect( onToggle ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'passes a None cell to a compact media control instead of the button', () => {
+		// Arrange.
+		const onToggle = jest.fn();
+		const control = createControl( 'image', { controlVariant: 'compact' } );
+
+		// Act.
+		renderWithTheme(
+			<SettingsControl control={ control } removable={ { label: 'Image', isShown: true, onToggle } } />
+		);
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide image' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'cell' ) ).toContainElement( screen.getByRole( 'button', { name: 'Hide image' } ) );
+		expect( screen.getAllByRole( 'button' ) ).toHaveLength( 1 );
+		expect( onToggle ).toHaveBeenCalledTimes( 1 );
+		expect( screen.queryByRole( 'button', { name: 'Restore image' } ) ).not.toBeInTheDocument();
+		expect( control.value.props ).toEqual( { controlVariant: 'compact' } );
+	} );
+
+	it( 'mutes the preview of a compact media control while its part is hidden, and lets it show the part', () => {
+		// Arrange.
+		const onToggle = jest.fn();
+		const control = createControl( 'svg-media', { controlVariant: 'compact' } );
+
+		// Act.
+		renderWithTheme(
+			<SettingsControl control={ control } removable={ { label: 'Icon', isShown: false, onToggle } } />
+		);
+		fireEvent.click( screen.getByRole( 'button', { name: 'Restore icon' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Show icon' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( onToggle ).toHaveBeenCalledWith( false );
+	} );
+
+	it( 'places the button beside a media card', () => {
+		// Act.
+		renderWithTheme(
+			<SettingsControl
+				control={ createControl( 'image' ) }
+				removable={ { label: 'Image', isShown: true, onToggle: jest.fn() } }
+			/>
+		);
+
+		// Assert.
+		expect( screen.queryByRole( 'cell' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'group', { name: 'image' } ) ).not.toContainElement(
+			screen.getByRole( 'button', { name: 'Hide image' } )
+		);
 	} );
 
 	it( 'renders no button when the control is not removable', () => {

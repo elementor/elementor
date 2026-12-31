@@ -226,6 +226,87 @@ describe( 'ImageControl compact variant', () => {
 		expect( screen.getByRole( 'button', { name: /^Resolution:/ } ) ).toBeInTheDocument();
 	} );
 
+	it( 'should render the end cell after Resolution', () => {
+		// Act.
+		renderControl(
+			<ImageControl
+				sizes={ SIZES }
+				label="Image"
+				controlVariant="compact"
+				endCell={ <button type="button">None</button> }
+			/>,
+			{ bind: 'image', propType, setValue: jest.fn(), value: createImageValue( 101 ) }
+		);
+
+		// Assert.
+		const buttons = within( screen.getByRole( 'group', { name: 'Image' } ) ).getAllByRole( 'button' );
+
+		expect( buttons ).toHaveLength( 5 );
+		expect( buttons[ 3 ] ).toHaveAccessibleName( /^Resolution:/ );
+		expect( buttons[ 4 ] ).toHaveAccessibleName( 'None' );
+	} );
+
+	it( 'should draw a muted image faint and restore it on click instead of opening the library', () => {
+		// Arrange.
+		const onRestore = jest.fn();
+
+		// Act.
+		renderControl(
+			<ImageControl
+				sizes={ SIZES }
+				label="Image"
+				controlVariant="compact"
+				mutedPreview={ { label: 'Restore image', onRestore } }
+			/>,
+			{ bind: 'image', propType, setValue: jest.fn(), value: createImageValue( 101 ) }
+		);
+		const restoreButton = screen.getByRole( 'button', { name: 'Restore image' } );
+		fireEvent.click( restoreButton );
+
+		// Assert.
+		expect( within( restoreButton ).getByRole( 'presentation' ) ).toHaveStyle( { opacity: '0.4' } );
+		expect( screen.queryByRole( 'button', { name: 'Select Image' } ) ).not.toBeInTheDocument();
+		expect( onRestore ).toHaveBeenCalledWith( true );
+		expect( open ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should keep the end cell beside Resolution when a dynamic tag replaces the image cells', () => {
+		// Arrange.
+		const replacement = {
+			component: () => <span>Featured image</span>,
+			condition: ( { value }: { value: PropValue } ) =>
+				( value as { $$type?: string } | null )?.$$type === 'dynamic',
+		};
+		const value = {
+			$$type: 'image',
+			value: {
+				size: { $$type: 'string', value: 'large' },
+				src: { $$type: 'dynamic', value: { name: 'featured-image', group: 'post' } },
+			},
+		};
+
+		// Act.
+		renderControl(
+			<ControlReplacementsProvider replacements={ [ replacement ] }>
+				<ImageControl
+					sizes={ SIZES }
+					label="Image"
+					controlVariant="compact"
+					endCell={ <button type="button">None</button> }
+				/>
+			</ControlReplacementsProvider>,
+			{ bind: 'image', propType, setValue: jest.fn(), value }
+		);
+
+		// Assert.
+		const buttons = within( screen.getByRole( 'group', { name: 'Image' } ) ).getAllByRole( 'button' );
+
+		expect( screen.getByText( 'Featured image' ) ).toBeInTheDocument();
+		expect( buttons ).toHaveLength( 2 );
+		expect( buttons[ 0 ] ).toHaveAccessibleName( /^Resolution:/ );
+		expect( buttons[ 1 ] ).toHaveAccessibleName( 'None' );
+	} );
+
 	it( 'should list the sizes and update the size from the Resolution menu', () => {
 		// Arrange.
 		const setValue = jest.fn();

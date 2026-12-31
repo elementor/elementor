@@ -8,9 +8,11 @@ import {
 	getContainerWidgetMarker,
 	getElementLabel,
 	removeElements,
+	updateElementSettings,
 	type V1Element,
 	type V1ElementData,
 } from '@elementor/editor-elements';
+import { type Props } from '@elementor/editor-props';
 
 import { findOwnerWidgetRoot } from '../closed-structure/find-locking-widget-root';
 import { WIDGET_STRUCTURE_ORIGIN } from '../closed-structure/widget-structure-origin';
@@ -40,7 +42,11 @@ export function isPartEnabled( parentId: ElementID, part: string ): boolean {
 	return null !== scope && findWidgetPartModels( scope, part ).length > 0;
 }
 
-export function setPartEnabled( parentId: ElementID, part: string, enabled: boolean ): void {
+// Settings laid over those of the parts in a shown part's subtree (the part itself included), by part name:
+// e.g. the image picked from the hidden row of a part nested in the removable one.
+export type PartSettings = Record< string, Props >;
+
+export function setPartEnabled( parentId: ElementID, part: string, enabled: boolean, settings?: PartSettings ): void {
 	const context = resolvePartContext( parentId, part );
 
 	if ( ! context || ! isRemovablePart( context.definition, part ) ) {
@@ -48,12 +54,41 @@ export function setPartEnabled( parentId: ElementID, part: string, enabled: bool
 	}
 
 	if ( enabled ) {
-		enablePart( context, part );
+		enablePart( context, part, settings );
 
 		return;
 	}
 
 	disablePart( context, part );
+}
+
+// The settings `targetPart` (a part in the subtree of the hidden `part`, or that part itself) comes back with:
+// from the snapshot taken when the part was hidden in this session, else from the template.
+export function getHiddenPartSettings( parentId: ElementID, part: string, targetPart: string = part ): Props | null {
+	const context = resolvePartContext( parentId, part );
+
+	if ( ! context ) {
+		return null;
+	}
+
+	const [ parent ] = context.targetParents;
+	const stashed = parent ? widgetPartsStash.get( parent.id, part ) : null;
+	const node = findNodeByPart( stashed ?? context.location.partNode, targetPart );
+
+	return node ? ( ( node.settings ?? {} ) as Props ) : null;
+}
+
+// Writes settings to every live element of a shown part, in the scope `isPartEnabled` reads.
+export function updatePartSettings( parentId: ElementID, part: string, props: Props ): void {
+	const scope = getElementModel( parentId );
+
+	if ( ! scope ) {
+		return;
+	}
+
+	findWidgetPartModels( scope, part ).forEach( ( model ) =>
+		updateElementSettings( { id: model.get( 'id' ), props, withHistory: false } )
+	);
 }
 
 export function usePartEnabled( parentId: ElementID, part: string | null ): boolean {
@@ -89,13 +124,20 @@ function disablePart( { root, targetParents }: ResolvedPartContext, part: string
 	} );
 }
 
-function enablePart( { root, location, targetParents }: ResolvedPartContext, part: string ): void {
+function enablePart(
+	{ root, location, targetParents }: ResolvedPartContext,
+	part: string,
+	settings?: PartSettings
+): void {
 	const templateChildren = location.parentNode.elements ?? [];
 	const elementsToCreate: CreateElementParams[] = targetParents
 		.filter( ( parent ) => ! findDirectChildPart( parent, part ) )
 		.map( ( parent ) => {
 			const stashed = widgetPartsStash.get( parent.id, part );
-			const model = ( stashed ?? preparePartForInsert( location.partNode ) ) as CreateElementParams[ 'model' ];
+			const template = stashed ?? preparePartForInsert( location.partNode );
+			const model = (
+				settings ? withPartSettings( template, settings ) : template
+			) as CreateElementParams[ 'model' ];
 			const at = resolvePartInsertIndex( templateChildren, location.partIndex, parent.children ?? [] );
 
 			return {
@@ -135,6 +177,34 @@ function resolvePartContext( parentId: ElementID, part: string ): ResolvedPartCo
 	const targetParents = findWidgetParts( root, location.parentNode.part, scope );
 
 	return { root, definition, location, targetParents };
+}
+
+type PartNode = Pick< V1ElementData, 'part' | 'settings' > & { elements?: PartNode[] };
+
+function findNodeByPart< T extends PartNode >( node: T, part: string ): T | null {
+	if ( node.part === part ) {
+		return node;
+	}
+
+	for ( const child of node.elements ?? [] ) {
+		const match = findNodeByPart( child as T, part );
+
+		if ( match ) {
+			return match;
+		}
+	}
+
+	return null;
+}
+
+function withPartSettings( model: V1ElementData, settings: PartSettings ): V1ElementData {
+	const own = model.part ? settings[ model.part ] : undefined;
+
+	return {
+		...model,
+		...( own && { settings: { ...( model.settings as Props | undefined ), ...own } } ),
+		elements: ( model.elements ?? [] ).map( ( child ) => withPartSettings( child, settings ) ),
+	};
 }
 
 function findDirectChildPart( parent: V1Element, part: string ): V1Element | null {
