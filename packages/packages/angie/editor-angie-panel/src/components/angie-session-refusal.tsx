@@ -1,9 +1,5 @@
 import * as React from 'react';
-import {
-	type AngieSessionRefusal,
-	getAngieSessionInfo,
-	HIGHEST_ANGIE_PLAN,
-} from '@elementor/editor-angie-sdk';
+import { type AngieSessionRefusal, getAngieSessionInfo, HIGHEST_ANGIE_PLAN } from '@elementor/editor-angie-sdk';
 import { AngieIcon } from '@elementor/icons';
 import { Button, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';

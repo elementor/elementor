@@ -68,10 +68,10 @@ describe( 'profile menu html', () => {
 
 		// Act.
 		const exhaustedHtml = buildProfileMenuHtml( {
-			credits: { used: 100, quota: 100, plan: 'one', upgradeUrl },
+			credits: { used: 100, quota: 100, plan: 'advanced', upgradeUrl },
 		} );
 		const partialHtml = buildProfileMenuHtml( {
-			credits: { used: 50, quota: 100, plan: 'one', upgradeUrl },
+			credits: { used: 50, quota: 100, plan: 'advanced', upgradeUrl },
 		} );
 
 		// Assert.
@@ -86,7 +86,7 @@ describe( 'profile menu html', () => {
 
 		// Act.
 		const html = buildProfileMenuHtml( {
-			credits: { used: 25, quota: 100, plan: 'one', topupUrl },
+			credits: { used: 85, quota: 100, plan: 'advanced', topupUrl },
 		} );
 
 		// Assert.
@@ -100,7 +100,7 @@ describe( 'profile menu html', () => {
 			credits: {
 				used: 100,
 				quota: 100,
-				plan: 'one',
+				plan: 'advanced',
 				upgradeUrl: 'https://my.elementor.com/upgrade-angie/',
 				topupUrl: 'https://my.elementor.com/buy-credits/',
 			},
@@ -134,7 +134,7 @@ describe( 'profile menu html', () => {
 			credits: {
 				used: 100,
 				quota: 100,
-				plan: 'one',
+				plan: 'advanced',
 				upgradeUrl: 'javascript:alert(1)',
 				topupUrl: 'http://insecure.example/buy-credits/',
 			},
@@ -164,7 +164,7 @@ describe( 'profile menu html', () => {
 			const html = buildProfileMenuHtml( { credits: { plan, used, quota: 100, ...urls } } );
 
 			// Assert.
-			expect( html.includes( 'cta--upgrade' ) ).toBe( hasUpgrade );
+			expect( html.includes( 'class="cta cta--upgrade' ) ).toBe( hasUpgrade );
 			expect( html.includes( 'Buy credits' ) ).toBe( hasTopup );
 		} );
 
