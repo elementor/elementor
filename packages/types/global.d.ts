@@ -25,7 +25,6 @@ interface OnboardingConfig {
 	};
 	hadUnexpectedExit: boolean;
 	isConnected: boolean;
-	shouldShowProInstallScreen?: boolean;
 	userName?: string;
 	uiTheme?: 'auto' | 'dark' | 'light';
 	translations?: Record< string, string >;
@@ -167,7 +166,7 @@ declare global {
 					button_text: string;
 				} | null;
 				proSetupPromotion?: {
-					state: 'install' | 'activate' | 'connect';
+					state: 'activate' | 'connect';
 					banner: {
 						title: string;
 						description: string;

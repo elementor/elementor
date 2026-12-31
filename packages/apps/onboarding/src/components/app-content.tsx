@@ -5,7 +5,6 @@ import { Box } from '@elementor/ui';
 
 import type { ConnectSuccessData } from '../analytics';
 import { canSendEvents, initializeAndEnableTracking, setCanSendEvents, updateLibraryConnectConfig } from '../analytics';
-import { useCheckProInstallScreen } from '../hooks/use-check-pro-install-screen';
 import { useElementorConnect } from '../hooks/use-elementor-connect';
 import { useInstallTheme } from '../hooks/use-install-theme';
 import { useOnboarding } from '../hooks/use-onboarding';
@@ -14,7 +13,6 @@ import { useUpdateChoices } from '../hooks/use-update-choices';
 import { useUpdateProgress } from '../hooks/use-update-progress';
 import { useVideoPreload } from '../hooks/use-video-preload';
 import { Login } from '../steps/screens/login';
-import { ProInstall } from '../steps/screens/pro-install';
 import { SiteFeatures } from '../steps/screens/site-features';
 import { ThemeSelection } from '../steps/screens/theme-selection';
 import { getStepVisualConfig } from '../steps/step-visuals';
@@ -60,7 +58,6 @@ export function AppContent( { onClose }: AppContentProps ) {
 		isLoading,
 		isConnected,
 		hasPassedLogin,
-		shouldShowProInstall,
 		choices,
 		completedSteps,
 		urls,
@@ -124,10 +121,8 @@ export function AppContent( { onClose }: AppContentProps ) {
 		trackStepViewed,
 	] );
 
-	const checkProInstallScreen = useCheckProInstallScreen();
-
 	const handleConnectSuccess = useCallback(
-		async ( data: ConnectSuccessData, loginType: 'elementor_login' | 'social_login' ) => {
+		( data: ConnectSuccessData, loginType: 'elementor_login' | 'social_login' ) => {
 			trackConnect( true );
 			trackLoginType( loginType );
 
@@ -149,11 +144,9 @@ export function AppContent( { onClose }: AppContentProps ) {
 				} );
 			}
 
-			const result = await checkProInstallScreen();
-			actions.setShouldShowProInstallScreen( result.shouldShowProInstallScreen );
 			actions.setConnected( true );
 		},
-		[ actions, checkProInstallScreen, trackConnect, trackLoginType, activateTracking, flushQueue ]
+		[ actions, trackConnect, trackLoginType, activateTracking, flushQueue ]
 	);
 
 	const handleConnect = useElementorConnect( {
@@ -475,20 +468,6 @@ export function AppContent( { onClose }: AppContentProps ) {
 					onSignUp={ handleSignUp }
 					onContinueAsGuest={ handleContinueAsGuest }
 				/>
-			</BaseLayout>
-		);
-	}
-
-	if ( shouldShowProInstall ) {
-		return (
-			<BaseLayout
-				topBar={
-					<TopBar>
-						<TopBarContent showUpgrade={ false } showClose={ false } />
-					</TopBar>
-				}
-			>
-				<ProInstall />
 			</BaseLayout>
 		);
 	}
