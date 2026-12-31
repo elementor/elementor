@@ -6,7 +6,11 @@ import { type PropValue, Schema } from '@elementor/editor-props';
 import { DYNAMIC_TAGS_URI } from '../../resources/dynamic-tags-resource';
 import { WIDGET_SCHEMA_URI } from '../../resources/widgets-schema-resource';
 import { convertCssToAtomic } from '../../utils/convert-css-to-atomic';
-import { doUpdateElementProperty, UnsupportedPropertyError } from '../../utils/do-update-element-property';
+import {
+	doUpdateElementProperty,
+	resolveLocalStyleMeta,
+	UnsupportedPropertyError,
+} from '../../utils/do-update-element-property';
 import { resolveCanonicalPropKeys } from '../../utils/resolve-canonical-prop-name';
 import { CONFIGURE_ELEMENT_GUIDE_URI, generatePrompt } from './prompt';
 import { inputSchema as schema, outputSchema } from './schema';
@@ -37,7 +41,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 			{ description: 'Configure element guide', uri: CONFIGURE_ELEMENT_GUIDE_URI },
 			{ description: 'Dynamic tags catalog', uri: DYNAMIC_TAGS_URI },
 		],
-		handler: async ( { elementId, propertiesToChange, elementType, style } ) => {
+		handler: async ( { elementId, propertiesToChange, elementType, style, breakpoint } ) => {
 			const widgetData = getWidgetsCache()?.[ elementType ];
 			if ( ! widgetData ) {
 				throw new Error(
@@ -57,6 +61,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 			if ( ! widgetData.atomic_props_schema ) {
 				throw new Error( `This tool does not support V3 elements. Element type: ${ elementType }` );
 			}
+			resolveLocalStyleMeta( breakpoint );
 			const propertiesToUpdate = resolveCanonicalPropKeys( elementType, propertiesToChange );
 			const toUpdate = Object.entries( propertiesToUpdate );
 			const skippedProps: string[] = [];
@@ -91,7 +96,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 					throw new Error( errorMessage );
 				}
 			}
-			await applyStyleFromCss( { elementId, elementType, style } );
+			await applyStyleFromCss( { elementId, elementType, style, breakpoint } );
 			const warnings = [
 				skippedProps.length
 					? `Skipped unsupported props (not in the "${ elementType }" schema; other changes were applied): ${ skippedProps.join(
@@ -140,8 +145,9 @@ async function applyStyleFromCss( opts: {
 	elementId: string;
 	elementType: string;
 	style: Record< string, string | null >;
+	breakpoint?: string;
 } ) {
-	const { elementId, elementType, style } = opts;
+	const { elementId, elementType, style, breakpoint } = opts;
 	if ( ! style || Object.keys( style ).length === 0 ) {
 		return;
 	}
@@ -160,6 +166,7 @@ async function applyStyleFromCss( opts: {
 			propertyName: '_styles',
 			propertyValue: styleValue,
 			customCssWriteMode: 'merge-with-stored',
+			breakpoint,
 		} );
 
 		dispatchMcpStylesAppliedEvent( { styleValue } );

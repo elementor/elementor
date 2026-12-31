@@ -30,6 +30,7 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 		$this->original_request_uri = $_SERVER['REQUEST_URI'] ?? '/';
 		$this->original_http_accept = $_SERVER['HTTP_ACCEPT'] ?? null;
 
+		$wp_rewrite->set_permalink_structure( '' );
 		$wp_rewrite->set_permalink_structure( '/%postname%/' );
 		flush_rewrite_rules();
 
@@ -457,6 +458,394 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 		// Assert
 		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
 		$this->assertSame( 'Accept', $headers['Vary'] );
+		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
+	}
+
+	public function test_build_response_headers__md_path_allows_public_cache() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Public Cache Md Page',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( 0 );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		$this->assertSame( 'public, max-age=300', $headers['Cache-Control'] );
+		$this->assertSame( 'noindex', $headers['X-Robots-Tag'] );
+		$this->assertSame(
+			'<' . esc_url_raw( get_permalink( $post_id ) ) . '>; rel="canonical"',
+			$headers['Link']
+		);
+		$this->assertArrayNotHasKey( 'Expires', $headers );
+		$this->assertArrayNotHasKey( 'Pragma', $headers );
+	}
+
+	public function test_build_response_headers__md_path_max_age_is_filterable() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Filterable Cache Md Page',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( 0 );
+		add_filter( 'elementor/agents/markdown/cache_max_age', static fn() => 120 );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		remove_all_filters( 'elementor/agents/markdown/cache_max_age' );
+		$this->assertSame( 'public, max-age=120', $headers['Cache-Control'] );
+	}
+
+	public function test_build_response_headers__md_path_clamps_negative_max_age_to_zero() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Negative Cache Md Page',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( 0 );
+		add_filter( 'elementor/agents/markdown/cache_max_age', static fn() => -10 );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		remove_all_filters( 'elementor/agents/markdown/cache_max_age' );
+		$this->assertSame( 'public, max-age=0', $headers['Cache-Control'] );
+	}
+
+	public function test_build_response_headers__md_path_clamps_max_age_to_one_hour() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Clamped Cache Md Page',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( 0 );
+		add_filter( 'elementor/agents/markdown/cache_max_age', static fn() => 99999 );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		remove_all_filters( 'elementor/agents/markdown/cache_max_age' );
+		$this->assertSame( 'public, max-age=3600', $headers['Cache-Control'] );
+	}
+
+	public function test_build_response_headers__md_path_uses_no_store_when_logged_in() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Logged In Md Cache Page',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( $this->factory()->get_administrator_user()->ID );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
+		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
+	}
+
+	public function test_build_response_headers__md_path_logged_in_ignores_cache_max_age_filter() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'Logged In Ignores Max Age Page',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( $this->factory()->get_administrator_user()->ID );
+		add_filter( 'elementor/agents/markdown/cache_max_age', static fn() => 600 );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		remove_all_filters( 'elementor/agents/markdown/cache_max_age' );
+		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
+		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
+	}
+
+	public function test_build_response_headers__md_path_uses_no_store_for_password_protected_with_cookie() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_title'    => 'Password Protected Md Cache Page',
+			'post_password' => 'secret',
+		] );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( 0 );
+
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+		$hasher = new \PasswordHash( 8, true );
+		$cookie = 'wp-postpass_' . COOKIEHASH;
+		// Matches wp-login.php?action=postpass: HashPassword( plain password ).
+		// phpcs:ignore WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE -- test doubles the password cookie.
+		$_COOKIE[ $cookie ] = $hasher->HashPassword( 'secret' );
+
+		$this->assertFalse( post_password_required( $post_id ) );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		unset( $_COOKIE[ $cookie ] );
+		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
+		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
+	}
+
+	public function test_build_response_headers__md_path_uses_no_store_for_woo_coming_soon() {
+		// Arrange
+		require_once dirname( __DIR__, 3 ) . '/stubs/wc-stubs.php';
+
+		$post_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Coming Soon Md Cache Page',
+		] );
+		update_option( 'woocommerce_coming_soon', 'yes' );
+		delete_option( 'woocommerce_store_pages_only' );
+		$this->set_private_property( 'serving_md', true );
+		wp_set_current_user( 0 );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		delete_option( 'woocommerce_coming_soon' );
+		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
+		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
+	}
+
+	public function test_get_markdown_url__appends_md_suffix() {
+		// Arrange
+		$post = $this->create_published_page();
+
+		// Act
+		$url = $this->endpoint->get_markdown_url( $post );
+
+		// Assert
+		$this->assertSame( untrailingslashit( get_permalink( $post->ID ) ) . '.md', $url );
+	}
+
+	public function test_get_markdown_url__uses_index_md_for_front_page() {
+		// Arrange
+		$post = $this->create_published_page();
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $post->ID );
+
+		// Act
+		$url = $this->endpoint->get_markdown_url( $post );
+
+		// Assert
+		$this->assertSame( untrailingslashit( home_url() ) . '/index.md', $url );
+
+		delete_option( 'page_on_front' );
+		update_option( 'show_on_front', 'posts' );
+	}
+
+	public function test_get_markdown_url__returns_null_for_plain_permalinks() {
+		// Arrange
+		global $wp_rewrite;
+
+		$post = $this->create_published_page();
+		$wp_rewrite->set_permalink_structure( '' );
+		flush_rewrite_rules();
+
+		// Act
+		$url = $this->endpoint->get_markdown_url( $post );
+
+		// Assert
+		$this->assertNull( $url );
+	}
+
+	public function test_get_markdown_url__returns_null_when_permalink_has_query_string() {
+		// Arrange
+		register_post_type( 'book', [
+			'public'  => true,
+			'rewrite' => false,
+		] );
+		flush_rewrite_rules();
+
+		$post = get_post( $this->factory()->post->create( [
+			'post_type'   => 'book',
+			'post_status' => 'publish',
+			'post_title'  => 'Query Permalink Book',
+		] ) );
+
+		try {
+			// Act
+			$url = $this->endpoint->get_markdown_url( $post );
+
+			// Assert
+			$this->assertStringContainsString( '?', get_permalink( $post->ID ) );
+			$this->assertNull( $url );
+		} finally {
+			unregister_post_type( 'book' );
+		}
+	}
+
+	public function test_get_markdown_url__returns_null_when_permalink_ends_with_bare_question_or_hash() {
+		// Arrange
+		$post = $this->create_published_page();
+		add_filter( 'page_link', static fn( string $link ) => untrailingslashit( $link ) . '?', 10, 1 );
+
+		// Act
+		$url_with_question = $this->endpoint->get_markdown_url( $post );
+		remove_all_filters( 'page_link' );
+		add_filter( 'page_link', static fn( string $link ) => untrailingslashit( $link ) . '#', 10, 1 );
+		$url_with_hash = $this->endpoint->get_markdown_url( $post );
+		remove_all_filters( 'page_link' );
+
+		// Assert
+		$this->assertNull( $url_with_question );
+		$this->assertNull( $url_with_hash );
+	}
+
+	public function test_print_head_markdown_link__outputs_for_allowed_post() {
+		// Arrange
+		$post = $this->create_published_page();
+		$this->go_to( get_permalink( $post->ID ) );
+
+		// Act
+		ob_start();
+		$this->endpoint->print_head_markdown_link();
+		$output = ob_get_clean();
+
+		// Assert
+		$this->assertSame(
+			'<link rel="alternate" type="text/markdown" href="' . esc_url( untrailingslashit( get_permalink( $post->ID ) ) . '.md' ) . '" />' . "\n",
+			$output
+		);
+	}
+
+	public function test_print_head_markdown_link__omits_when_markdown_disabled() {
+		// Arrange
+		$post = $this->create_published_page();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT, 'enabled', false );
+		$this->go_to( get_permalink( $post->ID ) );
+
+		// Act
+		ob_start();
+		$this->endpoint->print_head_markdown_link();
+		$output = ob_get_clean();
+
+		// Assert
+		$this->assertSame( '', $output );
+	}
+
+	public function test_print_head_markdown_link__omits_excluded_post() {
+		// Arrange
+		$post = $this->create_published_page();
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT, 'excluded_post_ids', [ $post->ID ] );
+		$this->go_to( get_permalink( $post->ID ) );
+
+		// Act
+		ob_start();
+		$this->endpoint->print_head_markdown_link();
+		$output = ob_get_clean();
+
+		// Assert
+		$this->assertSame( '', $output );
+	}
+
+	public function test_print_head_markdown_link__omits_noindex_post() {
+		// Arrange
+		$post = $this->create_published_page();
+		update_post_meta( $post->ID, '_yoast_wpseo_meta-robots-noindex', '1' );
+		$this->go_to( get_permalink( $post->ID ) );
+
+		// Act
+		ob_start();
+		$this->endpoint->print_head_markdown_link();
+		$output = ob_get_clean();
+
+		// Assert
+		$this->assertSame( '', $output );
+	}
+
+	public function test_print_head_markdown_link__omits_password_protected_post() {
+		// Arrange
+		$post = get_post( $this->factory()->post->create( [
+			'post_type'     => 'page',
+			'post_status'   => 'publish',
+			'post_password' => 'secret',
+		] ) );
+		$this->go_to( get_permalink( $post->ID ) );
+
+		// Act
+		ob_start();
+		$this->endpoint->print_head_markdown_link();
+		$output = ob_get_clean();
+
+		// Assert
+		$this->assertSame( '', $output );
+	}
+
+	public function test_print_head_markdown_link__omits_on_archive() {
+		// Arrange
+		$this->factory()->post->create( [
+			'post_type'   => 'post',
+			'post_status' => 'publish',
+		] );
+		$this->go_to( home_url( '/' ) );
+
+		// Act
+		ob_start();
+		$this->endpoint->print_head_markdown_link();
+		$output = ob_get_clean();
+
+		// Assert
+		$this->assertSame( '', $output );
+	}
+
+	public function test_print_head_markdown_link__omits_when_plain_permalinks() {
+		// Arrange
+		global $wp_rewrite;
+
+		$post = $this->create_published_page();
+		$wp_rewrite->set_permalink_structure( '' );
+		flush_rewrite_rules();
+		$this->go_to( get_permalink( $post->ID ) );
+
+		// Act
+		ob_start();
+		$this->endpoint->print_head_markdown_link();
+		$output = ob_get_clean();
+
+		// Assert
+		$this->assertSame( '', $output );
+	}
+
+	public function test_is_markdown_request__false_without_accept_header() {
+		// Arrange
+		unset( $_SERVER['HTTP_ACCEPT'] );
+		unset( $_GET['format'] );
+
+		// Act & Assert
+		$this->assertFalse( $this->endpoint->is_markdown_request() );
+	}
+
+	public function test_on_markdown_request_fallback__ignores_html_without_accept() {
+		// Arrange
+		$post = $this->create_published_page();
+		$this->go_to( get_permalink( $post->ID ) );
+		unset( $_SERVER['HTTP_ACCEPT'] );
+		unset( $_GET['format'] );
+
+		// Act
+		$this->endpoint->on_markdown_request_fallback();
+
+		// Assert
+		$this->assertFalse( $this->get_private_property( 'serving_md' ) );
 	}
 
 	public function test_on_markdown_headers__emits_canonical_and_noindex_headers() {
@@ -543,5 +932,11 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 		$property->setAccessible( true );
 
 		return $property->getValue( $this->endpoint );
+	}
+
+	private function set_private_property( string $name, $value ): void {
+		$property = new \ReflectionProperty( Markdown_Endpoint::class, $name );
+		$property->setAccessible( true );
+		$property->setValue( $this->endpoint, $value );
 	}
 }
