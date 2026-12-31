@@ -78,6 +78,12 @@ class Test_Openapi_Spec extends Elementor_Test_Base {
 		$this->assertTrue( $this->spec->is_publishable() );
 	}
 
+	public function test_is_publishable__returns_false_when_agent_discovery_is_disabled() {
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', false );
+
+		$this->assertFalse( $this->spec->is_publishable() );
+	}
+
 	public function test_is_publishable__returns_false_when_permalinks_are_plain() {
 		update_option( 'permalink_structure', '' );
 

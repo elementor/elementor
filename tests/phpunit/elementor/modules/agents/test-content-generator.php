@@ -105,6 +105,20 @@ class Test_Content_Generator extends Elementor_Test_Base {
 		$this->assertStringContainsString( $section . "\n## " . Content_Generator::API_SECTION_TITLE, $output );
 	}
 
+	public function test_llms_txt_omits_api_section_when_agent_discovery_is_disabled() {
+		// Arrange
+		$this->make_openapi_spec_publishable();
+		$settings = new Agent_Ready_Settings( new Content_Generator( new Prompt_Injection_Sanitizer() ) );
+		$settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', false );
+
+		// Act
+		$output = $this->generator->generate_llms_txt();
+
+		// Assert
+		$this->assertStringNotContainsString( '## ' . Content_Generator::API_SECTION_TITLE, $output );
+		$this->assertStringNotContainsString( 'openapi.json', $output );
+	}
+
 	public function test_llms_txt_is_unchanged_when_woocommerce_guidance_is_empty() {
 		// Arrange
 		$generator = $this->create_generator_with_woocommerce_section( '' );
@@ -889,6 +903,9 @@ class Test_Content_Generator extends Elementor_Test_Base {
 	}
 
 	private function make_openapi_spec_publishable(): void {
+		$settings = new Agent_Ready_Settings( new Content_Generator( new Prompt_Injection_Sanitizer() ) );
+		$settings->ensure_option_exists();
+		$settings->activate();
 		update_option( 'permalink_structure', '/%postname%/' );
 
 		add_filter( 'pre_http_request', static fn() => [
