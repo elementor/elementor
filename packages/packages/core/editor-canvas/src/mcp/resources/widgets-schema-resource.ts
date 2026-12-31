@@ -1,6 +1,8 @@
+import { getWidgetsCache } from '@elementor/editor-elements';
 import { type MCPRegistryEntry, ResourceTemplate } from '@elementor/editor-mcp';
 import { type HttpResponse, httpService } from '@elementor/http-client';
 
+import { buildV3ControlsSchema } from '../tools/configure-element/v3/build-v3-controls-schema';
 import { unwrapMcpProxyResponse } from '../utils/unwrap-mcp-proxy-response';
 
 export const CANVAS_SERVER_NAME = 'editor-canvas';
@@ -38,7 +40,18 @@ type WidgetSchemasResponse = {
 	errors?: Record< string, { code: string; message: string } >;
 };
 
+const isAtomicWidgetType = ( widgetType: string ): boolean => {
+	return Boolean( getWidgetsCache()?.[ widgetType ]?.atomic_props_schema );
+};
+
 const fetchWidgetSchema = async ( widgetType: string ): Promise< Record< string, unknown > > => {
+	if ( ! isAtomicWidgetType( widgetType ) ) {
+		const v3Schema = buildV3ControlsSchema( widgetType );
+		if ( v3Schema ) {
+			return v3Schema;
+		}
+	}
+
 	const { data } = await httpService().post< HttpResponse< WidgetSchemasResponse > >( MCP_PROXY_URL, {
 		tool: 'get-widget-schemas',
 		input: { widget_type: [ widgetType ] },
@@ -47,11 +60,12 @@ const fetchWidgetSchema = async ( widgetType: string ): Promise< Record< string,
 	const payload = unwrapMcpProxyResponse( data, 'get-widget-schemas' );
 	const schema = payload.schemas?.[ widgetType ];
 
-	if ( ! schema ) {
-		throw new Error( payload.errors?.[ widgetType ]?.message ?? `No schema found for ${ widgetType }.` );
+	if ( schema ) {
+		return schema;
 	}
 
-	return schema;
+	const errorMessage = payload.errors?.[ widgetType ]?.message ?? `No schema found for ${ widgetType }.`;
+	throw new Error( errorMessage );
 };
 
 export const initWidgetsSchemaResource = ( reg: MCPRegistryEntry ) => {

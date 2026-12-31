@@ -24,9 +24,10 @@ class Edge_Purge_Urls {
 	}
 
 	/**
+	 * @param string[] $extra_urls Absolute URLs to include alongside the site-wide set.
 	 * @return string[]
 	 */
-	public function get_urls(): array {
+	public function get_urls( array $extra_urls = [] ): array {
 		$paths = array_merge(
 			[
 				Module::LLMS_FILENAME,
@@ -38,7 +39,9 @@ class Edge_Purge_Urls {
 			$this->get_well_known_paths()
 		);
 
-		return array_map( fn( string $path ) => home_url( '/' . $path ), $paths );
+		$urls = array_map( static fn( string $path ) => home_url( '/' . $path ), $paths );
+
+		return array_values( array_unique( array_filter( array_merge( $urls, $extra_urls ) ) ) );
 	}
 
 	private function get_well_known_paths(): array {

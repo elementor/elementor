@@ -2,6 +2,7 @@ import {
 	addBot,
 	isColumnAllBlocked,
 	isRowAllBlocked,
+	removeBot,
 	setColumn,
 	setRow,
 	toSettingsBots,
@@ -28,6 +29,16 @@ describe( 'bot access rules', () => {
 		// Act & Assert
 		expect( isColumnAllBlocked( bots, 'search' ) ).toBe( false );
 		expect( isColumnAllBlocked( bots, 'aiInput' ) ).toBe( true );
+	} );
+
+	it( 'does not treat an empty list as an all-blocked column', () => {
+		// Arrange
+		const bots = [];
+
+		// Act & Assert
+		expect( isColumnAllBlocked( bots, 'search' ) ).toBe( false );
+		expect( isColumnAllBlocked( bots, 'aiInput' ) ).toBe( false );
+		expect( isColumnAllBlocked( bots, 'aiTrain' ) ).toBe( false );
 	} );
 
 	it( 'sets a whole column without touching other permissions', () => {
@@ -87,5 +98,29 @@ describe( 'bot access rules', () => {
 
 		// Assert
 		expect( result ).toEqual( { GPTBot: { search: true, ai_input: false, ai_train: true } } );
+	} );
+
+	it( 'maps an empty list to an empty settings object', () => {
+		// Arrange
+		const bots = [];
+
+		// Act
+		const result = toSettingsBots( bots );
+
+		// Assert
+		expect( result ).toEqual( {} );
+	} );
+
+	it( 'removes a bot by token and is a no-op for unknown tokens', () => {
+		// Arrange
+		const bots = [ createBot( 'GPTBot', true, true, false ), createBot( 'ClaudeBot', false, true, false ) ];
+
+		// Act
+		const removed = removeBot( bots, 'GPTBot' );
+		const unknown = removeBot( bots, 'CCBot' );
+
+		// Assert
+		expect( removed ).toEqual( [ createBot( 'ClaudeBot', false, true, false ) ] );
+		expect( unknown ).toBe( bots );
 	} );
 } );
