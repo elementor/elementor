@@ -124,6 +124,17 @@ describe( 'VariablesManagerTable', () => {
 			expect( dragHandles.length ).toBe( 3 );
 		} );
 
+		it( 'should not render drag handles when sorting is disabled', () => {
+			// Arrange & Act
+			renderComponent( { isSortable: false } );
+
+			// Assert
+			const dragHandles = screen.getAllByRole( 'button' ).filter( ( button ) => {
+				return button.getAttribute( 'draggable' ) === 'true';
+			} );
+			expect( dragHandles ).toHaveLength( 0 );
+		} );
+
 		it( 'should not render variables with unknown types', () => {
 			mockGetVariableType.mockImplementation( ( type: string ) => {
 				if ( type === 'unknown' ) {
@@ -235,6 +246,23 @@ describe( 'VariablesManagerTable', () => {
 				},
 				{ timeout: 2000 }
 			);
+		} );
+
+		it( 'should reject a name already used by a variable that is not displayed', async () => {
+			// Arrange
+			renderComponent( {
+				variables: { 'var-1': defaultVariables[ 'var-1' ] },
+				allVariables: defaultVariables,
+				onFieldError: mockOnFieldError,
+			} );
+			fireEvent.doubleClick( screen.getByText( 'PrimaryColor' ) );
+			const input = await screen.findByRole( 'textbox' );
+
+			// Act
+			fireEvent.change( input, { target: { value: 'FontFamily' } } );
+
+			// Assert
+			expect( mockOnFieldError ).toHaveBeenCalledWith( true );
 		} );
 
 		it( 'should allow editing variable value', async () => {

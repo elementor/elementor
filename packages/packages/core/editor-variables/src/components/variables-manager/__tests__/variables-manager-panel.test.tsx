@@ -15,7 +15,7 @@ jest.mock( '@elementor/editor-panels', () => ( {
 } ) );
 
 jest.mock( '../../ui/no-search-results', () => ( {
-	NoSearchResults: ( { searchValue, onClear }: { searchValue: string; onClear: () => void } ) => (
+	NoSearchResults: ( { searchValue, onClear }: { searchValue?: string; onClear: () => void } ) => (
 		<div data-testid="no-search-results">
 			<p>No results for { searchValue }</p>
 			<button onClick={ onClear }>Clear Search</button>
@@ -134,12 +134,17 @@ jest.mock( '../variables-manager-table', () => {
 const mockUseVariablesManagerState = require( '../hooks/use-variables-manager-state' ).useVariablesManagerState;
 
 const mockHandleSearch = jest.fn();
+const mockSetSelectedTypes = jest.fn();
 
 describe( 'VariablesManagerPanel', () => {
 	const mockConsoleError = jest.fn();
 	const originalError = window.console.error;
 	const defaultMockState = {
 		variables: { 'var-1': { label: 'Primary Color', value: '#ff0000', type: 'color' } },
+		allVariables: { 'var-1': { label: 'Primary Color', value: '#ff0000', type: 'color' } },
+		selectedTypes: [],
+		setSelectedTypes: mockSetSelectedTypes,
+		revealVariable: jest.fn(),
 		isDirty: false,
 		hasValidationErrors: false,
 		searchValue: '',
@@ -346,6 +351,38 @@ describe( 'VariablesManagerPanel', () => {
 
 			// Assert
 			expect( screen.getByText( 'No results for nonexistent' ) ).toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'Type filter', () => {
+		it( 'should disable reordering while a type filter is active', () => {
+			// Arrange
+			mockUseVariablesManagerState.mockReturnValue( { ...defaultMockState, selectedTypes: [ 'color' ] } );
+
+			// Act
+			render( <VariablesManagerPanelEmbedded onRequestClose={ jest.fn() } /> );
+
+			// Assert
+			const props = JSON.parse( screen.getByRole( 'grid' ).getAttribute( 'data-props' ) || '{}' );
+			expect( props.isSortable ).toBe( false );
+		} );
+
+		it( 'should show no results and clear search and filter when nothing matches', () => {
+			// Arrange
+			mockUseVariablesManagerState.mockReturnValue( {
+				...defaultMockState,
+				variables: {},
+				selectedTypes: [ 'font' ],
+			} );
+			render( <VariablesManagerPanelEmbedded onRequestClose={ jest.fn() } /> );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Clear Search' } ) );
+
+			// Assert
+			expect( screen.queryByText( 'Create your first variable' ) ).not.toBeInTheDocument();
+			expect( mockHandleSearch ).toHaveBeenCalledWith( '' );
+			expect( mockSetSelectedTypes ).toHaveBeenCalledWith( [] );
 		} );
 	} );
 } );
