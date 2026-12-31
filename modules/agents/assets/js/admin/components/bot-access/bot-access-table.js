@@ -10,7 +10,7 @@ import { getBotPermissions } from './bot-permissions';
 
 const HEADER_PADDING_Y = 1.25;
 
-export const BotAccessTable = ( { bots, catalog, isDisabled, onTogglePermission, onSetRow } ) => {
+export const BotAccessTable = ( { bots, catalog, isDisabled, onTogglePermission, onSetRow, onRemove } ) => {
 	const catalogByToken = Object.fromEntries( catalog.map( ( catalogBot ) => [ catalogBot.token, catalogBot ] ) );
 	const rows = bots.filter( ( bot ) => catalogByToken[ bot.token ] );
 
@@ -48,6 +48,7 @@ export const BotAccessTable = ( { bots, catalog, isDisabled, onTogglePermission,
 					isDisabled={ isDisabled }
 					onTogglePermission={ onTogglePermission }
 					onSetRow={ onSetRow }
+					onRemove={ onRemove }
 				/>
 			) ) }
 		</Stack>
@@ -64,4 +65,5 @@ BotAccessTable.propTypes = {
 	isDisabled: PropTypes.bool.isRequired,
 	onTogglePermission: PropTypes.func.isRequired,
 	onSetRow: PropTypes.func.isRequired,
+	onRemove: PropTypes.func.isRequired,
 };
