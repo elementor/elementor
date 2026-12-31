@@ -1,6 +1,10 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { type MyWidgetsSectionStatus, useMyWidgetsSections } from '@elementor/editor-elements-panel';
+import {
+	type MyWidgetsSectionStatus,
+	MyWidgetsTabActionsSlot,
+	useMyWidgetsSections,
+} from '@elementor/editor-elements-panel';
 import { Box } from '@elementor/ui';
 
 import { trackSearch } from '../../utils/tracking';
@@ -23,16 +27,13 @@ export function MyWidgetsTab() {
 		}
 	}, [ query, totalResults ] );
 
-	if ( ! sections.length ) {
-		return <MyWidgetsEmptyState />;
-	}
-
 	const isEmpty = sections.every( ( { id } ) => statuses[ id ] === 'empty' );
 	const isSearchable = Object.values( statuses ).includes( 'listed' );
 
 	return (
 		<>
 			{ isEmpty && <MyWidgetsEmptyState /> }
+			<MyWidgetsTabActionsSlot />
 			{ isSearchable && (
 				<ElementsSearch
 					id={ MY_WIDGETS_SEARCH_INPUT_ID }

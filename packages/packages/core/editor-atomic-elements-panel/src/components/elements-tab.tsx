@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { useRegisteredElementTiles } from '@elementor/editor-elements-panel';
+import { ElementsTabActionsSlot, useRegisteredElementTiles } from '@elementor/editor-elements-panel';
 import {
 	ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT,
 	ElementsPanelNoticeArea,
@@ -75,6 +75,7 @@ export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 				onChange={ setQuery }
 				resultsCount={ resultsCount }
 			/>
+			<ElementsTabActionsSlot />
 			{ showPromotion ? <ElementsPanelNoticeArea /> : null }
 			<Box sx={ { px: 2, pb: 4 } }>
 				{ groups.length === 0 ? (
