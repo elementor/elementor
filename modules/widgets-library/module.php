@@ -44,6 +44,6 @@ class Module extends BaseModule {
 
 		$version_picker = new Version_Picker( ELEMENTOR_VERSION, Utils::has_pro() ? ELEMENTOR_PRO_VERSION : null );
 
-		( new Widgets_Library_REST_API( new Catalog(), $version_picker ) )->register_hooks();
+		( new Widgets_Library_REST_API( new Catalog(), $version_picker, new Consent() ) )->register_hooks();
 	}
 }

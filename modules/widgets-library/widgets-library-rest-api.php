@@ -12,14 +12,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Widgets_Library_REST_API {
 	const API_NAMESPACE = 'elementor/v1';
 	const API_BASE = 'widgets-library';
+	const CONSENT_PATH = '/consent';
 	const ERROR_CATALOG_UNAVAILABLE = 'widgets_library_catalog_unavailable';
+	const ERROR_CONSENT_REQUIRED = 'widgets_library_consent_required';
 
 	private Catalog $catalog;
 	private Version_Picker $version_picker;
+	private Consent $consent;
 
-	public function __construct( Catalog $catalog, Version_Picker $version_picker ) {
+	public function __construct( Catalog $catalog, Version_Picker $version_picker, Consent $consent ) {
 		$this->catalog = $catalog;
 		$this->version_picker = $version_picker;
+		$this->consent = $consent;
 	}
 
 	public function register_hooks(): void {
@@ -40,9 +44,29 @@ class Widgets_Library_REST_API {
 				],
 			],
 		] );
+
+		register_rest_route( self::API_NAMESPACE, '/' . self::API_BASE . self::CONSENT_PATH, [
+			[
+				'methods' => \WP_REST_Server::CREATABLE,
+				'callback' => fn () => $this->give_consent(),
+				'permission_callback' => fn () => current_user_can( 'edit_posts' ),
+			],
+		] );
+	}
+
+	private function give_consent(): \WP_REST_Response {
+		$this->consent->give();
+
+		return Response_Builder::make()->build();
 	}
 
 	private function get_widgets( bool $is_retry ) {
+		if ( ! $this->consent->is_given() ) {
+			return Error_Builder::make( self::ERROR_CONSENT_REQUIRED, \WP_Http::FORBIDDEN )
+				->set_message( __( 'Agree to load content from Elementor to use the widgets library.', 'elementor' ) )
+				->build();
+		}
+
 		$widgets = $this->catalog->get_widgets( $is_retry );
 
 		if ( null === $widgets ) {
