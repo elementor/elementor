@@ -1,4 +1,4 @@
-import { getAccessiblePanelPostTypes, getRequest } from '../api/post';
+import { getAccessiblePanelPostTypes, getPostTypeCreateCapability, getRequest } from '../api/post';
 import {
 	getSiteContentType,
 	getSiteContentTypes,
@@ -34,11 +34,27 @@ describe( 'site content types', () => {
 	} );
 
 	it( 'gates a registered type by its capability', () => {
-		registerSiteContentType( createPopupsContentType( { capability: 'edit_popups' } ) );
+		registerSiteContentType( createPopupsContentType( { restBase: 'popups', capability: 'edit_popups' } ) );
 
 		expect( getAccessiblePanelPostTypes( { edit_pages: true, edit_popups: false } ) ).toEqual( [ 'page' ] );
 		expect( getAccessiblePanelPostTypes( { edit_pages: true, edit_popups: true } ) ).toEqual( [
 			'page',
+			'popups',
+		] );
+	} );
+
+	it( 'needs manage_options for a type listed from the template library REST base, whatever it registers', () => {
+		// Core answers 403 on `elementor_library` REST routes to anyone else, so Authors and Editors would get a section
+		// that never loads.
+		registerSiteContentType(
+			createPopupsContentType( { restBase: 'elementor_library', capability: 'edit_posts' } )
+		);
+
+		expect( getPostTypeCreateCapability( 'popups' ) ).toBe( 'manage_options' );
+		expect( getAccessiblePanelPostTypes( { edit_pages: true, edit_posts: true } ) ).toEqual( [ 'page', 'post' ] );
+		expect( getAccessiblePanelPostTypes( { edit_pages: true, edit_posts: true, manage_options: true } ) ).toEqual( [
+			'page',
+			'post',
 			'popups',
 		] );
 	} );

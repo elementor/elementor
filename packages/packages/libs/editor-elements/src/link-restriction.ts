@@ -21,6 +21,16 @@ export type LinkInLinkRestriction =
 	  };
 
 export function getLinkInLinkRestriction( elementId: string, resolvedValue?: LinkValue ): LinkInLinkRestriction {
+	const menuDescendantId = getMenuDescendantId( elementId );
+
+	if ( menuDescendantId ) {
+		return {
+			shouldRestrict: true as const,
+			reason: 'menu' as const,
+			elementId: menuDescendantId,
+		};
+	}
+
 	const anchoredDescendantId = getAnchoredDescendantId( elementId );
 
 	if ( anchoredDescendantId ) {
@@ -38,16 +48,6 @@ export function getLinkInLinkRestriction( elementId: string, resolvedValue?: Lin
 			shouldRestrict: true as const,
 			reason: 'descendant' as const,
 			elementId,
-		};
-	}
-
-	const menuDescendantId = getMenuDescendantId( elementId );
-
-	if ( menuDescendantId ) {
-		return {
-			shouldRestrict: true as const,
-			reason: 'menu' as const,
-			elementId: menuDescendantId,
 		};
 	}
 
@@ -85,7 +85,7 @@ export function getAnchoredDescendantId( elementId: string ): string | null {
 	return null;
 }
 
-function getMenuDescendantId( elementId: string ): string | null {
+export function getMenuDescendantId( elementId: string ): string | null {
 	const menu = getElementDOM( elementId )?.querySelector( MENU_SELECTOR );
 
 	return menu ? findElementIdOf( menu ) : null;
