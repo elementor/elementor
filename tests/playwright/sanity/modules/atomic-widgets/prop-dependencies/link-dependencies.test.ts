@@ -1,5 +1,8 @@
 import { expect } from '@playwright/test';
 import { parallelTest as test } from '../../../../parallelTest';
+import { wpCli } from '../../../../assets/wp-cli';
+import { timeouts } from '../../../../config/timeouts';
+import EditorPage from '../../../../pages/editor-page';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import { AtomicHelper, ElementType } from '../helper';
 
@@ -9,27 +12,30 @@ test.describe( 'Atomic link control dependencies @atomic-widgets @link-dependenc
 		{ label: 'Flexbox', elementType: 'e-flexbox' },
 	];
 
-	test.beforeAll( async ( { browser, apiRequests }, testInfo ) => {
-		const page = await browser.newPage();
-		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
-
-		await wpAdmin.setExperiments( {
-			e_atomic_elements: 'active',
-		} );
+	test.beforeAll( async () => {
+		await wpCli( 'wp elementor experiments activate e_atomic_elements' );
 	} );
 
 	test.afterAll( async ( { browser, apiRequests }, testInfo ) => {
-		const page = await browser.newPage();
+		const context = await browser.newContext();
+		const page = await context.newPage();
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 
 		await wpAdmin.resetExperiments();
-		await page.close();
+		await context.close();
 	} );
 
 	for ( const { label, elementType } of tests ) {
 		test( `${ label } - link control - tag and new tab switch dependencies`, async ( { page, apiRequests }, testInfo ) => {
 			const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
-			const editor = await wpAdmin.openNewPage();
+
+			await wpAdmin.createNewPostWithAPI();
+			await page.waitForLoadState( 'load', { timeout: 20000 } );
+			await page.waitForURL( '**/post.php?post=*&action=elementor', { timeout: timeouts.heavyAction } );
+			await wpAdmin.waitForPanel();
+			await wpAdmin.closeAnnouncementsIfVisible();
+
+			const editor = new EditorPage( page, testInfo );
 			const helper = new AtomicHelper( page, editor, wpAdmin );
 
 			await helper.addAtomicElement( elementType );
