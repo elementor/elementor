@@ -2,6 +2,7 @@ import { type BrowserContext, type Page, expect } from '@playwright/test';
 import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import { cleanupVariables, initVariablesManagerTest } from './utils';
+import { createVariableWithSync } from './variables-api-utils';
 import VariablesManagerPage from './variables-manager-page';
 
 test.describe( 'Variable Manager @v4-tests', () => {
@@ -71,6 +72,41 @@ test.describe( 'Variable Manager @v4-tests', () => {
 		await test.step( 'Clear validation error when input is fixed', async () => {
 			await nameInput.fill( 'valid-variable-name' );
 			await expect( page.getByText( 'Give your variable a name.' ) ).toBeHidden();
+		} );
+	} );
+
+	test( 'Filter variables by type and clear the filter', async ( { apiRequests } ) => {
+		const colorVariable = { id: 'filter-color', label: 'filter-color', value: '#ff0000', type: 'global-color-variable' };
+		const fontVariable = { id: 'filter-font', label: 'filter-font', value: 'Arial', type: 'global-font-variable' };
+		const sizeVariable = { id: 'filter-size', label: 'filter-size', value: '10px', type: 'global-size-variable' };
+		const variableRows = page.locator( '#elementor-panel tbody tr' );
+
+		await test.step( 'Open the manager with a variable of each type', async () => {
+			for ( const variable of [ colorVariable, fontVariable, sizeVariable ] ) {
+				await createVariableWithSync( apiRequests, page.context().request, { ...variable, syncToV3: false } );
+			}
+
+			await wpAdmin.openNewPage();
+			await variablesManagerPage.openVariableManager();
+			await expect( variableRows ).toHaveCount( 3 );
+		} );
+
+		await test.step( 'Show only variables of the selected type', async () => {
+			await page.getByRole( 'button', { name: 'Filters' } ).click();
+			await page.getByRole( 'checkbox', { name: 'Color' } ).click();
+			await expect( variableRows ).toHaveCount( 1 );
+			await expect( variableRows ).toContainText( colorVariable.label );
+		} );
+
+		await test.step( 'Show variables of any selected type', async () => {
+			await page.getByRole( 'checkbox', { name: 'Size' } ).click();
+			await expect( variableRows ).toHaveCount( 2 );
+			await expect( variableRows.filter( { hasText: fontVariable.label } ) ).toHaveCount( 0 );
+		} );
+
+		await test.step( 'Show all variables after clearing the filter', async () => {
+			await page.getByRole( 'button', { name: 'Clear all' } ).click();
+			await expect( variableRows ).toHaveCount( 3 );
 		} );
 	} );
 } );

@@ -43,7 +43,11 @@ export default class Manager extends elementorModules.editor.utils.Module {
 
 						target.updateType();
 						target.updateSortable();
-						target.updatePanelPage();
+
+						if ( target.shouldUpdatePanelPage( prop, args ) ) {
+							target.updatePanelPage();
+						}
+
 						target.updateNavigator();
 
 						return result;
@@ -108,6 +112,9 @@ export default class Manager extends elementorModules.editor.utils.Module {
 	 * Remove elements from selection by their container, unless the parameter for clearing all selected elements is
 	 * active, in which case the the whole selection is cleared.
 	 *
+	 * A third argument `{ shouldUpdatePanel: false }` leaves the panel on its current page instead of re-opening the
+	 * default one, see `shouldUpdatePanelPage`.
+	 *
 	 * @param {Container[]|Container} containers
 	 * @param {boolean}               all
 	 */
@@ -167,6 +174,24 @@ export default class Manager extends elementorModules.editor.utils.Module {
 	 */
 	updateSortable() {
 		elementor.toggleSortableState( ! this.isMultiple() );
+	}
+
+	/**
+	 * Whether a selection change should update the panel page.
+	 *
+	 * Removing elements accepts `{ shouldUpdatePanel: false }`, so callers that clear the selection while another panel
+	 * (e.g. Site content) is open can keep that panel instead of returning to the default page.
+	 *
+	 * @param {string} method The selection method that ran: `add` or `remove`.
+	 * @param {Array}  args   The arguments it ran with.
+	 * @return {boolean} false when the caller asked to keep the current panel page
+	 */
+	shouldUpdatePanelPage( method, args ) {
+		if ( 'remove' !== method ) {
+			return true;
+		}
+
+		return false !== args[ 2 ]?.shouldUpdatePanel;
 	}
 
 	/**

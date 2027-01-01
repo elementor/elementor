@@ -31,12 +31,11 @@ export class Close extends $e.modules.CommandBase {
 				break;
 		}
 
-		// Deselecting with nothing selected still re-opens the default panel route, which would pull the user out of
-		// an open panel (e.g. Site content) while switching documents. Only skip it when the caller asked to keep the panel, since
-		// other flows (e.g. leaving the Design System) rely on it to leave their panel.
-		if ( ! shouldKeepPanel || elementor.selection.getElements().length ) {
-			$e.run( 'document/elements/deselect-all' );
-		}
+		// Deselecting re-opens the default panel route, which would pull the user out of an open panel (e.g. Site content)
+		// while switching documents. When the caller asked to keep the panel, the selection is still cleared (the elements
+		// belong to the document being closed) but the panel stays where it is. Other flows (e.g. leaving the Design System)
+		// rely on the default behavior to leave their panel.
+		$e.run( 'document/elements/deselect-all', { shouldKeepPanel } );
 
 		await $e.internal( 'editor/documents/unload', { document } );
 
