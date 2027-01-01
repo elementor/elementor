@@ -39,6 +39,18 @@ describe( 'angie session info', () => {
 		await expect( fetchAngieSessionToken( 'app', post ) ).rejects.toBe( error );
 
 		// Assert.
-		expect( getAngieSessionRefusal() ).toBe( expected );
+		expect( getAngieSessionRefusal() ).toEqual( { type: expected, ctas: [] } );
+	} );
+
+	it( 'should keep the ctas from a refusal body', async () => {
+		// Arrange.
+		const ctas = [ { type: 'upgrade', url: 'https://go.elementor.com/upgrade/' } ];
+		const error = { response: { status: 403, data: { data: { reason: 'quota_reached_trial', ctas } } } };
+
+		// Act.
+		await expect( fetchAngieSessionToken( 'app', jest.fn().mockRejectedValue( error ) ) ).rejects.toBe( error );
+
+		// Assert.
+		expect( getAngieSessionRefusal()?.ctas ).toEqual( ctas );
 	} );
 } );

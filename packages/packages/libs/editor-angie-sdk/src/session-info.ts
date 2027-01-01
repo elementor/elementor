@@ -3,12 +3,18 @@ export type AngieSessionUser = {
 	email?: string;
 };
 
+export type AngieCtaType = 'buy_credits' | 'upgrade' | 'go_pro';
+
+export type AngieCta = {
+	type: AngieCtaType;
+	url: string;
+};
+
 export type AngieSessionCredits = {
 	used?: number;
 	quota?: number;
 	plan: string;
-	upgradeUrl?: string;
-	topupUrl?: string;
+	ctas?: AngieCta[];
 };
 
 export type AngieSessionInfo = {

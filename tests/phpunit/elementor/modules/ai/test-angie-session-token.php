@@ -98,8 +98,7 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 				'used' => 10,
 				'quota' => 100,
 				'plan' => 'one',
-				'upgradeUrl' => 'https://my.elementor.com/upgrade-angie/',
-				'topupUrl' => 'https://my.elementor.com/buy-credits/',
+				'ctas' => [ [ 'type' => 'upgrade', 'url' => 'https://go.elementor.com/upgrade/' ] ],
 				'secret' => 'ignored',
 			],
 		] );
@@ -119,8 +118,7 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 				'used' => 10,
 				'quota' => 100,
 				'plan' => 'one',
-				'upgradeUrl' => 'https://my.elementor.com/upgrade-angie/',
-				'topupUrl' => 'https://my.elementor.com/buy-credits/',
+				'ctas' => [ [ 'type' => 'upgrade', 'url' => 'https://go.elementor.com/upgrade/' ] ],
 			],
 		], $response->get_data() );
 	}
@@ -157,6 +155,21 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 		$this->assertSame( 'elementor_angie_session_token_failed', $response->get_error_code() );
 		$this->assertSame( $expected_status, $response->get_error_data()['status'] );
 		$this->assertSame( 'session_token_signer_not_configured', $response->get_error_data()['reason'] );
+	}
+
+	public function test_should_pass_ctas_through_when_upstream_refuses() {
+		// Arrange.
+		$ctas = [ [ 'type' => 'buy_credits', 'url' => 'https://go.elementor.com/buy/' ] ];
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
+		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn(
+			new \WP_Error( 403, 'quota_reached_trial', [ 'ctas' => $ctas ] )
+		);
+
+		// Act.
+		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
+
+		// Assert.
+		$this->assertSame( $ctas, $response->get_error_data()['ctas'] );
 	}
 
 	public function upstream_error_provider(): array {

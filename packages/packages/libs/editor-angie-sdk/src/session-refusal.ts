@@ -1,9 +1,16 @@
-export type AngieSessionRefusal =
+import { type AngieCta } from './session-info';
+
+export type AngieSessionRefusalType =
 	| 'out-of-credits'
 	| 'subscription-required'
 	| 'not-connected'
 	| 'reconnect'
 	| 'unavailable';
+
+export type AngieSessionRefusal = {
+	type: AngieSessionRefusalType;
+	ctas: AngieCta[];
+};
 
 const REFUSAL_EVENT = 'elementor/angie/session-refusal-changed';
 const REFUSAL_KEY = '__elementorAngieSessionRefusal';

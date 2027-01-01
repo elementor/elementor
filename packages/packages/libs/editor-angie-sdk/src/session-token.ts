@@ -1,5 +1,5 @@
-import { type AngieSessionInfo, setAngieSessionInfo } from './session-info';
-import { type AngieSessionRefusal, clearAngieSessionRefusal, setAngieSessionRefusal } from './session-refusal';
+import { type AngieCta, type AngieSessionInfo, setAngieSessionInfo } from './session-info';
+import { type AngieSessionRefusalType, clearAngieSessionRefusal, setAngieSessionRefusal } from './session-refusal';
 
 const SESSION_TOKEN_PATH = 'elementor/v1/angie/session-token';
 
@@ -7,9 +7,9 @@ type SessionTokenResponse = AngieSessionInfo & { token: string };
 
 type PostSessionToken = ( path: string, data: { app_id: string } ) => Promise< SessionTokenResponse >;
 
-type SessionTokenError = { response?: { status?: number; data?: { code?: string; data?: { reason?: string } } } };
+type SessionTokenError = { response?: { status?: number; data?: { code?: string; data?: { reason?: string; ctas?: AngieCta[] } } } };
 
-const getRefusal = ( { response }: SessionTokenError ): AngieSessionRefusal | null => {
+const getRefusal = ( { response }: SessionTokenError ): AngieSessionRefusalType | null => {
 	const reason = response?.data?.data?.reason;
 
 	switch ( response?.status ) {
@@ -44,10 +44,11 @@ export const fetchAngieSessionToken = async ( appId: string, post: PostSessionTo
 	try {
 		response = await post( SESSION_TOKEN_PATH, { app_id: appId } );
 	} catch ( error ) {
-		const refusal = getRefusal( error as SessionTokenError );
+		const { response } = error as SessionTokenError;
+		const type = getRefusal( { response } );
 
-		if ( refusal ) {
-			setAngieSessionRefusal( refusal );
+		if ( type ) {
+			setAngieSessionRefusal( { type, ctas: response?.data?.data?.ctas ?? [] } );
 		}
 
 		throw error;
