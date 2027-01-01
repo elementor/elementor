@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Catalog {
-	const BASE_URL = EditorAssetsAPI::PRODUCTION_URL . '/widgets-library/v1/';
+	const BASE_URL = EditorAssetsAPI::WIDGETS_LIBRARY_PRODUCTION_URL . '/v1/';
 	const CATALOG_URL = self::BASE_URL . 'catalog.json';
 	const CACHE_KEY = '_elementor_widgets_library';
 	const WIDGETS_KEY = 'widgets';

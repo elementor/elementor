@@ -68,6 +68,8 @@ class Test_Editor_Assets_API extends PHPUnit_TestCase {
 			'production deep path' => [ EditorAssetsAPI::PRODUCTION_URL . '/10th-bday/v1/10th-bday.json' ],
 			'staging' => [ EditorAssetsAPI::STAGING_URL . '/x.json' ],
 			'dev' => [ EditorAssetsAPI::DEV_URL . '/x.json' ],
+			'widgets library production' => [ EditorAssetsAPI::WIDGETS_LIBRARY_PRODUCTION_URL . '/v1/catalog.json' ],
+			'widgets library staging' => [ EditorAssetsAPI::WIDGETS_LIBRARY_STAGING_URL . '/v1/catalog.json' ],
 			'with query string' => [ EditorAssetsAPI::PRODUCTION_URL . '/x.json?v=1' ],
 		];
 	}

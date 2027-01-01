@@ -70,11 +70,11 @@ class Test_Widgets_Library_REST_API extends Elementor_Test_Base {
 				'keywords' => [ 'plan', 'price' ],
 				'categories' => [ 'Cards' ],
 				'added_at' => '2027-01-10',
-				'images' => [ 'https://assets.elementor.com/widgets-library/v1/pricing-card/images/cover.webp' ],
+				'images' => [ 'https://widgets-library.elementor.com/v1/pricing-card/images/cover.webp' ],
 				'required_version' => '4.6.0',
 			],
 		], $response->get_data()['data'] );
-		$this->assertSame( [ 'https://assets.elementor.com/widgets-library/v1/catalog.json' ], $this->requested_urls );
+		$this->assertSame( [ 'https://widgets-library.elementor.com/v1/catalog.json' ], $this->requested_urls );
 	}
 
 	public function test_get__keeps_the_line_breaks_of_the_description() {
