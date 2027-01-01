@@ -17,7 +17,7 @@ class Test_Dependencies_Manager extends Elementor_Test_Base {
 	public function test_get_no_dependencies() {
 		$manager = Manager::make();
 
-		$this->assertSame( null, $manager->get() );
+		$this->assertNull( $manager->get() );
 	}
 
 	public function test_get_single_valid_dependency() {

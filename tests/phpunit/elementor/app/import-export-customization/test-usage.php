@@ -47,8 +47,8 @@ class Test_Usage extends Elementor_Test_Base {
 		] );
 
 		// Assert.
-		$this->assertTrue( is_array( $usage['usages'] ) );
-		$this->assertTrue( is_array( $usage['usages']['import_export'] ) );
+		$this->assertIsArray( $usage['usages'] );
+		$this->assertIsArray( $usage['usages']['import_export'] );
 		$this->assertEquals( 123, $usage['usages']['something-that-should-stay'] );
 		$this->assertEquals( 456, $usage['something-that-should-stay'] );
 

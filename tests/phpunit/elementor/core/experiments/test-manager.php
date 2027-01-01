@@ -309,7 +309,7 @@ class Test_Manager extends Elementor_Test_Base {
 		$depended_feature_dependency = $depended_feature['dependencies'][0];
 
 		// Assert.
-		$this->assertTrue( $depended_feature_dependency instanceof Wrap_Core_Dependency );
+		$this->assertInstanceOf( Wrap_Core_Dependency::class, $depended_feature_dependency );
 		$this->assertEquals( 'core_feature', $depended_feature_dependency->get_name() );
 	}
 
@@ -349,9 +349,9 @@ class Test_Manager extends Elementor_Test_Base {
 		$depended_feature_dependency = $depended_feature['dependencies'][0];
 
 		// Assert.
-		$this->assertTrue( $depended_feature_dependency instanceof Wrap_Core_Dependency );
+		$this->assertInstanceOf( Wrap_Core_Dependency::class, $depended_feature_dependency );
 		$this->assertEquals( 'dependency_feature_1', $depended_feature_dependency->get_name() );
-		$this->assertTrue( $depended_feature['default'] === Experiments_Manager::STATE_INACTIVE );
+		$this->assertSame( Experiments_Manager::STATE_INACTIVE, $depended_feature['default'] );
 		$this->assertEquals( Experiments_Manager::STATE_DEFAULT, $dependency_feature_1['state'] );
 		$this->assertEquals( Experiments_Manager::STATE_ACTIVE, $dependency_feature_1['default'] );
 	}

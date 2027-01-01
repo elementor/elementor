@@ -574,7 +574,7 @@ class Test_Base_Route extends Data_Test_Base {
 		] );
 
 		// Assert.
-		$this->assertTrue( $result instanceof \WP_Error );
+		$this->assertInstanceOf( \WP_Error::class, $result );
 		$this->assertEquals( 500, reset( $result->error_data )['status'] );
 	}
 }

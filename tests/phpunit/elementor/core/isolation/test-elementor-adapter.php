@@ -36,6 +36,6 @@ class Test_Elementor_Adapter extends PHPUnit_TestCase {
 	}
 
 	public function test_get_template_type__assert_type() {
-		$this->assertTrue( 'post' === $this->elementor_adapter->get_template_type( $this->document->get_id() ) );
+		$this->assertSame( 'post', $this->elementor_adapter->get_template_type( $this->document->get_id() ) );
 	}
 }

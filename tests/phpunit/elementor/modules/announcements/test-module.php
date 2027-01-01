@@ -64,8 +64,9 @@ class Elementor_Test_Module extends Elementor_Test_Base {
 	}
 
 	public function test_get_name() {
-		$this->assertTrue(
-			$this->name === $this->module->get_name(),
+		$this->assertSame(
+			$this->name,
+			$this->module->get_name(),
 			'Test module name is correct'
 		);
 	}
@@ -83,10 +84,10 @@ class Elementor_Test_Module extends Elementor_Test_Base {
 		$announcement_script = array_search( 'elementor-announcements-app', wp_scripts()->queue );
 
 		// Assert
-		$this->assertTrue( $announcement_script >= 0 );
+		$this->assertGreaterThanOrEqual( 0, $announcement_script );
 
 		$announcement_style = array_search( 'elementor-announcements-app', wp_styles()->queue );
-		$this->assertTrue( $announcement_style >= 0 );
+		$this->assertGreaterThanOrEqual( 0, $announcement_style );
 	}
 
 	public function test_construct_render() {

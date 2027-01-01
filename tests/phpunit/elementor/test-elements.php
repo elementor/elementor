@@ -90,7 +90,7 @@ class Elementor_Test_Elements extends Elementor_Test_Base {
 							if ( is_numeric( $index_or_key ) ) {
 								$args = $args_or_label;
 
-								$this->assertTrue( is_array( $args['options'] ), $error_msg );
+								$this->assertIsArray( $args['options'], $error_msg );
 
 								foreach ( $args['options'] as $key => $label ) {
 									$flat_options[ $key ] = $label;
