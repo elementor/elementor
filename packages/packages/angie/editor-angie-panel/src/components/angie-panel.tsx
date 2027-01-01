@@ -10,6 +10,12 @@ import {
 	openAngie,
 	openAngieIframe,
 } from '@elementor/editor-angie';
+import {
+	type AngieSessionRefusal,
+	clearAngieSessionRefusal,
+	getAngieSessionRefusal,
+	onAngieSessionRefusalChange,
+} from '@elementor/editor-angie-sdk';
 import { closeFloatingPanel, FloatingPanelBody, useFloatingPanelStatus } from '@elementor/editor-floating-panels';
 import { AngieIcon } from '@elementor/icons';
 import { Box, Stack, Typography } from '@elementor/ui';
@@ -26,6 +32,7 @@ import {
 	markEditorAngieConnected,
 	setHasConsent,
 } from './angie-panel-step';
+import { AngieSessionRefusalState } from './angie-session-refusal';
 
 const getCanSaveSiteConsent = (): boolean => getEditorAngieConfig().canSaveSiteConsent ?? true;
 
@@ -38,6 +45,23 @@ export default function AngiePanel() {
 	const skipSharedStateWrite = useRef( true );
 	const [ step, setStep ] = useState< AngiePanelStep >( () => getInitialAngiePanelStep() );
 	const [ autoTriggerConnect, setAutoTriggerConnect ] = useState( false );
+	const [ refusal, setRefusal ] = useState< AngieSessionRefusal | null >( getAngieSessionRefusal );
+
+	useEffect( () => onAngieSessionRefusalChange( () => setRefusal( getAngieSessionRefusal() ) ), [] );
+
+	useEffect( () => {
+		if ( refusal?.type === 'not-connected' ) {
+			clearAngieSessionRefusal();
+			setAutoTriggerConnect( false );
+			setStep( 'connect' );
+		}
+	}, [ refusal ] );
+
+	const handleReconnect = () => {
+		clearAngieSessionRefusal();
+		setAutoTriggerConnect( false );
+		setStep( 'connect' );
+	};
 
 	const handleConsented = () => {
 		const nextStep = getAngiePanelStepAfterConsent();
@@ -101,7 +125,8 @@ export default function AngiePanel() {
 		} );
 	}, [ isOpen, step ] );
 
-	const setupVisible = isSetupStep( step );
+	const refusalVisible = !! refusal && refusal.type !== 'not-connected' && ! isSetupStep( step );
+	const setupVisible = isSetupStep( step ) || refusalVisible;
 	const connectUrl = getEditorAngieConfig().connectUrl ?? '';
 	const handleClosePanel = () => closeFloatingPanel( ANGIE_PANEL_ID );
 
@@ -124,6 +149,13 @@ export default function AngiePanel() {
 							markEditorAngieConnected();
 							setStep( 'ready' );
 						} }
+					/>
+				) }
+				{ refusalVisible && (
+					<AngieSessionRefusalState
+						refusal={ refusal }
+						onReconnect={ handleReconnect }
+						onRetry={ clearAngieSessionRefusal }
 					/>
 				) }
 				{ step === 'admin-needed' && (

@@ -41,6 +41,7 @@
   "dependencies": {
     "@elementor/ai-consent": "4.5.0",
     "@elementor/editor-angie": "4.5.0",
+    "@elementor/editor-angie-sdk": "4.5.0",
     "@elementor/editor-app-bar": "4.5.0",
     "@elementor/editor-floating-panels": "4.5.0",
     "@elementor/events": "4.5.0",

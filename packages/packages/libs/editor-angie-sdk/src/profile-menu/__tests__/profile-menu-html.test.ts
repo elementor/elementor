@@ -62,53 +62,53 @@ describe( 'profile menu html', () => {
 		expect( html ).not.toContain( 'class="usage"' );
 	} );
 
-	it( 'should render the Upgrade CTA only when quota is fully consumed', () => {
-		// Arrange.
-		const upgradeUrl = 'https://my.elementor.com/upgrade-angie/';
-
-		// Act.
-		const exhaustedHtml = buildProfileMenuHtml( {
-			credits: { used: 100, quota: 100, plan: 'one', upgradeUrl },
-		} );
-		const partialHtml = buildProfileMenuHtml( {
-			credits: { used: 50, quota: 100, plan: 'one', upgradeUrl },
-		} );
-
-		// Assert.
-		expect( exhaustedHtml ).toContain( `href="${ upgradeUrl }"` );
-		expect( exhaustedHtml ).toContain( '>Upgrade<' );
-		expect( partialHtml ).not.toContain( '>Upgrade<' );
-	} );
-
-	it( 'should render the Buy credits CTA when topupUrl is provided', () => {
-		// Arrange.
-		const topupUrl = 'https://my.elementor.com/buy-credits/';
-
-		// Act.
-		const html = buildProfileMenuHtml( {
-			credits: { used: 25, quota: 100, plan: 'one', topupUrl },
-		} );
-
-		// Assert.
-		expect( html ).toContain( `href="${ topupUrl }"` );
-		expect( html ).toContain( '>Buy credits<' );
-	} );
-
-	it( 'should render both Upgrade and Buy credits CTAs when quota is exhausted and both URLs are provided', () => {
+	it( 'should render exactly the CTAs returned by the service', () => {
 		// Act.
 		const html = buildProfileMenuHtml( {
 			credits: {
-				used: 100,
+				plan: 'advanced',
+				used: 90,
 				quota: 100,
-				plan: 'one',
-				upgradeUrl: 'https://my.elementor.com/upgrade-angie/',
-				topupUrl: 'https://my.elementor.com/buy-credits/',
+				ctas: [
+					{ type: 'buy_credits', url: 'https://go.elementor.com/buy/' },
+					{ type: 'upgrade', url: 'https://go.elementor.com/upgrade/' },
+				],
 			},
 		} );
 
 		// Assert.
-		expect( html ).toContain( '>Upgrade<' );
+		expect( html ).toContain( 'href="https://go.elementor.com/buy/"' );
 		expect( html ).toContain( '>Buy credits<' );
+		expect( html ).toContain( 'href="https://go.elementor.com/upgrade/"' );
+		expect( html ).toContain( '>Upgrade<' );
+	} );
+
+	it( 'should label the go_pro CTA as Go Pro', () => {
+		// Act.
+		const html = buildProfileMenuHtml( {
+			credits: { plan: 'free', ctas: [ { type: 'go_pro', url: 'https://go.elementor.com/pro/' } ] },
+		} );
+
+		// Assert.
+		expect( html ).toContain( '>Go Pro<' );
+	} );
+
+	it( 'should render no CTAs when the service returns none', () => {
+		// Act.
+		const html = buildProfileMenuHtml( { credits: { plan: 'advanced', used: 95, quota: 100, ctas: [] } } );
+
+		// Assert.
+		expect( html ).not.toContain( 'class="actions"' );
+	} );
+
+	it( 'should skip CTAs with unsafe urls', () => {
+		// Act.
+		const html = buildProfileMenuHtml( {
+			credits: { plan: 'advanced', ctas: [ { type: 'upgrade', url: 'javascript:alert(1)' } ] },
+		} );
+
+		// Assert.
+		expect( html ).not.toContain( 'javascript:' );
 	} );
 
 	it( 'should include ui/open-link handling for CTA links in the MCP app script', () => {
@@ -118,7 +118,7 @@ describe( 'profile menu html', () => {
 				used: 25,
 				quota: 100,
 				plan: 'one',
-				topupUrl: 'https://my.elementor.com/buy-credits/',
+				ctas: [ { type: 'buy_credits', url: 'https://my.elementor.com/buy-credits/' } ],
 			},
 		} );
 
@@ -126,24 +126,5 @@ describe( 'profile menu html', () => {
 		expect( html ).toContain( "method: 'ui/open-link'" );
 		expect( html ).toContain( "event.target.closest( 'a.cta' )" );
 		expect( html ).toContain( 'let nextId = 2' );
-	} );
-
-	it( 'should ignore unsafe non-https CTA URLs', () => {
-		// Act.
-		const html = buildProfileMenuHtml( {
-			credits: {
-				used: 100,
-				quota: 100,
-				plan: 'one',
-				upgradeUrl: 'javascript:alert(1)',
-				topupUrl: 'http://insecure.example/buy-credits/',
-			},
-		} );
-
-		// Assert.
-		expect( html ).not.toContain( 'javascript:' );
-		expect( html ).not.toContain( 'http://insecure' );
-		expect( html ).not.toContain( '>Upgrade<' );
-		expect( html ).not.toContain( '>Buy credits<' );
 	} );
 } );
