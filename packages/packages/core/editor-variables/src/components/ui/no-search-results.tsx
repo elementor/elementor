@@ -3,7 +3,7 @@ import { Link, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 type Props = {
-	searchValue: string;
+	searchValue?: string;
 	onClear?: () => void;
 	icon?: React.ReactNode;
 };
@@ -21,8 +21,12 @@ export const NoSearchResults = ( { searchValue, onClear, icon }: Props ) => {
 			{ icon }
 			<Typography align="center" variant="subtitle2">
 				{ __( 'Sorry, nothing matched', 'elementor' ) }
-				<br />
-				&ldquo;{ searchValue }&rdquo;.
+				{ searchValue && (
+					<>
+						<br />
+						&ldquo;{ searchValue }&rdquo;.
+					</>
+				) }
 			</Typography>
 			<Typography align="center" variant="caption" sx={ { display: 'flex', flexDirection: 'column' } }>
 				{ __( 'Try something else.', 'elementor' ) }
