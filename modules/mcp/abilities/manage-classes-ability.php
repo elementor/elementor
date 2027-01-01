@@ -102,6 +102,10 @@ class Manage_Classes_Ability extends Abstract_Ability {
 							],
 						],
 					],
+					'editor_classes' => [
+						'type' => 'object',
+						'description' => 'Editor only, with dry_run: current unsaved global class definitions keyed by id.',
+					],
 				],
 			]
 		);
@@ -142,7 +146,11 @@ class Manage_Classes_Ability extends Abstract_Ability {
 			return $error;
 		}
 
-		$response = $this->handle_bulk( $operations, $this->is_dry_run_execution );
+		$editor_classes = ( $this->is_dry_run_execution && isset( $input['editor_classes'] ) && is_array( $input['editor_classes'] ) )
+			? $input['editor_classes']
+			: [];
+
+		$response = $this->handle_bulk( $operations, $this->is_dry_run_execution, $editor_classes );
 		$this->emit_mcp_manage_classes_executed( $started_at, $operations, null, $response );
 		return $response;
 	}
@@ -151,13 +159,27 @@ class Manage_Classes_Ability extends Abstract_Ability {
 		return true;
 	}
 
-	private function handle_bulk( array $operations, bool $dry_run = false ): array {
+	private function handle_bulk( array $operations, bool $dry_run = false, array $editor_classes = [] ): array {
 		$results = new Bulk_Operations_Result();
 		$repo = $this->get_repository();
 		$all_labels = $repo->all_labels();
 		$current_order = $repo->get_order();
 
-		$intents = $this->translate_operations( $operations, $all_labels, $current_order, $results );
+		if ( $dry_run && ! empty( $editor_classes ) ) {
+			foreach ( $editor_classes as $class_id => $editor_class ) {
+				if ( ! is_array( $editor_class ) ) {
+					continue;
+				}
+				if ( isset( $editor_class['label'] ) && is_string( $editor_class['label'] ) ) {
+					$all_labels[ $class_id ] = $editor_class['label'];
+				}
+				if ( ! in_array( $class_id, $current_order, true ) ) {
+					$current_order[] = $class_id;
+				}
+			}
+		}
+
+		$intents = $this->translate_operations( $operations, $all_labels, $current_order, $results, $editor_classes );
 
 		$touched_items = $this->build_touched_items( $intents, $all_labels, $results );
 
@@ -223,7 +245,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 		];
 	}
 
-	private function translate_operations( array $operations, array $all_labels, array $current_order, Bulk_Operations_Result $results ): array {
+	private function translate_operations( array $operations, array $all_labels, array $current_order, Bulk_Operations_Result $results, array $editor_classes = [] ): array {
 		$intents = [
 			'creates' => [],
 			'updates' => [],
@@ -250,7 +272,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 					break;
 
 				case 'update':
-					$this->translate_update( $index, $operation, $intents, $all_labels, $current_order, $deleted_set, $results );
+					$this->translate_update( $index, $operation, $intents, $all_labels, $current_order, $deleted_set, $results, $editor_classes );
 					break;
 
 				case 'delete':
@@ -304,7 +326,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 		$intents['added_ids'][] = $class_id;
 	}
 
-	private function translate_update( int $index, array $operation, array &$intents, array $all_labels, array $current_order, array $deleted_set, Bulk_Operations_Result $results ): void {
+	private function translate_update( int $index, array $operation, array &$intents, array $all_labels, array $current_order, array $deleted_set, Bulk_Operations_Result $results, array $editor_classes = [] ): void {
 		$id    = $operation['id'] ?? '';
 		$label = $operation['label'] ?? '';
 
@@ -336,7 +358,9 @@ class Manage_Classes_Ability extends Abstract_Ability {
 			return;
 		}
 
-		$existing = $this->get_repository()->get( $id );
+		$existing = ( isset( $editor_classes[ $id ] ) && is_array( $editor_classes[ $id ] ) )
+			? $editor_classes[ $id ]
+			: $this->get_repository()->get( $id );
 		if ( ! $existing ) {
 			$results->add_error( $index, 'update', 'class_not_found', __( 'Global class not found', 'elementor' ) );
 			return;

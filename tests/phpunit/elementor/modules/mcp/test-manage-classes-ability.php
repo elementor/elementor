@@ -353,4 +353,119 @@ class Test_Manage_Classes_Ability extends Test_Manage_Classes_Ability_Base {
 		$this->assertSame( 'ok', $result['results'][1]['status'] );
 		$this->assertSame( 'ok', $result['results'][2]['status'] );
 	}
+
+	public function test_update_dry_run__preserves_unpublished_editor_class_variants_in_patch_mode() {
+		// Arrange.
+		$saved_variants = [
+			[
+				'meta'  => [ 'breakpoint' => 'desktop', 'state' => null ],
+				'props' => [
+					'border-radius' => [ '$$type' => 'size', 'value' => [ 'size' => 4, 'unit' => 'px' ] ],
+				],
+			],
+		];
+		$editor_variants = [
+			[
+				'meta'  => [ 'breakpoint' => 'desktop', 'state' => null ],
+				'props' => [
+					'border-radius' => [ '$$type' => 'size', 'value' => [ 'size' => 4, 'unit' => 'px' ] ],
+					'font-size'     => [ '$$type' => 'size', 'value' => [ 'size' => 60, 'unit' => 'px' ] ],
+				],
+			],
+		];
+
+		$repository = $this->createMock( Global_Classes_Repository::class );
+		$repository->method( 'all_labels' )->willReturn( [ 'g-card' => 'qa-card' ] );
+		$repository->method( 'get_order' )->willReturn( [ 'g-card' ] );
+		$repository->method( 'get' )->willReturn( [
+			'id'       => 'g-card',
+			'label'    => 'qa-card',
+			'type'     => 'class',
+			'variants' => $saved_variants,
+		] );
+		$repository->expects( $this->never() )->method( 'apply_changes' );
+
+		// Act.
+		$result = $this->make_ability( $repository )->execute( [
+			'dry_run'        => true,
+			'operations'     => [
+				[
+					'action' => 'update',
+					'id'     => 'g-card',
+					'css'    => 'color: #111111;',
+				],
+			],
+			'editor_classes' => [
+				'g-card' => [
+					'id'       => 'g-card',
+					'label'    => 'qa-card',
+					'variants' => $editor_variants,
+				],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+		$props = $result['results'][0]['variants'][0]['props'];
+		$this->assertArrayHasKey( 'font-size', $props );
+		$this->assertSame( 60, $props['font-size']['value']['size'] );
+		$this->assertArrayHasKey( 'border-radius', $props );
+	}
+
+	public function test_update_non_dry_run__ignores_editor_classes() {
+		// Arrange.
+		$saved_variants = [
+			[
+				'meta'  => [ 'breakpoint' => 'desktop', 'state' => null ],
+				'props' => [
+					'border-radius' => [ '$$type' => 'size', 'value' => [ 'size' => 4, 'unit' => 'px' ] ],
+				],
+			],
+		];
+		$editor_variants = [
+			[
+				'meta'  => [ 'breakpoint' => 'desktop', 'state' => null ],
+				'props' => [
+					'font-size' => [ '$$type' => 'size', 'value' => [ 'size' => 60, 'unit' => 'px' ] ],
+				],
+			],
+		];
+
+		$repository = $this->createMock( Global_Classes_Repository::class );
+		$repository->method( 'all_labels' )->willReturn( [ 'g-card' => 'qa-card' ] );
+		$repository->method( 'get_order' )->willReturn( [ 'g-card' ] );
+		$repository->method( 'get' )->willReturn( [
+			'id'       => 'g-card',
+			'label'    => 'qa-card',
+			'type'     => 'class',
+			'variants' => $saved_variants,
+		] );
+		$repository->expects( $this->once() )
+			->method( 'apply_changes' )
+			->with( $this->callback( function ( $touched_items ) {
+				$props = $touched_items['g-card']['variants'][0]['props'];
+				return ! isset( $props['font-size'] ) && isset( $props['border-radius'] );
+			} ) );
+
+		// Act.
+		$result = $this->make_ability( $repository )->execute( [
+			'operations'     => [
+				[
+					'action' => 'update',
+					'id'     => 'g-card',
+					'css'    => 'color: #111111;',
+				],
+			],
+			'editor_classes' => [
+				'g-card' => [
+					'id'       => 'g-card',
+					'label'    => 'qa-card',
+					'variants' => $editor_variants,
+				],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+	}
 }
