@@ -22,6 +22,8 @@ import { type Row, VariableRow } from './ui/variable-table-row';
 type Props = {
 	menuActions: ( variableId: string ) => VariableManagerMenuAction[];
 	variables: TVariablesList;
+	allVariables?: TVariablesList;
+	isSortable?: boolean;
 	onChange: ( variables: TVariablesList ) => void;
 	autoEditVariableId?: string;
 	onAutoEditComplete?: () => void;
@@ -31,6 +33,8 @@ type Props = {
 export const VariablesManagerTable = ( {
 	menuActions,
 	variables,
+	allVariables = variables,
+	isSortable = true,
 	onChange: handleOnChange,
 	autoEditVariableId,
 	onAutoEditComplete,
@@ -135,6 +139,8 @@ export const VariablesManagerTable = ( {
 										{ ...props }
 										row={ row }
 										variables={ variables }
+										allVariables={ allVariables }
+										isSortable={ isSortable }
 										handleOnChange={ handleOnChange }
 										autoEditVariableId={ autoEditVariableId }
 										onAutoEditComplete={ onAutoEditComplete }
