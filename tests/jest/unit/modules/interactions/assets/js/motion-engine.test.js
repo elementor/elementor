@@ -100,6 +100,51 @@ describe( 'motion-engine', () => {
 		} );
 	} );
 
+	describe( 'resolve caching', () => {
+		it( 'should look up a successful capability only once per Motion object', () => {
+			// Arrange
+			const animateFn = jest.fn();
+			const motion = { animate: animateFn };
+			window.Motion = motion;
+			resolve( 'animate' );
+			motion.animate = jest.fn();
+
+			// Act
+			const result = resolve( 'animate' );
+
+			// Assert
+			expect( result ).toBe( animateFn );
+		} );
+
+		it( 'should drop the cache when window.Motion is replaced', () => {
+			// Arrange
+			window.Motion = { animate: jest.fn() };
+			resolve( 'animate' );
+			const replacement = jest.fn();
+			window.Motion = { animate: replacement };
+
+			// Act
+			const result = resolve( 'animate' );
+
+			// Assert
+			expect( result ).toBe( replacement );
+		} );
+
+		it( 'should retry a missing capability until it appears', () => {
+			// Arrange
+			const motion = {};
+			window.Motion = motion;
+			expect( resolve( 'animate' ) ).toBeUndefined();
+			motion.animate = jest.fn();
+
+			// Act
+			const result = resolve( 'animate' );
+
+			// Assert
+			expect( result ).toBe( motion.animate );
+		} );
+	} );
+
 	describe( 'delegates', () => {
 		it.each( [
 			[ 'animate', animate ],
