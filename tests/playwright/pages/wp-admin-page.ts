@@ -264,14 +264,29 @@ export default class WpAdminPage extends BasePage {
 	 */
 	async waitForPanel(): Promise<void> {
 		await this.page.waitForSelector( '.elementor-panel-loading', { state: 'detached', timeout: timeouts.heavyAction } );
-		await this.page.waitForSelector( '#elementor-loading', { state: 'hidden', timeout: timeouts.heavyAction } );
-		// The DOM signals above hide before the editor bootstrap assigns `window.elementor` and
-		// registers the `document` container, so a test that immediately does
-		// `elementor.getContainer( 'document' )` can get back `undefined` rather than a
-		// `ReferenceError`. Polling the container itself, not just the method, closes that race
-		// deterministically for the common case of adding elements right after the panel loads.
 		await this.page.waitForFunction(
-			() => Boolean( ( window as unknown as { elementor?: { getContainer?: ( id: string ) => unknown } } ).elementor?.getContainer?.( 'document' ) ),
+			() => {
+				const isTargetVisible = ( element: Element | null ) => {
+					if ( ! element ) {
+						return false;
+					}
+					const style = window.getComputedStyle( element );
+					if ( 'none' === style.display || 'hidden' === style.visibility ) {
+						return false;
+					}
+					const rect = element.getBoundingClientRect();
+					return rect.width > 0 && rect.height > 0 && parseFloat( style.opacity ) > 0;
+				};
+				const loadingOverlayVisible = [ '#elementor-loading', '#elementor-preview-loading' ].some( ( selector ) =>
+					isTargetVisible( document.querySelector( selector ) ),
+				);
+				if ( loadingOverlayVisible || ! isTargetVisible( document.querySelector( '#elementor-panel' ) ) ) {
+					return false;
+				}
+				return Boolean(
+					( window as unknown as { elementor?: { getContainer?: ( id: string ) => unknown } } ).elementor?.getContainer?.( 'document' ),
+				);
+			},
 			null,
 			{ timeout: timeouts.heavyAction },
 		);
