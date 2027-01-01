@@ -513,8 +513,6 @@ class Document_Mutator {
 	/**
 	 * Mirrors the editor's `Document.isValidChild`: only element types may sit at the document
 	 * root, so widgets inserted here would produce a tree the editor itself refuses to create.
-	 *
-	 * @return null|\WP_Error
 	 */
 	private function check_document_root_child_allowed( array $element ): ?\WP_Error {
 		if ( self::WIDGET_EL_TYPE !== ( $element['elType'] ?? '' ) ) {
@@ -532,9 +530,6 @@ class Document_Mutator {
 		);
 	}
 
-	/**
-	 * @return null|\WP_Error
-	 */
 	private function check_child_type_allowed( array $parent_node, array $child ): ?\WP_Error {
 		$parent_instance = $this->element_manager->get_element_types( $parent_node['elType'] ?? '' );
 

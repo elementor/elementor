@@ -466,8 +466,6 @@ class Tools extends Settings_Page {
 	 * Check if the beta tester should be displayed.
 	 *
 	 * @since 3.19.0
-	 *
-	 * @return bool
 	 */
 	public function display_beta_tester(): bool {
 		$display_beta_tester = true;

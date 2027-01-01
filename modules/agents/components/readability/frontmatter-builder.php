@@ -114,7 +114,6 @@ class Frontmatter_Builder {
 	 * Priority: Yoast → AIOSEO → excerpt → ''.
 	 *
 	 * @param int $post_id
-	 * @return string
 	 */
 	private function get_description( int $post_id ): string {
 		$candidates = [
@@ -138,7 +137,6 @@ class Frontmatter_Builder {
 	 * Return a public author label for frontmatter, or '' when it would expose user_login.
 	 *
 	 * @param int $user_id
-	 * @return string
 	 */
 	private function get_author_name( int $user_id ): string {
 		if ( 0 === $user_id ) {
@@ -173,7 +171,6 @@ class Frontmatter_Builder {
 	 *
 	 * @param int    $post_id
 	 * @param string $taxonomy
-	 * @return string
 	 */
 	private function get_term_names( int $post_id, string $taxonomy ): string {
 		$terms = get_the_terms( $post_id, $taxonomy );
@@ -197,7 +194,6 @@ class Frontmatter_Builder {
 	 * characters, and collapse internal whitespace.
 	 *
 	 * @param string $value
-	 * @return string
 	 */
 	private function sanitize_metadata( string $value ): string {
 		// Decode entities before stripping tags so we don't leave bare entities.
@@ -223,7 +219,6 @@ class Frontmatter_Builder {
 	 * Handles: backslashes, double-quotes, newlines, carriage returns, tabs.
 	 *
 	 * @param string $value
-	 * @return string
 	 */
 	private function escape_yaml_string( string $value ): string {
 		return strtr( $value, [

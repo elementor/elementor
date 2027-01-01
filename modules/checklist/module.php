@@ -68,8 +68,6 @@ class Module extends BaseModule implements Checklist_Module_Interface {
 
 	/**
 	 * Get the module name.
-	 *
-	 * @return string
 	 */
 	public function get_name(): string {
 		return 'e-checklist';
@@ -132,8 +130,6 @@ class Module extends BaseModule implements Checklist_Module_Interface {
 	 *
 	 * @param $step_id
 	 * @param $step_progress
-	 *
-	 * @return void
 	 */
 	public function set_step_progress( $step_id, $step_progress ): void {
 		$this->user_progress['steps'][ $step_id ] = $step_progress;
@@ -160,23 +156,14 @@ class Module extends BaseModule implements Checklist_Module_Interface {
 		}
 	}
 
-	/**
-	 * @return Steps_Manager
-	 */
 	public function get_steps_manager(): Steps_Manager {
 		return $this->steps_manager;
 	}
 
-	/**
-	 * @return Wordpress_Adapter
-	 */
 	public function get_wordpress_adapter(): Wordpress_Adapter {
 		return $this->wordpress_adapter;
 	}
 
-	/**
-	 * @return Elementor_Adapter
-	 */
 	public function get_elementor_adapter(): Elementor_Adapter {
 		return $this->elementor_adapter;
 	}

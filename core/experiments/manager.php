@@ -145,8 +145,6 @@ class Manager extends Base_Object {
 	 * Combine 'tag' and 'tags' into one property.
 	 *
 	 * @param array $experimental_data
-	 *
-	 * @return array
 	 */
 	private function unify_feature_tags( array $experimental_data ): array {
 		foreach ( [ 'tag', 'tags' ] as $key ) {
@@ -176,8 +174,6 @@ class Manager extends Base_Object {
 	 *     ]
 	 *
 	 * @param string|array $tags A string of comma separated tags, or an array of tags.
-	 *
-	 * @return array
 	 */
 	private function format_feature_tags( $tags ): array {
 		if ( ! is_string( $tags ) && ! is_array( $tags ) ) {
@@ -1064,7 +1060,6 @@ class Manager extends Base_Object {
 
 	/**
 	 * @param array $experimental_data
-	 * @return array
 	 */
 	private function initialize_feature_dependencies( array $experimental_data ): array {
 		foreach ( $experimental_data['dependencies'] as $key => $dependency ) {
@@ -1167,7 +1162,6 @@ class Manager extends Base_Object {
 	/**
 	 * @param array $new_site
 	 * @param array $experimental_data
-	 * @return array
 	 */
 	private function set_new_site_default_state( $new_site, array $experimental_data ): array {
 		if ( ! $this->install_compare( $new_site['minimum_installation_version'] ) ) {
@@ -1188,7 +1182,6 @@ class Manager extends Base_Object {
 
 	/**
 	 * @param array $options
-	 * @return array
 	 */
 	private function set_feature_initial_options( array $options ): array {
 		$default_experimental_data = [

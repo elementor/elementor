@@ -1574,7 +1574,6 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 	 * Remove extra fields that may be added by other modules
 	 *
 	 * @param array $data
-	 * @return array
 	 */
 	private function filter_out_extra_fields( array $data ): array {
 		unset( $data['_cssid'] );

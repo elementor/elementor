@@ -27,7 +27,6 @@ class Block_Extractor implements Extractor_Interface {
 	 * Return true when the post content contains at least one block.
 	 *
 	 * @param \WP_Post $post
-	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool {
 		return has_blocks( $post->post_content );
@@ -60,16 +59,10 @@ class Block_Extractor implements Extractor_Interface {
 		}
 	}
 
-	/**
-	 * @return string
-	 */
 	public function get_id(): string {
 		return 'block';
 	}
 
-	/**
-	 * @return int
-	 */
 	public function get_priority(): int {
 		return 20;
 	}
@@ -82,7 +75,6 @@ class Block_Extractor implements Extractor_Interface {
 	 * Convert a single parsed block (and its inner blocks) to markdown.
 	 *
 	 * @param array $block Parsed block array from `parse_blocks()`.
-	 * @return string
 	 */
 	private function render_block_to_markdown( array $block ): string {
 		$name  = $block['blockName'] ?? '';
@@ -197,7 +189,6 @@ class Block_Extractor implements Extractor_Interface {
 	 * Extracts `<li>` text values and prefixes each with `- `.
 	 *
 	 * @param string $html
-	 * @return string
 	 */
 	private function convert_list_html( string $html ): string {
 		if ( '' === $html ) {
@@ -228,7 +219,6 @@ class Block_Extractor implements Extractor_Interface {
 	 * Convert a table block's inner HTML to a best-effort plain-text table.
 	 *
 	 * @param string $html
-	 * @return string
 	 */
 	private function convert_table_html( string $html ): string {
 		if ( '' === $html ) {

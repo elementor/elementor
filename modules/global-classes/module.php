@@ -100,7 +100,6 @@ class Module extends BaseModule {
 	 * So each kit has its own, separate, global classes posts, and editing one kit's classes will not affect the other kits.
 	 *
 	 * @param array $params The parameters passed to the action - 'new_kit_id' and 'previous_kit_id'.
-	 * @return void
 	 */
 	public function create_global_classes_posts_for_new_kit( array $params ): void {
 		[ 'new_kit_id' => $new_kit_id, 'previous_kit_id' => $previous_kit_id ] = $params;

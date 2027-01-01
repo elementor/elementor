@@ -364,7 +364,6 @@ class Markdown_Endpoint extends Feature_Component {
 
 	/**
 	 * @param \WP_Post $post
-	 * @return bool
 	 */
 	public function is_markdown_access_allowed( \WP_Post $post ): bool {
 		if ( 'publish' !== $post->post_status ) {

@@ -44,7 +44,6 @@ class Template_Renderer {
 	 *
 	 * @param mixed  $value
 	 * @param string $charset
-	 * @return string
 	 */
 	public static function escape_js_identifier( $value, $charset ): string {
 		unset( $charset );

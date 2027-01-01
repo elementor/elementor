@@ -52,7 +52,6 @@ class Component_Instance_Applier {
 	 * @param array<string, array&>                                                 $config_id_index      Index of subtree refs (from Subtree_Builder).
 	 * @param array<string, array{component_id:int,overrides?:array<string,mixed>}> $component_instances  Per-config-id shorthand.
 	 * @param Document|null                                                         $document             Target document, when one already exists.
-	 * @return \WP_Error|null
 	 */
 	public function apply( array &$config_id_index, array $component_instances, ?Document $document ): ?\WP_Error {
 		if ( empty( $component_instances ) ) {

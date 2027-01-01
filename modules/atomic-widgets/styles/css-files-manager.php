@@ -28,7 +28,6 @@ class CSS_Files_Manager {
 	 * @param string        $media
 	 * @param callable      $get_css
 	 * @param array<string> $cache_path Cache-validity leaf path.
-	 * @return Style_File|null
 	 */
 	public function get( string $handle, string $media, callable $get_css, array $cache_path ): ?Style_File {
 		$path = $this->get_path( $handle );

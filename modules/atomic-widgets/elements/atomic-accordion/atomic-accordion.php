@@ -249,7 +249,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * `define_default_children()` via `hydrate_default_children( true )`.
 	 *
 	 * @param int $index
-	 * @return array
 	 */
 	private function build_default_item( int $index ): array {
 		/* translators: %d: Accordion item position. */
@@ -354,8 +353,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * still comes from calling `render_markdown()` on the title and content sub-elements (per the
 	 * plan's reuse-over-reimplementation preference, the same way `get_faq_item_text()` does above);
 	 * only the top-level assembly differs from the inherited default.
-	 *
-	 * @return string
 	 */
 	public function render_markdown(): string {
 		$items = Collection::make( $this->get_children() )
@@ -382,7 +379,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * `e-accordion-item-title` -> `render_markdown()`.
 	 *
 	 * @param Atomic_Element_Base $item
-	 * @return string
 	 */
 	private function get_item_title_markdown( $item ): string {
 		$header = Collection::make( $item->get_children() )
@@ -405,7 +401,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * `render_markdown()`.
 	 *
 	 * @param Atomic_Element_Base $item
-	 * @return string
 	 */
 	private function get_item_content_markdown( $item ): string {
 		$content = Collection::make( $item->get_children() )
@@ -466,8 +461,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * Kept out of the editor preview: structured data is a frontend/SEO concern, and building it
 	 * from live descendant markdown on every preview re-render would be wasted work with no
 	 * user-visible effect (the `<script type="application/ld+json">` tag renders invisibly).
-	 *
-	 * @return array
 	 */
 	protected function build_template_context(): array {
 		$faq_schema_json = null;
@@ -535,7 +528,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * @param Atomic_Element_Base $item
 	 * @param string|null         $via_type
 	 * @param string              $target_type
-	 * @return string
 	 */
 	private function get_faq_item_text( $item, $via_type, string $target_type ): string {
 		$scope = $item;
@@ -598,7 +590,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	 * requirements rather than matching them.
 	 *
 	 * @param string $markdown
-	 * @return string
 	 */
 	private function strip_markdown_syntax( string $markdown ): string {
 		$text = $markdown;
@@ -641,8 +632,6 @@ class Atomic_Accordion extends Atomic_Element_Base {
 	/**
 	 * Exposes the accordion's identity and per-item lookup to descendants that render inside its
 	 * pass (item, header, title, icon, content) via `Render_Context::get( self::class )`.
-	 *
-	 * @return array
 	 */
 	protected function define_render_context(): array {
 		return [

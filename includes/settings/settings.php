@@ -98,8 +98,6 @@ class Settings extends Settings_Page {
 
 	/**
 	 * Get the URL of the Settings page (not the legacy Quick Start page).
-	 *
-	 * @return string
 	 */
 	public static function get_settings_page_url(): string {
 		return admin_url( 'admin.php?page=' . Home_Module::get_elementor_settings_page_id() );

@@ -98,7 +98,6 @@ class Widget_Accordion extends Widget_Base {
 	 * Hide the toggle widget from the panel if nested-accordion experiment is active.
 	 *
 	 * @since 3.15.0
-	 * @return bool
 	 */
 	public function show_in_panel(): bool {
 		return ! Plugin::$instance->experiments->is_feature_active( 'container' );

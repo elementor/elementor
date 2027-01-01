@@ -217,7 +217,6 @@ class Link_Headers extends Feature_Component {
 
 	/**
 	 * @param \WP_Post|null $post
-	 * @return string|null
 	 */
 	public function build_singular_markdown_link( $post ): ?string {
 		if ( ! ( $post instanceof \WP_Post ) ) {
@@ -240,7 +239,6 @@ class Link_Headers extends Feature_Component {
 
 	/**
 	 * @param \WP_Post|null $post
-	 * @return string|null
 	 */
 	public function build_singular_vary_header( $post ): ?string {
 		if ( ! ( $post instanceof \WP_Post ) ) {

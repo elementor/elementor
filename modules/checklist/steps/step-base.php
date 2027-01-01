@@ -30,46 +30,24 @@ abstract class Step_Base {
 
 	/**
 	 * Returns a steps current completion status
-	 *
-	 * @return bool
 	 */
 	abstract protected function is_absolute_completed(): bool;
 
-	/**
-	 * @return string
-	 */
 	abstract public function get_id(): string;
 
-	/**
-	 * @return string
-	 */
 	abstract public function get_title(): string;
 
-	/**
-	 * @return string
-	 */
 	abstract public function get_description(): string;
 
 	/**
 	 * For instance; 'Create 3 pages'
-	 *
-	 * @return string
 	 */
 	abstract public function get_cta_text(): string;
 
-	/**
-	 * @return string
-	 */
 	abstract public function get_cta_url(): string;
 
-	/**
-	 * @return bool
-	 */
 	abstract public function get_is_completion_immutable(): bool;
 
-	/**
-	 * @return string
-	 */
 	abstract public function get_image_src(): string;
 
 	/**
@@ -91,8 +69,6 @@ abstract class Step_Base {
 
 	/**
 	 * Returns step visibility (by-default step is visible)
-	 *
-	 * @return bool
 	 */
 	public function is_visible(): bool {
 		return true;
@@ -124,8 +100,6 @@ abstract class Step_Base {
 
 	/**
 	 * Marking a step as completed based on user's desire
-	 *
-	 * @return void
 	 */
 	public function mark_as_completed(): void {
 		$this->update_step( [ self::MARKED_AS_COMPLETED_KEY => true ] );
@@ -133,8 +107,6 @@ abstract class Step_Base {
 
 	/**
 	 * Unmarking a step as completed based on user's desire
-	 *
-	 * @return void
 	 */
 	public function unmark_as_completed(): void {
 		$this->update_step( [ self::MARKED_AS_COMPLETED_KEY => false ] );
@@ -142,8 +114,6 @@ abstract class Step_Base {
 
 	/**
 	 * Marking a step as completed if it was completed once, and it's suffice to marketing's requirements
-	 *
-	 * @return void
 	 */
 	public function maybe_immutably_mark_as_completed(): void {
 		$is_immutable_completed = $this->user_progress[ self::IMMUTABLE_COMPLETION_KEY ] ?? false;
@@ -158,8 +128,6 @@ abstract class Step_Base {
 
 	/**
 	 * Returns the step marked as completed value
-	 *
-	 * @return bool
 	 */
 	public function is_marked_as_completed(): bool {
 		return $this->user_progress[ self::MARKED_AS_COMPLETED_KEY ];
@@ -167,8 +135,6 @@ abstract class Step_Base {
 
 	/**
 	 * Returns the step completed value
-	 *
-	 * @return bool
 	 */
 	public function is_immutable_completed(): bool {
 		return $this->get_is_completion_immutable() && $this->user_progress[ self::IMMUTABLE_COMPLETION_KEY ] ?? false;
@@ -176,8 +142,6 @@ abstract class Step_Base {
 
 	/**
 	 * Sets and returns the initial progress of the step
-	 *
-	 * @return array
 	 */
 	public function get_step_initial_progress(): array {
 		$initial_progress = [
@@ -190,17 +154,12 @@ abstract class Step_Base {
 		return $initial_progress;
 	}
 
-	/**
-	 * @return ?array
-	 */
 	public function get_promotion_data(): ?array {
 		return $this->promotion_data;
 	}
 
 	/**
 	 * Sets the step progress
-	 *
-	 * @return void
 	 */
 	private function set_step_progress(): void {
 		$this->module->set_step_progress( $this->get_id(), $this->user_progress );

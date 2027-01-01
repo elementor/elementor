@@ -97,7 +97,6 @@ class Widget_Star_Rating extends Widget_Base {
 	 * Hide the star rating widget from the panel.
 	 *
 	 * @since 3.17.0
-	 * @return bool
 	 */
 	public function show_in_panel(): bool {
 		return false;

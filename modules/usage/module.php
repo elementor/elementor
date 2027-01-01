@@ -483,9 +483,6 @@ class Module extends BaseModule {
 		return $usage;
 	}
 
-	/**
-	 * @return Element_Usage_Calculator_Registry
-	 */
 	private function get_calculator_registry(): Element_Usage_Calculator_Registry {
 		static $registry = null;
 

@@ -72,8 +72,6 @@ class Ard_Manifest extends Abstract_Well_Known_Endpoint {
 
 	/**
 	 * Get the agents module instance.
-	 *
-	 * @return Module|null
 	 */
 	private function get_module(): ?Module {
 		if ( null !== $this->module ) {
@@ -87,7 +85,6 @@ class Ard_Manifest extends Abstract_Well_Known_Endpoint {
 
 	/**
 	 * @param string $home Site home URL.
-	 * @return array
 	 */
 	private function build_capabilities( string $home ): array {
 		$caps = [];

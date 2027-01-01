@@ -64,8 +64,6 @@ class Component_Overridable_Props_Parser {
 
 	/**
 	 * @param array $data
-	 *
-	 * @return Parse_Result
 	 */
 	public function parse( array $data ): Parse_Result {
 		$result = Parse_Result::make();

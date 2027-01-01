@@ -24,7 +24,6 @@ class Upload extends Base_Route {
 
 	/**
 	 * @param $request \WP_REST_Request
-	 * @return \WP_REST_Response
 	 */
 	protected function callback( $request ): \WP_REST_Response {
 		/**

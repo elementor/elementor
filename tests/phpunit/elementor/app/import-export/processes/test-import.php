@@ -937,8 +937,6 @@ class Test_Import extends Elementor_Test_Base {
 	 *
 	 * @param array $array
 	 * @param array $array_with_extra_keys
-	 *
-	 * @return array
 	 */
 	private function normalize_array( array $array, array $array_with_extra_keys ): array {
 		foreach ( $array_with_extra_keys as $key => $value ) {
@@ -1035,8 +1033,6 @@ class Test_Import extends Elementor_Test_Base {
 
 	/**
 	 * Get site settings from active kit.
-	 *
-	 * @return array
 	 */
 	private function get_site_settings(): array {
 		$kit_id = Plugin::$instance->kits_manager->get_active_id();

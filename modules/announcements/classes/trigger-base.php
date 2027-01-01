@@ -13,16 +13,10 @@ abstract class Trigger_Base {
 	 */
 	protected $name = 'trigger-base';
 
-	/**
-	 * @return string
-	 */
 	public function get_name(): string {
 		return $this->name;
 	}
 
-	/**
-	 * @return bool
-	 */
 	public function is_active(): bool {
 		return true;
 	}

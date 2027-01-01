@@ -23,7 +23,6 @@ class Classic_Extractor implements Extractor_Interface {
 	 * Always returns true — this extractor handles any post type.
 	 *
 	 * @param \WP_Post $post
-	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool {
 		return true;
@@ -49,16 +48,10 @@ class Classic_Extractor implements Extractor_Interface {
 		}
 	}
 
-	/**
-	 * @return string
-	 */
 	public function get_id(): string {
 		return 'classic';
 	}
 
-	/**
-	 * @return int
-	 */
 	public function get_priority(): int {
 		return 30;
 	}

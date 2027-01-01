@@ -117,7 +117,6 @@ class Ga4_Proxy_REST_API {
 	 * every param that is not in the spec. Returns null on rejection so the caller can answer 400.
 	 *
 	 * @param array $events
-	 * @return array|null
 	 */
 	private function sanitize_events( array $events ): ?array {
 		$sanitized = [];

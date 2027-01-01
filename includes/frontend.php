@@ -951,7 +951,6 @@ class Frontend extends App {
 
 	/**
 	 * @param array $fonts Stable google fonts ($google_fonts['google']).
-	 * @return string
 	 */
 	public function get_stable_google_fonts_url( array $fonts ): string {
 		foreach ( $fonts as &$font ) {
@@ -1002,7 +1001,6 @@ class Frontend extends App {
 
 	/**
 	 * @param array $fonts Early Access google fonts ($google_fonts['early']).
-	 * @return array
 	 */
 	public function get_early_access_google_font_urls( array $fonts ): array {
 		$font_urls = [];

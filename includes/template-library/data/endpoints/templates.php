@@ -55,7 +55,6 @@ class Templates extends Endpoint {
 	 * Move the '404 page' category to the end of the list
 	 *
 	 * @param array $library_data
-	 * @return array
 	 */
 	private function reorder_categories( array $library_data ): array {
 		$not_found_category = '404 page';

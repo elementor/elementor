@@ -75,7 +75,6 @@ class Manager {
 	 *  newValue?: array,
 	 *  effect?: 'hide'|'disable'
 	 * }
-	 * @return self
 	 */
 	public function where( array $config, $new_value = null ): self {
 		if ( isset( $config['terms'] ) ) {

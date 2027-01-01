@@ -22,9 +22,6 @@ class Announcement {
 		$this->set_triggers();
 	}
 
-	/**
-	 * @return array
-	 */
 	protected function get_triggers(): array {
 		return $this->triggers;
 	}
@@ -38,8 +35,6 @@ class Announcement {
 
 	/**
 	 * Is Active is_active
-	 *
-	 * @return bool
 	 */
 	public function is_active(): bool {
 		$triggers = $this->get_triggers();
@@ -65,9 +60,6 @@ class Announcement {
 		}
 	}
 
-	/**
-	 * @return array
-	 */
 	public function get_prepared_data(): array {
 		$raw_data = $this->raw_data;
 		unset( $raw_data['triggers'] );

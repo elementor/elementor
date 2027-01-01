@@ -139,7 +139,6 @@ class Migrate_All_Kits_Post_IDs extends Base_Migration {
 	 * @param ?Kit                 $kit
 	 * @param array<string, array> $aggregate_items
 	 * @param array<int, true>     $claimed_post_ids  Passed by reference so the caller can mark reused ids.
-	 * @return int|null
 	 */
 	private function resolve_post_id_for_class(
 		string $class_id,

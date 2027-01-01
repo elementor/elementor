@@ -63,7 +63,6 @@ class Ucp_Discovery extends Feature_Component {
 	/**
 	 * @param mixed  $entries ARD catalog entries.
 	 * @param string $home    Site home URL with trailing slash.
-	 * @return array
 	 */
 	public function add_ard_catalog_entry( $entries, $home = '' ): array {
 		$entries = (array) $entries;

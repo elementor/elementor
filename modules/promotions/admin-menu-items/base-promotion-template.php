@@ -39,8 +39,6 @@ abstract class Base_Promotion_Template implements Admin_Menu_Item_With_Page {
 
 	/**
 	 * Should the promotion have a side note.
-	 *
-	 * @return string
 	 */
 	protected function get_side_note(): string {
 		return '';
@@ -87,16 +85,10 @@ abstract class Base_Promotion_Template implements Admin_Menu_Item_With_Page {
 		<?php
 	}
 
-	/**
-	 * @return array|null
-	 */
 	private function get_promotion_data(): ?array {
 		return Filtered_Promotions_Manager::get_filtered_promotion_data( $this->build_promotion_data_array(), 'elementor/' . $this->get_name() . '/custom_promotion', 'cta_url' );
 	}
 
-	/**
-	 * @return array
-	 */
 	private function build_promotion_data_array(): array {
 		return [
 			'promotion_title' => $this->get_promotion_title(),

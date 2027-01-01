@@ -230,7 +230,6 @@ class Cloud_Library extends Library {
 	 * @param $file_data
 	 * @param $boundary
 	 * @param $file_name
-	 * @return string
 	 */
 	private function generate_multipart_payload( $file_data, $boundary, $file_name ): string {
 		$payload = '';

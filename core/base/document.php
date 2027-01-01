@@ -232,8 +232,6 @@ abstract class Document extends Controls_Stack {
 	 * @param $promotion
 	 * @param $index
 	 * @param array $categories
-	 *
-	 * @return array
 	 */
 	private static function get_panel_category_item( $promotion, $index, array $categories, bool $has_pro ): array {
 		$keep_promotion = $has_pro && apply_filters(
@@ -1374,8 +1372,6 @@ abstract class Document extends Controls_Stack {
 	 *
 	 * @param array $settings The settings of the document.
 	 * @param array $config Import config to update the settings.
-	 *
-	 * @return array
 	 */
 	public function on_import_update_settings( array $settings, array $config ): array {
 		$controls = $this->get_controls();

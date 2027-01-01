@@ -100,8 +100,6 @@ class Hints {
 
 	/**
 	 * Get_notice_icon
-	 *
-	 * @return string
 	 */
 	public static function get_notice_icon(): string {
 		return '<div class="elementor-control-notice-icon">
@@ -204,8 +202,6 @@ class Hints {
 	 * Get_plugin_install_url
 	 *
 	 * @param $plugin_slug
-	 *
-	 * @return string
 	 */
 	public static function get_plugin_install_url( $plugin_slug ): string {
 		$action = 'install-plugin';
@@ -225,8 +221,6 @@ class Hints {
 	 * Get_plugin_activate_url
 	 *
 	 * @param $plugin_slug
-	 *
-	 * @return string
 	 */
 	public static function get_plugin_activate_url( $plugin_slug ): string {
 		$path = "$plugin_slug/$plugin_slug.php";
@@ -246,8 +240,6 @@ class Hints {
 	 * it must be decoded back to a literal URL before being handed to those contexts.
 	 *
 	 * @param $url
-	 *
-	 * @return string
 	 */
 	public static function decode_url_for_js( string $url ): string {
 		return wp_specialchars_decode( $url, ENT_QUOTES );
@@ -257,8 +249,6 @@ class Hints {
 	 * Is_dismissed
 	 *
 	 * @param $key
-	 *
-	 * @return bool
 	 */
 	public static function is_dismissed( $key ): bool {
 		$dismissed = User::get_dismissed_editor_notices();
@@ -269,8 +259,6 @@ class Hints {
 	 * Should_display_hint
 	 *
 	 * @param $hint_key
-	 *
-	 * @return bool
 	 */
 	public static function should_display_hint( $hint_key ): bool {
 		$hint = self::get_hints( $hint_key );
@@ -373,8 +361,6 @@ class Hints {
 	 * Is_plugin_installed
 	 *
 	 * @param $plugin
-	 *
-	 * @return bool
 	 */
 	public static function is_plugin_installed( $plugin ): bool {
 		if ( ! function_exists( 'get_plugins' ) ) {
@@ -390,8 +376,6 @@ class Hints {
 	 * Is_plugin_active
 	 *
 	 * @param $plugin
-	 *
-	 * @return bool
 	 */
 	public static function is_plugin_active( $plugin ): bool {
 		if ( ! function_exists( 'is_plugin_active' ) ) {
@@ -409,8 +393,6 @@ class Hints {
 	 * caller consumes this over JSON/JS rather than raw HTML output.
 	 *
 	 * @param $plugin
-	 *
-	 * @return string
 	 */
 	public static function get_plugin_action_url( $plugin ): string {
 		if ( ! self::is_plugin_installed( $plugin ) ) {
@@ -428,8 +410,6 @@ class Hints {
 	 * Ensure_plugin_folder
 	 *
 	 * @param $plugin
-	 *
-	 * @return string
 	 */
 	private static function ensure_plugin_folder( $plugin ): string {
 		if ( false === strpos( $plugin, '/' ) ) {
