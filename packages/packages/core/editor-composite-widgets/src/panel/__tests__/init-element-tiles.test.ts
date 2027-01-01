@@ -9,11 +9,18 @@ import {
 
 import { slice } from '../../store/store';
 import { type CompositeWidgetDefinition } from '../../types';
-import { CONTENT_GROUP_ID, ELEMENT_TILES_SOURCE_ID, initElementTiles, toTile } from '../init-element-tiles';
+import {
+	CONTENT_GROUP_ID,
+	ELEMENT_TILES_SOURCE_ID,
+	initElementTiles,
+	INTERACTIVE_GROUP_ID,
+	toTile,
+} from '../init-element-tiles';
 
 jest.mock( '@elementor/editor-elements-panel', () => ( { registerElementTiles: jest.fn() } ) );
 
 const ICON_BUTTON_ID = buildCompositeWidgetId( 'icon-button' );
+const ROTATING_HEADLINE_ID = buildCompositeWidgetId( 'rotating-headline' );
 const THIRD_PARTY_ID = buildCompositeWidgetId( 'card', 'widgets', 'acme' );
 const SITE_WIDGET_ID = buildCompositeWidgetId( 'promo-card', 'site' );
 
@@ -60,6 +67,14 @@ describe( 'initElementTiles', () => {
 			favoritable: false,
 			custom: { originalWidget: 'e-flexbox', compositeWidgetId: ICON_BUTTON_ID },
 		} );
+	} );
+
+	it( 'should list the rotating headline under Interactive', () => {
+		// Act.
+		const tile = toTile( createDefinition( ROTATING_HEADLINE_ID ) );
+
+		// Assert.
+		expect( tile.groupId ).toBe( INTERACTIVE_GROUP_ID );
 	} );
 
 	it( 'should register insertable built-in widgets once the editor is ready and follow reloads', () => {
