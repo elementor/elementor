@@ -4,6 +4,14 @@
 	position: relative;
 }
 
+.elementor-panel-widgets-library {
+	padding: 0 15px 10px;
+
+	.elementor-button {
+		width: 100%;
+	}
+}
+
 .elementor-panel-category {
 	position: relative;
 	border-block-end: var(--e-a-border);
