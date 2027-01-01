@@ -48,6 +48,14 @@ class Agent_Ready_Scan_Ability extends Abstract_Ability {
 					'destructive' => false,
 				],
 				'mutates_page' => false,
+				'mcp' => [
+					'_meta' => [
+						'ui' => [
+							'resourceUri' => Agent_Ready_Scan_App_Resource_Ability::URI,
+						],
+						'ui/resourceUri' => Agent_Ready_Scan_App_Resource_Ability::URI,
+					],
+				],
 			],
 			fn() => current_user_can( 'manage_options' ),
 			[
