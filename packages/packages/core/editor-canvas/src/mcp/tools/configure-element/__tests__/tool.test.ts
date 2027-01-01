@@ -1,4 +1,5 @@
-import { getContainer, getWidgetsCache } from '@elementor/editor-elements';
+import { getContainer, getWidgetsCache, updateElementSettings } from '@elementor/editor-elements';
+import { __privateRunCommandSync as runCommandSync } from '@elementor/editor-v1-adapters';
 
 import { convertCssToAtomic } from '../../../utils/convert-css-to-atomic';
 import {
@@ -7,10 +8,19 @@ import {
 	UnsupportedPropertyError,
 } from '../../../utils/do-update-element-property';
 import { initConfigureElementTool } from '../tool';
+import { scopeStyleSettingsToBreakpoint } from '../v3/configure-v3-element';
 
 jest.mock( '@elementor/editor-elements', () => ( {
 	getContainer: jest.fn(),
 	getWidgetsCache: jest.fn(),
+	updateElementSettings: jest.fn(),
+} ) );
+
+jest.mock( '@elementor/editor-v1-adapters', () => ( {
+	__privateRunCommandSync: jest.fn(),
+	undoable: jest.fn(
+		( actions: { do: ( payload: unknown ) => unknown } ) => ( payload: unknown ) => actions.do( payload )
+	),
 } ) );
 
 jest.mock( '@elementor/editor-mcp', () => ( {
@@ -194,13 +204,180 @@ describe( 'configure-element handler sensitive props', () => {
 } );
 
 describe( 'configure-element handler V3 elements', () => {
-	it( 'rejects a widget without atomic_props_schema', async () => {
+	beforeEach( () => {
+		jest.mocked( updateElementSettings ).mockReset();
+		jest.mocked( runCommandSync ).mockReset();
+		jest.mocked( doUpdateElementProperty ).mockReset();
+	} );
+
+	it( 'configures a V3 widget via updateElementSettings', async () => {
 		// Arrange
 		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
 		jest.mocked( getContainer ).mockReturnValue( {
 			settings: { get: () => 'heading' },
+			controls: {
+				title: { type: 'text' },
+			},
 		} as never );
-		jest.mocked( doUpdateElementProperty ).mockReset();
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: { title: 'Hello' },
+			style: {},
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( updateElementSettings ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: ELEMENT_ID,
+				props: { title: 'Hello' },
+				withHistory: true,
+			} )
+		);
+		expect( runCommandSync ).toHaveBeenCalledWith(
+			'document/save/set-is-modified',
+			{ status: true },
+			{ internal: true }
+		);
+		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
+	} );
+
+	it( 'applies V3 common styles including percentage opacity', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: { get: () => 'heading' },
+			controls: {
+				_z_index: { type: 'number' },
+				_opacity: { type: 'slider' },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: {},
+			style: { 'z-index': '5', opacity: '50%' },
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( updateElementSettings ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: ELEMENT_ID,
+				props: {
+					_z_index: 5,
+					_opacity: { size: 0.5, unit: 'px' },
+				},
+				withHistory: true,
+			} )
+		);
+	} );
+
+	it( 'configures layout elements not present in widgetsCache', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( {} as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			model: { get: ( key: string ) => ( 'elType' === key ? 'container' : undefined ) },
+			controls: {
+				width: { type: 'slider', size_units: [ 'px', '%' ] },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'container',
+			propertiesToChange: { width: { size: 100, unit: '%' } },
+			style: {},
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( updateElementSettings ).toHaveBeenCalled();
+		expect( runCommandSync ).toHaveBeenCalled();
+	} );
+
+	it( 'throws for unknown element types without widget cache entry or controls', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( {} as never );
+		jest.mocked( getContainer ).mockReturnValue( null );
+		const handler = getHandler();
+
+		// Act & Assert
+		await expect(
+			handler( {
+				elementId: ELEMENT_ID,
+				elementType: 'unknown-widget',
+				propertiesToChange: {},
+				style: {},
+			} )
+		).rejects.toThrow( /Unknown element type/ );
+	} );
+
+	it( 'writes V3 styles to responsive controls when breakpoint is provided and warns on non-responsive controls', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: {
+				get: () => 'heading',
+				toJSON: () => ( {
+					_padding_mobile: { top: '4', right: '8', bottom: '4', left: '8', unit: 'px', isLinked: false },
+				} ),
+			},
+			controls: {
+				_padding: { type: 'dimensions' },
+				_padding_mobile: { type: 'dimensions' },
+				_opacity: { type: 'slider' },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: {},
+			style: { 'padding-top': '12px', opacity: '0.5' },
+			breakpoint: 'mobile',
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( result.warnings ).toContain( '_opacity' );
+		expect( result.warnings ).toContain( 'mobile' );
+		expect( updateElementSettings ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: ELEMENT_ID,
+				props: {
+					_padding_mobile: {
+						top: '12',
+						right: '8',
+						bottom: '4',
+						left: '8',
+						unit: 'px',
+						isLinked: false,
+					},
+				},
+				withHistory: true,
+			} )
+		);
+	} );
+
+	it( 'rejects an unknown breakpoint for V3 elements', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: { get: () => 'heading' },
+			controls: { _padding: { type: 'dimensions' } },
+		} as never );
 		const handler = getHandler();
 
 		// Act & Assert
@@ -209,11 +386,116 @@ describe( 'configure-element handler V3 elements', () => {
 				elementId: ELEMENT_ID,
 				elementType: 'heading',
 				propertiesToChange: {},
-				style: {},
+				style: { padding: '10px' },
+				breakpoint: 'watch',
 			} )
-		).rejects.toThrow( 'This tool does not support V3 elements. Element type: heading' );
+		).rejects.toThrow( /Unknown breakpoint "watch"/ );
+		expect( updateElementSettings ).not.toHaveBeenCalled();
+	} );
 
-		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
+	it( 'enables typography_typography on base control when writing responsive typography fields', () => {
+		// Arrange
+		const controls = {
+			typography_typography: { type: 'popover_toggle' },
+			typography_font_size: { type: 'slider' },
+			typography_font_size_mobile: { type: 'slider' },
+		};
+
+		// Act
+		const result = scopeStyleSettingsToBreakpoint(
+			{
+				typography_typography: 'custom',
+				typography_font_size: { size: 16, unit: 'px' },
+			},
+			controls,
+			'mobile'
+		);
+
+		// Assert
+		expect( result.settings ).toEqual( {
+			typography_typography: 'custom',
+			typography_font_size_mobile: { size: 16, unit: 'px' },
+		} );
+		expect( result.warnings ).toEqual( [] );
+	} );
+
+	it( 'warns explicitly when mobile border is set without desktop border enabled', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: {
+				get: () => 'heading',
+				toJSON: () => ( {} ),
+			},
+			controls: {
+				_border_border: { type: 'select' },
+				_border_width: { type: 'dimensions' },
+				_border_width_mobile: { type: 'dimensions' },
+				_border_color: { type: 'color' },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: {},
+			style: { border: '1px solid red' },
+			breakpoint: 'mobile',
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( result.warnings ).toContain( '_border_border' );
+		expect( result.warnings ).toContain( 'will not apply unless "_border_border" is enabled on desktop' );
+		expect( updateElementSettings ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: ELEMENT_ID,
+				props: {
+					_border_width_mobile: {
+						top: '1',
+						right: '1',
+						bottom: '1',
+						left: '1',
+						unit: 'px',
+						isLinked: true,
+					},
+				},
+				withHistory: true,
+			} )
+		);
+	} );
+
+	it( 'omits the desktop-enabler warning when desktop border is already enabled', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: {
+				get: () => 'heading',
+				toJSON: () => ( { _border_border: 'solid' } ),
+			},
+			controls: {
+				_border_border: { type: 'select' },
+				_border_width: { type: 'dimensions' },
+				_border_width_mobile: { type: 'dimensions' },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: {},
+			style: { border: '2px solid red' },
+			breakpoint: 'mobile',
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( result.warnings ).toContain( '_border_border' );
+		expect( result.warnings ).not.toContain( 'will not apply' );
 	} );
 } );
 
