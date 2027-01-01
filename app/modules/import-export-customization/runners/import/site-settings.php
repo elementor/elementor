@@ -38,19 +38,10 @@ class Site_Settings extends Import_Runner_Base {
 	 */
 	private $imported_kit_id;
 
-	/**
-	 * @var string|null
-	 */
 	private ?string $installed_theme = null;
 
-	/**
-	 * @var string|null
-	 */
 	private ?string $activated_theme = null;
 
-	/**
-	 * @var array|null
-	 */
 	private ?array $previous_active_theme = null;
 
 	/**

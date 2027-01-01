@@ -14,7 +14,6 @@ class Css_Media_Splitter {
 	const DESKTOP_KEY     = 'desktop';
 	const MEDIA_AT_LENGTH = 6;
 
-	/** @var array */
 	private array $known_breakpoints;
 
 	public function __construct( array $known_breakpoints ) {
