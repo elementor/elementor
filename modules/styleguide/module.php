@@ -24,7 +24,7 @@ class Module extends Base_Module {
 		add_action( 'elementor/editor/after_enqueue_scripts', [ $this, 'enqueue_main_scripts' ] );
 		add_action( 'elementor/preview/enqueue_styles', [ $this, 'enqueue_styles' ] );
 
-		add_action( 'elementor/frontend/after_register_scripts', function () {
+		add_action( 'elementor/frontend/after_register_scripts', function (): void {
 			$is_preview = Plugin::$instance->preview->is_preview();
 
 			if ( ! $is_preview ) {

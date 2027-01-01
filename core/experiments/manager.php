@@ -95,7 +95,7 @@ class Manager extends Base_Object {
 		if ( $experimental_data['mutable'] && is_admin() ) {
 			$feature_option_key = $this->get_feature_option_key( $options['name'] );
 
-			$on_state_change_callback = function( $old_state, $new_state ) use ( $experimental_data, $feature_option_key ) {
+			$on_state_change_callback = function( $old_state, $new_state ) use ( $experimental_data, $feature_option_key ): void {
 				try {
 					$this->on_feature_state_change( $experimental_data, $new_state, $old_state );
 				} catch ( Exceptions\Dependency_Exception $e ) {
@@ -533,7 +533,7 @@ class Manager extends Base_Object {
 
 			$fields[ $section ][ $feature_key ]['field_args'] = $feature;
 
-			$fields[ $section ][ $feature_key ]['render'] = function( $feature ) {
+			$fields[ $section ][ $feature_key ]['render'] = function( $feature ): void {
 				$this->render_feature_settings_field( $feature );
 			};
 		}
@@ -559,13 +559,13 @@ class Manager extends Base_Object {
 				'label' => esc_html__( 'Features', 'elementor' ),
 				'sections' => [
 					'ongoing_experiments' => [
-						'callback' => function() {
+						'callback' => function(): void {
 							$this->render_settings_intro();
 						},
 						'fields' => $fields['ongoing'],
 					],
 					'stable_experiments' => [
-						'callback' => function() {
+						'callback' => function(): void {
 							$this->render_stable_section_title();
 						},
 						'fields' => $fields['stable'],
@@ -829,7 +829,7 @@ class Manager extends Base_Object {
 	 * @throws Exceptions\Dependency_Exception If the feature dependency is not available or not active.
 	 */
 	private function validate_dependency( array $feature, $new_state ) {
-		$rollback = function ( $feature_option_key, $state ) {
+		$rollback = function ( $feature_option_key, $state ): void {
 			remove_all_actions( 'add_option_' . $feature_option_key );
 			remove_all_actions( 'update_option_' . $feature_option_key );
 
@@ -980,7 +980,7 @@ class Manager extends Base_Object {
 		$sorted = Collection::make();
 		$visited = Collection::make();
 
-		$sort = function ( $item ) use ( &$sort, $sorted, $visited ) {
+		$sort = function ( $item ) use ( &$sort, $sorted, $visited ): void {
 			if ( $visited->contains( $item ) ) {
 				return;
 			}
@@ -1035,7 +1035,7 @@ class Manager extends Base_Object {
 
 		$this->init_features();
 
-		add_action( 'admin_init', function () {
+		add_action( 'admin_init', function (): void {
 			System_Info::add_report(
 				'experiments', [
 					'file_name' => __DIR__ . '/experiments-reporter.php',
@@ -1047,7 +1047,7 @@ class Manager extends Base_Object {
 		if ( is_admin() ) {
 			$page_id = Settings::PAGE_ID;
 
-			add_action( "elementor/admin/after_create_settings/{$page_id}", function( Settings $settings ) {
+			add_action( "elementor/admin/after_create_settings/{$page_id}", function( Settings $settings ): void {
 				$this->register_settings_fields( $settings );
 			}, 11 );
 

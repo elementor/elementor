@@ -234,7 +234,7 @@ class Remote_Image_Fetcher {
 		$pinned = false;
 		$preempted = false;
 
-		$pin = static function ( $handle, $parsed_args, $request_url ) use ( $url, $host, $ip, &$pinned ) {
+		$pin = static function ( $handle, $parsed_args, $request_url ) use ( $url, $host, $ip, &$pinned ): void {
 			if ( $request_url !== $url ) {
 				return;
 			}

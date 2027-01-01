@@ -14,7 +14,7 @@ class Atomic_Widget_Styles {
 	const CONTEXT_PREVIEW = 'preview';
 
 	public function register_hooks() {
-		add_action( 'elementor/atomic-widgets/styles/register', function( Atomic_Styles_Manager $styles_manager, array $post_ids ) {
+		add_action( 'elementor/atomic-widgets/styles/register', function( Atomic_Styles_Manager $styles_manager, array $post_ids ): void {
 			$this->register_styles( $styles_manager, $post_ids );
 		}, 30, 2 );
 
@@ -81,7 +81,7 @@ class Atomic_Widget_Styles {
 	private function parse_post_styles( $post_id ) {
 		$post_styles = [];
 
-		Utils::traverse_post_elements( $post_id, function( $element_data ) use ( &$post_styles ) {
+		Utils::traverse_post_elements( $post_id, function( $element_data ) use ( &$post_styles ): void {
 			$post_styles = array_merge( $post_styles, $this->parse_element_style( $element_data ) );
 		} );
 

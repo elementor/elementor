@@ -1787,7 +1787,7 @@ class Source_Local extends Source_Base {
 		if ( is_admin() ) {
 			add_action( 'admin_init', [ $this, 'redirect_categories_page_to_saved_templates_page' ] );
 
-			add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ) {
+			add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ): void {
 				$this->register_editor_one_menu( $menu_data_provider );
 			} );
 

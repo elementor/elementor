@@ -55,11 +55,11 @@ abstract class Render_Mode_Base {
 	 * Runs before the render, by default load scripts and styles.
 	 */
 	public function prepare_render() {
-		add_action( 'wp_enqueue_scripts', function () {
+		add_action( 'wp_enqueue_scripts', function (): void {
 			$this->enqueue_scripts();
 		}, static::ENQUEUE_SCRIPTS_PRIORITY );
 
-		add_action( 'wp_enqueue_scripts', function () {
+		add_action( 'wp_enqueue_scripts', function (): void {
 			$this->enqueue_styles();
 		}, static::ENQUEUE_STYLES_PRIORITY );
 	}

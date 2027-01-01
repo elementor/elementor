@@ -37,7 +37,7 @@ class Elementor_One_Menu_Manager {
 		add_action( 'init', [ $this, 'check_if_pro_module_is_enabled' ] );
 		add_action( 'admin_menu', [ $this, 'register_elementor_home_submenus' ], 9 );
 
-		add_action( 'admin_menu', function () {
+		add_action( 'admin_menu', function (): void {
 			do_action( 'elementor/editor-one/menu/register', $this->menu_data_provider );
 		} );
 
@@ -250,7 +250,7 @@ class Elementor_One_Menu_Manager {
 	public function register_flyout_items_as_hidden_submenus(): void {
 		$hooks = [];
 
-		$this->iterate_all_flyout_items( function( string $item_slug, Menu_Item_Interface $item ) use ( &$hooks ) {
+		$this->iterate_all_flyout_items( function( string $item_slug, Menu_Item_Interface $item ) use ( &$hooks ): void {
 			$hook = $this->register_hidden_submenu( $item_slug, $item );
 
 			if ( $hook ) {
@@ -334,7 +334,7 @@ class Elementor_One_Menu_Manager {
 			'elementor-connect-account',
 		];
 
-		$this->iterate_all_flyout_items( function( string $item_slug, Menu_Item_Interface $item ) use ( $protected_wp_menu_slugs ) {
+		$this->iterate_all_flyout_items( function( string $item_slug, Menu_Item_Interface $item ) use ( $protected_wp_menu_slugs ): void {
 			if ( in_array( $item_slug, $protected_wp_menu_slugs, true ) ) {
 				return;
 			}

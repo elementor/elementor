@@ -428,7 +428,7 @@ class Migrations_Orchestrator {
 			$data,
 			$document->get_post()->ID,
 			Document::ELEMENTOR_DATA_META_KEY,
-			function( $migrated_data ) use ( $document ) {
+			function( $migrated_data ) use ( $document ): void {
 				$document->delete_meta( Document::CACHE_META_KEY );
 
 				Custom_Attributes_Trust::with_last_editor_preserved( function() use ( $document, $migrated_data ) {

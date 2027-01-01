@@ -58,7 +58,7 @@ class Module extends Base_Module {
 
 		add_filter( 'elementor/editor/localize_settings', [ $this, 'add_v4_promotions_data' ] );
 
-		add_action( 'admin_init', function () {
+		add_action( 'admin_init', function (): void {
 			$page = filter_input( INPUT_GET, 'page', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
 
 			if ( 'go_elementor_pro' === $page ) {
@@ -71,7 +71,7 @@ class Module extends Base_Module {
 			}
 		} );
 
-		add_action( 'admin_menu', function () {
+		add_action( 'admin_menu', function (): void {
 			if ( ! Editor_One_Module::is_admin_navigation_active() ) {
 				return;
 			}
@@ -90,14 +90,14 @@ class Module extends Base_Module {
 			return;
 		}
 
-		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ) {
+		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ): void {
 			$this->register_editor_one_menu_items( $menu_data_provider );
 		} );
 
 		add_filter( 'add_menu_classes', [ $this, 'override_one_menu_upgrade_label_during_sale' ] );
 		add_filter( 'elementor_one/upgrade_url', [ $this, 'override_one_menu_upgrade_url' ] );
 
-		add_action( 'elementor/widgets/register', function( Widgets_Manager $manager ) {
+		add_action( 'elementor/widgets/register', function( Widgets_Manager $manager ): void {
 			foreach ( Api::get_promotion_widgets() as $widget_data ) {
 				$manager->register( new Widgets\Pro_Widget_Promotion( [], [
 					'widget_name' => $widget_data['name'],
@@ -124,7 +124,7 @@ class Module extends Base_Module {
 
 		add_filter( 'elementor/editor/localize_settings', [ $this, 'add_editing_panel_sticky_promotion' ] );
 
-		add_action( 'elementor/controls/register', function ( Controls_Manager $controls_manager ) {
+		add_action( 'elementor/controls/register', function ( Controls_Manager $controls_manager ): void {
 			$controls_manager->register( new Controls\Promotion_Control() );
 		} );
 
@@ -366,7 +366,7 @@ class Module extends Base_Module {
 			return;
 		}
 
-		add_action( 'elementor/init', function() {
+		add_action( 'elementor/init', function(): void {
 			if ( ! $this->is_atomic_widgets_active() ) {
 				return;
 			}
