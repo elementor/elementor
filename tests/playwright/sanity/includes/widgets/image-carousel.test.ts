@@ -1,8 +1,9 @@
 import { expect } from '@playwright/test';
-import { parallelTest as test } from '../../../parallelTest';
-import WpAdminPage from '../../../pages/wp-admin-page';
 import Breakpoints from '../../../assets/breakpoints';
+import { timeouts } from '../../../config/timeouts';
+import { parallelTest as test } from '../../../parallelTest';
 import EditorPage from '../../../pages/editor-page';
+import WpAdminPage from '../../../pages/wp-admin-page';
 import ImageCarousel from '../../../pages/widgets/image-carousel';
 import EditorSelectors from '../../../selectors/editor-selectors';
 
@@ -33,7 +34,13 @@ test.describe( 'Image carousel tests', () => {
 		await editor.setSwitcherControlValue( 'autoplay', false );
 
 		await test.step( 'Verify image population', async () => {
-			expect( await editor.getPreviewFrame().locator( 'div.elementor-image-carousel-wrapper.swiper.swiper-initialized' ).screenshot( {
+			const preview = editor.getPreviewFrame();
+			const carousel = preview.locator( 'div.elementor-image-carousel-wrapper.swiper.swiper-initialized' );
+			await expect( preview.locator( '.swiper-slide-active img' ).first() ).toBeVisible( { timeout: timeouts.longAction } );
+			await carousel.waitFor( { state: 'attached' } );
+			await editor.isUiStable( carousel, 3, timeouts.short );
+
+			expect( await carousel.screenshot( {
 				type: 'jpeg',
 				quality: 90,
 			} ) ).toMatchSnapshot( 'carousel.jpeg' );
