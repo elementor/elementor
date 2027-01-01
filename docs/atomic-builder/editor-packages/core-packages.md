@@ -50,6 +50,7 @@ add_filter( 'elementor/editor/v2/packages', fn ( $packages ) => $this->add_packa
 | `editor-variables` | `variables` | `e_variables` + `e_atomic_elements` |
 | `editor-components` | `components` | `e_components` + `e_atomic_elements` |
 | `editor-composite-widgets` | `composite-widgets` | `e_composite_widgets` (hidden) + `e_atomic_elements` |
+| `editor-widgets-library` | `widgets-library` | `e_widgets_library` (hidden) + `e_composite_widgets` (hidden) + `e_atomic_elements` |
 | `editor-app-bar` | `editor-app-bar` | None |
 
 ### Base loader extensions
