@@ -1,10 +1,11 @@
 import { getAngieSessionInfo, resetAngieSessionInfoForTests } from '../session-info';
-import { getAngieSessionRefusal } from '../session-refusal';
+import { clearAngieSessionRefusal, getAngieSessionRefusal } from '../session-refusal';
 import { fetchAngieSessionToken } from '../session-token';
 
 describe( 'angie session info', () => {
 	afterEach( () => {
 		resetAngieSessionInfoForTests();
+		clearAngieSessionRefusal();
 	} );
 
 	it( 'should keep the user and credits from the session token response in memory', async () => {
