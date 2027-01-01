@@ -7,6 +7,7 @@ import EditorSelectors from '../../../selectors/editor-selectors';
 import VideoWidget from '../../../pages/widgets/video';
 import videos from '../../../testData/video.json';
 import { wpCli } from '../../../assets/wp-cli';
+import { timeouts } from '../../../config/timeouts';
 
 test.describe( 'Video tests inside a container @video', () => {
 	test.beforeAll( async () => {
@@ -119,6 +120,7 @@ test.describe( 'Video tests inside a container @video', () => {
 		await editor.openSection( 'section_image_overlay' );
 		await editor.setSwitcherControlValue( 'show_image_overlay', true );
 		await editor.setMediaControlImageValue( 'image_overlay', 'About-Pic-3-1.png' );
+		await editor.getPreviewFrame().locator( EditorSelectors.video.image ).waitFor( { state: 'visible', timeout: timeouts.longAction } );
 		await editor.setSwitcherControlValue( 'lightbox', true );
 
 		// Assert 1 - in the Editor.
@@ -126,6 +128,8 @@ test.describe( 'Video tests inside a container @video', () => {
 
 		// Assert 2 - in the Frontend.
 		await editor.publishAndViewPage();
+		await editor.waitForPanelToLoad();
+		await page.locator( EditorSelectors.video.image ).waitFor( { state: 'visible', timeout: timeouts.longAction } );
 		await videoWidget.verifyVideoLightBox( true );
 	} );
 } );
