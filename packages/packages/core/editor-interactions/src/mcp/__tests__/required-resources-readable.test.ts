@@ -5,6 +5,11 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { initMcpInteractions } from '..';
 
 jest.mock( '@elementor/editor-mcp', () => jest.requireActual( '@elementor/editor-mcp' ) );
+jest.mock( '@elementor/http-client', () => ( {
+	httpService: jest.fn( () => ( {
+		get: jest.fn().mockResolvedValue( { data: { data: '{}' } } ),
+	} ) ),
+} ) );
 
 // The registry returns a no-op mock while `globalThis.jest` is defined, so it is hidden while the server is created.
 const withoutJestGlobal = ( fn: () => void ) => {
