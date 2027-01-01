@@ -26,7 +26,7 @@ class Angie_Session_Token {
 
 	const USER_FIELDS = [ 'id', 'email' ];
 
-	const CREDITS_FIELDS = [ 'used', 'quota', 'plan', 'upgradeUrl', 'topupUrl' ];
+	const CREDITS_FIELDS = [ 'used', 'quota', 'plan', 'ctas' ];
 
 	const APP_ID_PATTERN = '/^[a-z0-9-]{1,64}$/';
 
@@ -136,13 +136,18 @@ class Angie_Session_Token {
 		$upstream_status = (int) $error->get_error_code();
 		$status = in_array( $upstream_status, self::PASSTHROUGH_STATUSES, true ) ? $upstream_status : self::BAD_GATEWAY_STATUS;
 
-		return new \WP_Error(
-			'elementor_angie_session_token_failed',
-			esc_html__( 'Could not get an AI session.', 'elementor' ),
+		$error_data = array_merge(
 			[
 				'status' => $status,
 				'reason' => sanitize_key( $error->get_error_message() ),
-			]
+			],
+			$this->pick_fields( $error->get_error_data(), [ 'ctas' ] )
+		);
+
+		return new \WP_Error(
+			'elementor_angie_session_token_failed',
+			esc_html__( 'Could not get an AI session.', 'elementor' ),
+			$error_data
 		);
 	}
 

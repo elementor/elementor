@@ -50,7 +50,7 @@ export default function AngiePanel() {
 	useEffect( () => onAngieSessionRefusalChange( () => setRefusal( getAngieSessionRefusal() ) ), [] );
 
 	useEffect( () => {
-		if ( refusal === 'not-connected' ) {
+		if ( refusal?.type === 'not-connected' ) {
 			clearAngieSessionRefusal();
 			setAutoTriggerConnect( false );
 			setStep( 'connect' );
@@ -125,7 +125,7 @@ export default function AngiePanel() {
 		} );
 	}, [ isOpen, step ] );
 
-	const refusalVisible = !! refusal && refusal !== 'not-connected' && ! isSetupStep( step );
+	const refusalVisible = !! refusal && refusal.type !== 'not-connected' && ! isSetupStep( step );
 	const setupVisible = isSetupStep( step ) || refusalVisible;
 	const connectUrl = getEditorAngieConfig().connectUrl ?? '';
 	const handleClosePanel = () => closeFloatingPanel( ANGIE_PANEL_ID );

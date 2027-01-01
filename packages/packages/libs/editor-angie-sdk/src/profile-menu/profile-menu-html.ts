@@ -1,8 +1,10 @@
-import { type AngieSessionCredits, type AngieSessionInfo } from '../session-info';
+import { type AngieCta, type AngieCtaType, type AngieSessionCredits, type AngieSessionInfo } from '../session-info';
 
-const FREE_PLAN = 'free';
-export const HIGHEST_PLAN = 'one';
-const CTA_USAGE_THRESHOLD_PERCENT = 80;
+const CTA_LABELS: Record< AngieCtaType, string > = {
+	buy_credits: 'Buy credits',
+	upgrade: 'Upgrade',
+	go_pro: 'Go Pro',
+};
 
 const ESCAPED_CHARACTERS: Record< string, string > = {
 	'&': '&amp;',
@@ -20,8 +22,6 @@ const hasQuotaUsage = (
 	credits?: AngieSessionCredits
 ): credits is AngieSessionCredits & { used: number; quota: number } =>
 	Boolean( credits && typeof credits.used === 'number' && typeof credits.quota === 'number' );
-
-const isPlan = ( credits: AngieSessionCredits | undefined, plan: string ) => credits?.plan.toLowerCase() === plan;
 
 export const getUsagePercent = ( used: number, quota: number ) => {
 	if ( quota <= 0 ) {
@@ -43,10 +43,10 @@ const formatUsageLabel = ( used: number, quota: number ) => {
 	return `${ Math.round( percent ) }%`;
 };
 
-const renderCtaLink = ( href: string, label: string, variant: 'upgrade' | 'topup' ) =>
-	`<a class="cta cta--${ variant }" href="${ escapeHtml(
-		href
-	) }" target="_blank" rel="noopener noreferrer">${ label }</a>`;
+const renderCtaLink = ( { type, url }: AngieCta ) =>
+	`<a class="cta cta--${ type === 'buy_credits' ? 'topup' : 'upgrade' }" href="${ escapeHtml(
+		url
+	) }" target="_blank" rel="noopener noreferrer">${ CTA_LABELS[ type ] }</a>`;
 
 const APP_SCRIPT = `
 const send = ( message ) => parent.postMessage( { jsonrpc: '2.0', ...message }, '*' );
@@ -99,10 +99,8 @@ body { margin: 0; font-family: Roboto, Helvetica, Arial, sans-serif; color: rgba
 const EMPTY_STATE_MESSAGE = "Account details aren't available yet. Reload the page and try again.";
 
 export const buildProfileMenuHtml = ( { user, credits }: AngieSessionInfo ) => {
-	const hasUsage = hasQuotaUsage( credits );
-	const isFree = isPlan( credits, FREE_PLAN );
-	const showUsage = hasUsage && ! isFree;
-	const percent = hasUsage ? getUsagePercent( credits.used, credits.quota ) : 0;
+	const showUsage = hasQuotaUsage( credits );
+	const percent = showUsage ? getUsagePercent( credits.used, credits.quota ) : 0;
 	const email = user?.email ? `<span class="email">${ escapeHtml( user.email ) }</span>` : '';
 	const plan = credits?.plan ? `<span class="chip">${ escapeHtml( formatPlan( credits.plan ) ) }</span>` : '';
 	const identity = email || plan ? `<div class="identity">${ email }${ plan }</div>` : '';
@@ -113,17 +111,8 @@ export const buildProfileMenuHtml = ( { user, credits }: AngieSessionInfo ) => {
 				percent > 0 ? 1 : 0
 		  ) }%"></i></div><span class="percent">${ formatUsageLabel( credits.used, credits.quota ) }</span></div>`
 		: '';
-	const isAtLimit = hasUsage && percent >= 100;
-	const isNearLimit = hasUsage && percent >= CTA_USAGE_THRESHOLD_PERCENT;
-	const canUpgrade = ! isPlan( credits, HIGHEST_PLAN ) && ( isFree ? isAtLimit : isNearLimit );
-	const canTopup = ! isFree && isNearLimit;
-	const upgradeCta =
-		canUpgrade && isSafeHttpUrl( credits?.upgradeUrl )
-			? renderCtaLink( credits.upgradeUrl, isFree ? 'Go Pro' : 'Upgrade', 'upgrade' )
-			: '';
-	const topupCta =
-		canTopup && isSafeHttpUrl( credits?.topupUrl ) ? renderCtaLink( credits.topupUrl, 'Buy credits', 'topup' ) : '';
-	const actions = upgradeCta || topupCta ? `<div class="actions">${ upgradeCta }${ topupCta }</div>` : '';
+	const ctas = ( credits?.ctas ?? [] ).filter( ( { url } ) => isSafeHttpUrl( url ) ).map( renderCtaLink );
+	const actions = ctas.length ? `<div class="actions">${ ctas.join( '' ) }</div>` : '';
 	const content =
 		identity || usage || actions
 			? `${ identity }${ usage }${ actions }`

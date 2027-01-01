@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { type AngieSessionRefusal, getAngieSessionInfo, HIGHEST_ANGIE_PLAN } from '@elementor/editor-angie-sdk';
+import { type AngieCta, type AngieSessionRefusal, type AngieSessionRefusalType } from '@elementor/editor-angie-sdk';
 import { AngieIcon } from '@elementor/icons';
 import { Button, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -10,7 +10,7 @@ type Props = {
 	onRetry: () => void;
 };
 
-const MESSAGES: Record< AngieSessionRefusal, { title: string; description: string } > = {
+const MESSAGES: Record< AngieSessionRefusalType, { title: string; description: string } > = {
 	'out-of-credits': {
 		title: __( "You're out of AI credits", 'elementor' ),
 		description: __( 'Get more credits or upgrade your plan to keep using AI.', 'elementor' ),
@@ -33,16 +33,14 @@ const MESSAGES: Record< AngieSessionRefusal, { title: string; description: strin
 	},
 };
 
-const openLink = ( url?: string ) => url && window.open( url, '_blank', 'noopener,noreferrer' );
+const CTA_LABELS: Record< AngieCta[ 'type' ], string > = {
+	buy_credits: __( 'Buy credits', 'elementor' ),
+	upgrade: __( 'Upgrade', 'elementor' ),
+	go_pro: __( 'Go Pro', 'elementor' ),
+};
 
-export function AngieSessionRefusalState( { refusal, onReconnect, onRetry }: Props ) {
-	const { title, description } = MESSAGES[ refusal ];
-	const credits = getAngieSessionInfo()?.credits;
-	const isHighestPlan = credits?.plan.toLowerCase() === HIGHEST_ANGIE_PLAN;
-	const showUpgrade =
-		!! credits?.upgradeUrl &&
-		( refusal === 'subscription-required' || ( refusal === 'out-of-credits' && ! isHighestPlan ) );
-	const showTopup = refusal === 'out-of-credits' && !! credits?.topupUrl;
+export function AngieSessionRefusalState( { refusal: { type, ctas }, onReconnect, onRetry }: Props ) {
+	const { title, description } = MESSAGES[ type ];
 
 	return (
 		<Stack height="100%" justifyContent="center" alignItems="center" textAlign="center" gap={ 2 } p={ 3 }>
@@ -54,22 +52,21 @@ export function AngieSessionRefusalState( { refusal, onReconnect, onRetry }: Pro
 				{ description }
 			</Typography>
 			<Stack direction="row" gap={ 1 }>
-				{ showUpgrade && (
-					<Button variant="contained" onClick={ () => openLink( credits?.upgradeUrl ) }>
-						{ __( 'Upgrade', 'elementor' ) }
+				{ ctas.map( ( cta ) => (
+					<Button
+						key={ cta.type }
+						variant={ cta.type === 'buy_credits' ? 'outlined' : 'contained' }
+						onClick={ () => window.open( cta.url, '_blank', 'noopener,noreferrer' ) }
+					>
+						{ CTA_LABELS[ cta.type ] }
 					</Button>
-				) }
-				{ showTopup && (
-					<Button variant="outlined" onClick={ () => openLink( credits?.topupUrl ) }>
-						{ __( 'Buy credits', 'elementor' ) }
-					</Button>
-				) }
-				{ refusal === 'reconnect' && (
+				) ) }
+				{ type === 'reconnect' && (
 					<Button variant="contained" onClick={ onReconnect }>
 						{ __( 'Reconnect', 'elementor' ) }
 					</Button>
 				) }
-				{ refusal === 'unavailable' && (
+				{ type === 'unavailable' && (
 					<Button variant="contained" onClick={ onRetry }>
 						{ __( 'Try again', 'elementor' ) }
 					</Button>
