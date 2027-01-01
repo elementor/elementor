@@ -625,7 +625,6 @@ class Utils {
 	 *
 	 * @access public
 	 * @static
-	 * @param array $attributes
 	 *
 	 * @return string
 	 */
@@ -648,7 +647,6 @@ class Utils {
 	 *
 	 * @access public
 	 * @static
-	 * @param array $attributes
 	 */
 	public static function print_html_attributes( array $attributes ) {
 		// PHPCS - the method render_html_attributes is safe.
@@ -1020,8 +1018,6 @@ class Utils {
 	}
 
 	/**
-	 * @param array $tags
-	 *
 	 * @return string[]
 	 */
 	private static function normalize_allowed_html_wrapper_tags( array $tags ): array {

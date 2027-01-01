@@ -244,7 +244,6 @@ class Atomic_Global_Styles {
 	/**
 	 * Look up all parent post ids that declared $child_post_id as embedded.
 	 *
-	 * @param int $child_post_id
 	 * @return int[]
 	 */
 	private function get_parent_post_ids( int $child_post_id, string $context ): array {
@@ -267,7 +266,6 @@ class Atomic_Global_Styles {
 	 * Walk the reverse relation map transitively to collect every ancestor
 	 * post that embeds $post_id (direct parent, grandparent, etc.).
 	 *
-	 * @param int $post_id
 	 * @return int[]
 	 */
 	private function get_ancestor_post_ids( int $post_id, string $context ): array {

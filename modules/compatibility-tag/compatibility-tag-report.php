@@ -33,8 +33,6 @@ class Compatibility_Tag_Report extends Base {
 
 	/**
 	 * Compatibility_Tag_Report constructor.
-	 *
-	 * @param $properties
 	 */
 	public function __construct( $properties ) {
 		parent::__construct( $properties );
@@ -110,8 +108,6 @@ class Compatibility_Tag_Report extends Base {
 	/**
 	 * Merge compatibility status with the plugins data.
 	 *
-	 * @param array $compatibility_status
-	 *
 	 * @return Collection
 	 */
 	private function merge_compatibility_status_with_plugins( array $compatibility_status ) {
@@ -133,8 +129,6 @@ class Compatibility_Tag_Report extends Base {
 	/**
 	 * Format compatibility status into HTML.
 	 *
-	 * @param array $compatibility_status
-	 *
 	 * @return string
 	 */
 	private function get_html_from_compatibility_status( array $compatibility_status ) {
@@ -147,8 +141,6 @@ class Compatibility_Tag_Report extends Base {
 
 	/**
 	 * Format compatibility status into raw string.
-	 *
-	 * @param array $compatibility_status
 	 *
 	 * @return string
 	 */

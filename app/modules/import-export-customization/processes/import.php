@@ -214,7 +214,6 @@ class Import {
 	/**
 	 * Set the import object parameters.
 	 *
-	 * @param array $instance
 	 * @return void
 	 */
 	private function set_import_object( array $instance ) {
@@ -247,8 +246,6 @@ class Import {
 	/**
 	 * Creating a new instance of the import process by the id of the old import session.
 	 *
-	 * @param string $session_id
-	 *
 	 * @return Import
 	 * @throws \Exception If the import session does not exist.
 	 */
@@ -267,9 +264,6 @@ class Import {
 	/**
 	 * Register a runner.
 	 * Be aware that the runner will be executed by priority first, and by registration order within the same priority.
-	 *
-	 * @param Import_Runner_Base $runner_instance
-	 * @param int                $priority
 	 */
 	public function register( Import_Runner_Base $runner_instance, int $priority = 0 ) {
 		$runner_name = $runner_instance::get_name();
@@ -362,8 +356,6 @@ class Import {
 
 	/**
 	 * Run specific runner by runner_name
-	 *
-	 * @param string $runner_name
 	 *
 	 * @return array
 	 *
@@ -698,9 +690,6 @@ class Import {
 
 	/**
 	 * Prevent saving elements on elementor post creation.
-	 *
-	 * @param array    $data
-	 * @param Document $document
 	 *
 	 * @return array
 	 */

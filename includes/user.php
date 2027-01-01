@@ -73,7 +73,6 @@ class User {
 	}
 
 	/**
-	 * @param Ajax $ajax
 	 * @since 2.1.0
 	 * @access public
 	 * @static

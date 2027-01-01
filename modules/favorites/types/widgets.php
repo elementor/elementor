@@ -49,8 +49,6 @@ class Widgets extends Favorites_Type {
 
 	/**
 	 * Update the categories of a widget inside a filter.
-	 *
-	 * @param $document
 	 */
 	public function update_widget_categories( $document ) {
 		foreach ( $this->values() as $favorite ) {

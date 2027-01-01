@@ -20,7 +20,6 @@ interface Extractor_Interface {
 	/**
 	 * Return true when this extractor is capable of handling the given post.
 	 *
-	 * @param \WP_Post $post
 	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool;
@@ -31,7 +30,6 @@ interface Extractor_Interface {
 	 * Returns only the body content — no frontmatter, no YAML delimiters.
 	 * Returns an empty string when extraction fails or produces no content.
 	 *
-	 * @param \WP_Post $post
 	 * @return string Body markdown.
 	 */
 	public function extract( \WP_Post $post ): string;

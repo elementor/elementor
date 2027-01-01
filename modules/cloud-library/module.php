@@ -79,8 +79,6 @@ class Module extends BaseModule {
 	}
 
 	/**
-	 * @param Render_Mode_Manager $manager
-	 *
 	 * @throws \Exception If render mode registration fails.
 	 */
 	public function register_render_mode( Render_Mode_Manager $manager ) {

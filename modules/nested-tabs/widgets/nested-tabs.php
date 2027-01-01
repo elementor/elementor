@@ -1322,7 +1322,6 @@ class NestedTabs extends Widget_Nested_Base {
 	}
 
 	/**
-	 * @param $item
 	 * @return bool
 	 */
 	private function is_active_icon_exist( $item ) {

@@ -55,8 +55,6 @@ class V3_Style_Mapper {
 	}
 
 	/**
-	 * @param string $css_string
-	 * @param string $widget_type
 	 * @return array{settings_patch: array<string, mixed>, fallback_rules: array[], fallback_notes: string[], required_settings: array<string, array{value: mixed, declaration: string}>, warnings: string[], error: string|null}
 	 */
 	public function apply( string $css_string, string $widget_type ): array {

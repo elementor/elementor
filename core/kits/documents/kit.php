@@ -53,8 +53,6 @@ class Kit extends PageBase {
 	/**
 	 * Retrieve a tab by ID.
 	 *
-	 * @param $id
-	 *
 	 * @return Tabs\Tab_Base
 	 */
 	public function get_tab( $id ) {
@@ -109,9 +107,6 @@ class Kit extends PageBase {
 
 	/**
 	 * Register a kit settings menu.
-	 *
-	 * @param $id
-	 * @param $class_name
 	 */
 	public function register_tab( $id, $class_name ) {
 		$this->tabs[ $id ] = new $class_name( $this );

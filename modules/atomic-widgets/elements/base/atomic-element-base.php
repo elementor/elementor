@@ -241,7 +241,6 @@ abstract class Atomic_Element_Base extends Element_Base {
 	/**
 	 * Get default child type for container elements.
 	 *
-	 * @param array $element_data
 	 * @return mixed
 	 */
 	protected function _get_default_child_type( array $element_data ) {

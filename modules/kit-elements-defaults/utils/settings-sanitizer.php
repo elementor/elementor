@@ -38,18 +38,12 @@ class Settings_Sanitizer {
 	 */
 	private $pending_settings = null;
 
-	/**
-	 * @param Elements_Manager $elements_manager
-	 * @param array            $widget_types
-	 */
 	public function __construct( Elements_Manager $elements_manager, array $widget_types = [] ) {
 		$this->elements_manager = $elements_manager;
 		$this->widget_types = $widget_types;
 	}
 
 	/**
-	 * @param $type
-	 *
 	 * @return $this
 	 */
 	public function for( $type ) {
@@ -59,8 +53,6 @@ class Settings_Sanitizer {
 	}
 
 	/**
-	 * @param $settings
-	 *
 	 * @return $this
 	 */
 	public function using( $settings ) {
@@ -128,8 +120,6 @@ class Settings_Sanitizer {
 	}
 
 	/**
-	 * @param Document $document
-	 *
 	 * @return $this
 	 */
 	public function prepare_for_export( Document $document ) {
@@ -137,8 +127,6 @@ class Settings_Sanitizer {
 	}
 
 	/**
-	 * @param Document $document
-	 *
 	 * @return $this
 	 */
 	public function prepare_for_import( Document $document ) {
@@ -192,9 +180,6 @@ class Settings_Sanitizer {
 	}
 
 	/**
-	 * @param Document $document
-	 * @param          $process_type
-	 *
 	 * @return $this
 	 */
 	private function run_import_export_sanitize_process( Document $document, $process_type ) {
@@ -256,9 +241,6 @@ class Settings_Sanitizer {
 
 	/**
 	 * Remove invalid settings.
-	 *
-	 * @param $settings
-	 * @param $valid_settings_keys
 	 *
 	 * @return array
 	 */

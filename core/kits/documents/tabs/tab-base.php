@@ -50,7 +50,6 @@ abstract class Tab_Base extends Sub_Controls_Stack {
 	 *
 	 * Allows for modifying the kit data before it is saved to the database.
 	 *
-	 * @param array $data
 	 * @return array
 	 */
 	public function before_save( array $data ) {

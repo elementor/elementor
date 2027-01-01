@@ -22,7 +22,6 @@ class Classic_Extractor implements Extractor_Interface {
 	/**
 	 * Always returns true — this extractor handles any post type.
 	 *
-	 * @param \WP_Post $post
 	 * @return bool
 	 */
 	public function can_handle( \WP_Post $post ): bool {
@@ -32,7 +31,6 @@ class Classic_Extractor implements Extractor_Interface {
 	/**
 	 * Apply `the_content` filters and convert the resulting HTML to markdown.
 	 *
-	 * @param \WP_Post $post
 	 * @return string Body markdown, or '' on failure.
 	 */
 	public function extract( \WP_Post $post ): string {

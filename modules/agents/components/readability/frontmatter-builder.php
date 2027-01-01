@@ -113,7 +113,6 @@ class Frontmatter_Builder {
 	 *
 	 * Priority: Yoast → AIOSEO → excerpt → ''.
 	 *
-	 * @param int $post_id
 	 * @return string
 	 */
 	private function get_description( int $post_id ): string {
@@ -137,7 +136,6 @@ class Frontmatter_Builder {
 	/**
 	 * Return a public author label for frontmatter, or '' when it would expose user_login.
 	 *
-	 * @param int $user_id
 	 * @return string
 	 */
 	private function get_author_name( int $user_id ): string {
@@ -171,8 +169,6 @@ class Frontmatter_Builder {
 	/**
 	 * Return a comma-joined list of term names for the given taxonomy.
 	 *
-	 * @param int    $post_id
-	 * @param string $taxonomy
 	 * @return string
 	 */
 	private function get_term_names( int $post_id, string $taxonomy ): string {
@@ -196,7 +192,6 @@ class Frontmatter_Builder {
 	 * Sanitize a metadata string: strip HTML, remove zero-width and control
 	 * characters, and collapse internal whitespace.
 	 *
-	 * @param string $value
 	 * @return string
 	 */
 	private function sanitize_metadata( string $value ): string {
@@ -222,7 +217,6 @@ class Frontmatter_Builder {
 	 *
 	 * Handles: backslashes, double-quotes, newlines, carriage returns, tabs.
 	 *
-	 * @param string $value
 	 * @return string
 	 */
 	private function escape_yaml_string( string $value ): string {

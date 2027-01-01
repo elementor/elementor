@@ -82,8 +82,6 @@ class Manager extends BaseModule {
 	/**
 	 * Register controller.
 	 *
-	 * @param \Elementor\Data\V2\Base\Controller $controller_instance
-	 *
 	 * @return \Elementor\Data\V2\Base\Controller
 	 */
 	public function register_controller( Controller $controller_instance ) {

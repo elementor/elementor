@@ -144,8 +144,6 @@ class Manager extends Base_Object {
 	/**
 	 * Combine 'tag' and 'tags' into one property.
 	 *
-	 * @param array $experimental_data
-	 *
 	 * @return array
 	 */
 	private function unify_feature_tags( array $experimental_data ): array {
@@ -504,8 +502,6 @@ class Manager extends Base_Object {
 	/**
 	 * Register Settings Fields
 	 *
-	 * @param Settings $settings
-	 *
 	 * @since 3.1.0
 	 * @access private
 	 */
@@ -632,8 +628,6 @@ class Manager extends Base_Object {
 	 *
 	 * @since 3.1.0
 	 * @access private
-	 *
-	 * @param array $feature
 	 */
 	private function render_feature_settings_field( array $feature ) {
 		$control_id = 'e-experiment-' . $feature['name'];
@@ -710,8 +704,6 @@ class Manager extends Base_Object {
 	 * @since 3.1.0
 	 * @access private
 	 *
-	 * @param array $feature
-	 *
 	 * @return string
 	 */
 	private function get_feature_settings_label_html( array $feature ) {
@@ -749,8 +741,6 @@ class Manager extends Base_Object {
 	/**
 	 * Get Feature State Label
 	 *
-	 * @param array $feature
-	 *
 	 * @return string
 	 */
 	public function get_feature_state_label( array $feature ) {
@@ -786,8 +776,6 @@ class Manager extends Base_Object {
 	 *
 	 * @since 3.1.0
 	 * @access private
-	 *
-	 * @param array $feature
 	 *
 	 * @return string
 	 */
@@ -1063,7 +1051,6 @@ class Manager extends Base_Object {
 	}
 
 	/**
-	 * @param array $experimental_data
 	 * @return array
 	 */
 	private function initialize_feature_dependencies( array $experimental_data ): array {
@@ -1141,8 +1128,6 @@ class Manager extends Base_Object {
 	}
 
 	/**
-	 * @param array $feature
-	 * @param array $experimental_data
 	 * @return array
 	 *
 	 * we must validate the state:
@@ -1187,7 +1172,6 @@ class Manager extends Base_Object {
 	}
 
 	/**
-	 * @param array $options
 	 * @return array
 	 */
 	private function set_feature_initial_options( array $options ): array {

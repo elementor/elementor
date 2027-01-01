@@ -34,9 +34,6 @@ class Module extends BaseModule implements Checklist_Module_Interface {
 	private $user_progress = null;
 
 	/**
-	 * @param ?Wordpress_Adapter_Interface $wordpress_adapter
-	 * @param ?Elementor_Adapter_Interface $elementor_adapter
-	 *
 	 * @return void
 	 */
 	public function __construct(
@@ -116,8 +113,6 @@ class Module extends BaseModule implements Checklist_Module_Interface {
 	/**
 	 * Using the step's ID, get the progress of the step should it exist
 	 *
-	 * @param $step_id
-	 *
 	 * @return null|array {
 	 *      @type bool $is_marked_completed
 	 *      @type bool $is_completed
@@ -129,9 +124,6 @@ class Module extends BaseModule implements Checklist_Module_Interface {
 
 	/**
 	 * Update the progress of a step
-	 *
-	 * @param $step_id
-	 * @param $step_progress
 	 *
 	 * @return void
 	 */

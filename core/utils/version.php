@@ -42,11 +42,6 @@ class Version {
 
 	/**
 	 * Version constructor.
-	 *
-	 * @param $major1
-	 * @param $major2
-	 * @param $patch
-	 * @param $stage
 	 */
 	public function __construct( $major1, $major2, $patch, $stage = null ) {
 		$this->major1 = $major1;
@@ -71,8 +66,6 @@ class Version {
 
 	/**
 	 * Checks if the current version string is valid.
-	 *
-	 * @param $version
 	 *
 	 * @return bool
 	 */

@@ -67,8 +67,6 @@ class Module extends BaseModule {
 	 *
 	 * @since 2.3.0
 	 * @access public
-	 *
-	 * @param Ajax $ajax
 	 */
 	public function register_ajax_actions( Ajax $ajax ) {
 		$ajax->register_ajax_action( 'finder_get_category_items', [ $this, 'ajax_get_category_items' ] );
@@ -79,8 +77,6 @@ class Module extends BaseModule {
 	 *
 	 * @since 2.3.0
 	 * @access public
-	 *
-	 * @param array $data
 	 *
 	 * @return array
 	 *

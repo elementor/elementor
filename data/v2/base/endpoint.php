@@ -99,8 +99,6 @@ abstract class Endpoint extends Base_Route {
 	/**
 	 * Register sub endpoint.
 	 *
-	 * @param \Elementor\Data\V2\Base\Endpoint $endpoint
-	 *
 	 * @return \Elementor\Data\V2\Base\Endpoint
 	 */
 	public function register_sub_endpoint( Endpoint $endpoint ) {

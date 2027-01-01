@@ -10,8 +10,6 @@ trait Has_Initial_Value {
 	protected $initial_value = null;
 
 	/**
-	 * @param $value
-	 *
 	 * @return $this
 	 */
 	public function initial_value( $value ): self {

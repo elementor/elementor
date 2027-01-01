@@ -27,16 +27,12 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 
 	/**
 	 * Collection constructor.
-	 *
-	 * @param array $items
 	 */
 	public function __construct( array $items = [] ) {
 		$this->items = $items;
 	}
 
 	/**
-	 * @param array $items
-	 *
 	 * @return static
 	 */
 	public static function make( array $items = [] ) {
@@ -44,8 +40,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	}
 
 	/**
-	 * @param callable|null $callback
-	 *
 	 * @return $this
 	 */
 	public function filter( ?callable $callback = null ) {
@@ -57,8 +51,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	}
 
 	/**
-	 * @param $items
-	 *
 	 * @return $this
 	 */
 	public function merge( $items ) {
@@ -72,8 +64,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	/**
 	 * Union the collection with the given items.
 	 *
-	 * @param array $items
-	 *
 	 * @return $this
 	 */
 	public function union( array $items ) {
@@ -82,8 +72,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 
 	/**
 	 * Merge array recursively
-	 *
-	 * @param $items
 	 *
 	 * @return $this
 	 */
@@ -98,8 +86,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	/**
 	 * Replace array recursively
 	 *
-	 * @param $items
-	 *
 	 * @return $this
 	 */
 	public function replace_recursive( $items ) {
@@ -113,8 +99,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	/**
 	 * Implode the items
 	 *
-	 * @param $glue
-	 *
 	 * @return string
 	 */
 	public function implode( $glue ) {
@@ -124,7 +108,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	/**
 	 * Run a map over each of the items.
 	 *
-	 * @param  callable $callback
 	 * @return $this
 	 */
 	public function map( callable $callback ) {
@@ -138,7 +121,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	/**
 	 * Run a callback over each of the items.
 	 *
-	 * @param callable $callback
 	 * @return $this
 	 */
 	public function each( callable $callback ) {
@@ -172,8 +154,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	}
 
 	/**
-	 * @param callable $callback
-	 *
 	 * @return $this
 	 */
 	public function map_with_keys( callable $callback ) {
@@ -193,8 +173,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	/**
 	 * Get all items except for those with the specified keys.
 	 *
-	 * @param array $keys
-	 *
 	 * @return $this
 	 */
 	public function except( array $keys ) {
@@ -206,8 +184,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 	/**
 	 * Get the items with the specified keys.
 	 *
-	 * @param array $keys
-	 *
 	 * @return $this
 	 */
 	public function only( array $keys ) {
@@ -218,8 +194,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 
 	/**
 	 * Run over the collection to get specific prop from the collection item.
-	 *
-	 * @param $key
 	 *
 	 * @return $this
 	 */
@@ -235,8 +209,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 
 	/**
 	 * Group the collection items by specific key in each collection item.
-	 *
-	 * @param $group_by
 	 *
 	 * @return $this
 	 */
@@ -345,8 +317,6 @@ class Collection implements \ArrayAccess, \Countable, \IteratorAggregate {
 
 	/**
 	 * Run array_diff between the collection and other array or collection.
-	 *
-	 * @param $filter
 	 *
 	 * @return $this
 	 */

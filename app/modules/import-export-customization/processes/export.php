@@ -89,9 +89,6 @@ class Export {
 
 	/**
 	 * Register a runner.
-	 *
-	 * @param Export_Runner_Base $runner_instance
-	 * @param int                $priority
 	 */
 	public function register( Export_Runner_Base $runner_instance, int $priority = 0 ) {
 		$runner_name = $runner_instance::get_name();

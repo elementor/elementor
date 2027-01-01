@@ -48,8 +48,6 @@ class Hints {
 	/**
 	 * Get_hints
 	 *
-	 * @param $hint_key
-	 *
 	 * @return array|string[]|\string[][]
 	 */
 	public static function get_hints( $hint_key = null ): array {
@@ -115,9 +113,6 @@ class Hints {
 	 * Get_notice_template
 	 *
 	 * Print or Retrieve the notice template.
-	 *
-	 * @param array $notice
-	 * @param bool  $should_return
 	 *
 	 * @return string|void
 	 */
@@ -203,8 +198,6 @@ class Hints {
 	/**
 	 * Get_plugin_install_url
 	 *
-	 * @param $plugin_slug
-	 *
 	 * @return string
 	 */
 	public static function get_plugin_install_url( $plugin_slug ): string {
@@ -223,8 +216,6 @@ class Hints {
 
 	/**
 	 * Get_plugin_activate_url
-	 *
-	 * @param $plugin_slug
 	 *
 	 * @return string
 	 */
@@ -245,8 +236,6 @@ class Hints {
 	 * script settings, or a React/JS component prop use it as a raw string that is never HTML-parsed, so
 	 * it must be decoded back to a literal URL before being handed to those contexts.
 	 *
-	 * @param $url
-	 *
 	 * @return string
 	 */
 	public static function decode_url_for_js( string $url ): string {
@@ -255,8 +244,6 @@ class Hints {
 
 	/**
 	 * Is_dismissed
-	 *
-	 * @param $key
 	 *
 	 * @return bool
 	 */
@@ -267,8 +254,6 @@ class Hints {
 
 	/**
 	 * Should_display_hint
-	 *
-	 * @param $hint_key
 	 *
 	 * @return bool
 	 */
@@ -372,8 +357,6 @@ class Hints {
 	/**
 	 * Is_plugin_installed
 	 *
-	 * @param $plugin
-	 *
 	 * @return bool
 	 */
 	public static function is_plugin_installed( $plugin ): bool {
@@ -388,8 +371,6 @@ class Hints {
 
 	/**
 	 * Is_plugin_active
-	 *
-	 * @param $plugin
 	 *
 	 * @return bool
 	 */
@@ -408,8 +389,6 @@ class Hints {
 	 * Returns a decoded install/activate nonce URL (see `decode_url_for_js()`), since every current
 	 * caller consumes this over JSON/JS rather than raw HTML output.
 	 *
-	 * @param $plugin
-	 *
 	 * @return string
 	 */
 	public static function get_plugin_action_url( $plugin ): string {
@@ -426,8 +405,6 @@ class Hints {
 
 	/**
 	 * Ensure_plugin_folder
-	 *
-	 * @param $plugin
 	 *
 	 * @return string
 	 */

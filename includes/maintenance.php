@@ -110,9 +110,6 @@ class Maintenance {
 		} );
 	}
 
-	/**
-	 * @param array $site_ids
-	 */
 	private static function create_default_kit( array $site_ids = [] ) {
 		if ( ! empty( $site_ids ) ) {
 			foreach ( $site_ids as $site_id ) {

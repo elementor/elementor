@@ -287,8 +287,6 @@ class Module extends BaseModule {
 	/**
 	 * Checks if referred by a kit and adds the referrer ID to the href
 	 *
-	 * @param string $href
-	 *
 	 * @return string
 	 */
 	private function maybe_add_referrer_param( string $href ): string {
@@ -313,8 +311,6 @@ class Module extends BaseModule {
 
 	/**
 	 * Render the last kit thumbnail if exists
-	 *
-	 * @param $last_imported_kit
 	 *
 	 * @return void
 	 */

@@ -374,7 +374,6 @@ class Source_Cloud extends Source_Base {
 	}
 
 	/**
-	 * @param int $template_id
 	 * @return Document|\WP_Error
 	 * @throws \Exception If the user has no permission or the post is not found.
 	 */

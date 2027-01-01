@@ -29,7 +29,6 @@ abstract class Query {
 	const SEARCH_FILTER_PRIORITY = 10;
 
 	/**
-	 * @param \WP_REST_Request $request
 	 * @return \WP_REST_Response
 	 **/
 	abstract protected function get( \WP_REST_Request $request );

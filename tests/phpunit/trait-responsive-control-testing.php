@@ -28,7 +28,6 @@ trait Responsive_Control_Testing_Trait {
 	 * The Common widget's control stack is removed from the Controls Manager stack cache, so it will be re-initialized
 	 * with the initial Responsive Control Duplication Mode whenever it is required in later-running tests.
 	 *
-	 * @param string $initial_duplication_mode
 	 * @return void
 	 */
 	private function cleanup_is_control_visible_test( string $initial_duplication_mode ) {

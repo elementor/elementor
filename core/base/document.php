@@ -107,8 +107,6 @@ abstract class Document extends Controls_Stack {
 	protected $post;
 
 	/**
-	 * @param array $internal_elements
-	 *
 	 * @return array[]
 	 */
 	private function get_container_elements_data( array $internal_elements ): array {
@@ -122,8 +120,6 @@ abstract class Document extends Controls_Stack {
 	}
 
 	/**
-	 * @param array $internal_elements
-	 *
 	 * @return array[]
 	 */
 	private function get_sections_elements_data( array $internal_elements ): array {
@@ -229,10 +225,6 @@ abstract class Document extends Controls_Stack {
 	}
 
 	/**
-	 * @param $promotion
-	 * @param $index
-	 * @param array $categories
-	 *
 	 * @return array
 	 */
 	private static function get_panel_category_item( $promotion, $index, array $categories, bool $has_pro ): array {
@@ -945,8 +937,6 @@ abstract class Document extends Controls_Stack {
 	}
 
 	/**
-	 * @param array $new_settings
-	 *
 	 * @return static
 	 */
 	public function update_settings( array $new_settings ) {
@@ -1636,8 +1626,6 @@ abstract class Document extends Controls_Stack {
 	}
 
 	/**
-	 * @param $is_saving
-	 *
 	 * @return $this
 	 */
 	public function set_is_saving( $is_saving ) {
@@ -1649,8 +1637,6 @@ abstract class Document extends Controls_Stack {
 	/**
 	 * @since 2.0.0
 	 * @access public
-	 *
-	 * @param array $data
 	 *
 	 * @throws \Exception If the post does not exist.
 	 */
@@ -1766,8 +1752,6 @@ abstract class Document extends Controls_Stack {
 	 *
 	 * @since 3.2.0
 	 * @access public
-	 *
-	 * @param array $data
 	 */
 	public function import( array $data ) {
 		$data = $this->get_import_data( $data );

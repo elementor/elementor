@@ -623,7 +623,6 @@ class Content_Generator {
 	 *   - Posts, pages, singles → post meta (cleared on save/trash via Module hooks)
 	 *   - Assembled llms.txt / llms-full.txt → transients (managed by Llms_Cache)
 	 *
-	 * @param int $post_id
 	 * @return string Markdown-formatted content, or '' if unavailable.
 	 */
 	private function get_inline_content( int $post_id ): string {
@@ -645,8 +644,6 @@ class Content_Generator {
 	/**
 	 * Delete the cached inline content for a single post.
 	 * Called by Module when the post is saved, trashed, or permanently deleted.
-	 *
-	 * @param int $post_id
 	 */
 	public function clear_post_cache( int $post_id ): void {
 		delete_post_meta( $post_id, self::INLINE_META_KEY );
@@ -690,7 +687,6 @@ class Content_Generator {
 	 * Handles Elementor, Gutenberg, classic, and third-party builder content.
 	 * No caching — callers handle cache read/write.
 	 *
-	 * @param int $post_id
 	 * @return string Markdown-formatted content including frontmatter, or '' if unavailable.
 	 */
 	private function generate_inline_content( int $post_id ): string {

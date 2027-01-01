@@ -29,8 +29,6 @@ class Revert {
 
 	/**
 	 * Register a runner.
-	 *
-	 * @param Revert_Runner_Base $runner_instance
 	 */
 	public function register( Revert_Runner_Base $runner_instance ) {
 		$this->runners[ $runner_instance::get_name() ] = $runner_instance;

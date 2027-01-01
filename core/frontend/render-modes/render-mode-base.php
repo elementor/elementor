@@ -25,8 +25,6 @@ abstract class Render_Mode_Base {
 
 	/**
 	 * Render_Mode_Base constructor.
-	 *
-	 * @param $post_id
 	 */
 	public function __construct( $post_id ) {
 		$this->post_id = intval( $post_id );
@@ -42,8 +40,6 @@ abstract class Render_Mode_Base {
 	}
 
 	/**
-	 * @param $post_id
-	 *
 	 * @return string
 	 * @throws \Exception If the `get_name` method is not implemented.
 	 */

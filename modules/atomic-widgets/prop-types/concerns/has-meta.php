@@ -12,9 +12,6 @@ trait Has_Meta {
 	protected array $meta = [];
 
 	/**
-	 * @param $key
-	 * @param $value
-	 *
 	 * @return $this
 	 */
 	public function meta( $key, $value = null ) {

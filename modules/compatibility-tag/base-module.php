@@ -40,9 +40,6 @@ abstract class Base_Module extends BaseModule {
 	/**
 	 * Add allowed headers to plugins.
 	 *
-	 * @param array $headers
-	 * @param       $compatibility_tag_header
-	 *
 	 * @return array
 	 */
 	protected function enable_elementor_headers( array $headers, $compatibility_tag_header ) {
@@ -60,8 +57,6 @@ abstract class Base_Module extends BaseModule {
 
 	/**
 	 * Append a compatibility message to the update plugin warning.
-	 *
-	 * @param array $args
 	 */
 	protected function on_plugin_update_message( array $args ) {
 		$new_version = Version::create_from_string( $args['new_version'] );

@@ -23,8 +23,6 @@ abstract class Tag extends Base_Tag {
 	 * @since 2.0.0
 	 * @access public
 	 *
-	 * @param array $options
-	 *
 	 * @return string
 	 */
 	public function get_content( array $options = [] ) {

@@ -54,8 +54,6 @@ class Module extends BaseModule {
 	/**
 	 * Add usage data related to favorites.
 	 *
-	 * @param $params
-	 *
 	 * @return array
 	 */
 	public function add_tracking_data( $params ) {

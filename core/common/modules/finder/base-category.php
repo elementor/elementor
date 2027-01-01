@@ -55,8 +55,6 @@ abstract class Base_Category extends Base_Object {
 	 * @abstract
 	 * @access public
 	 *
-	 * @param array $options
-	 *
 	 * @return array
 	 */
 	abstract public function get_category_items( array $options = [] );

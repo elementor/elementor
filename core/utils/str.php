@@ -31,8 +31,6 @@ class Str {
 	/**
 	 * Checks if a string ends with a given substring
 	 *
-	 * @param $haystack
-	 * @param $needle
 	 * @return bool
 	 */
 	public static function ends_with( $haystack, $needle ) {

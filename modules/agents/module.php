@@ -890,9 +890,6 @@ class Module extends BaseModule {
 	 *
 	 * We only invalidate for post types that actually appear in the output,
 	 * skipping revisions, attachments, etc., for performance.
-	 *
-	 * @param int      $post_id
-	 * @param \WP_Post $post
 	 */
 	public function on_post_change( int $post_id, \WP_Post $post ) {
 		if ( ! $this->settings->has_any_active( [
@@ -1040,8 +1037,6 @@ class Module extends BaseModule {
 	 * Markdown edge purge for trash/status changes is handled solely by
 	 * `on_post_after_insert` to avoid double-purging. Permanent deletes use
 	 * `on_before_delete_post`.
-	 *
-	 * @param int $post_id
 	 */
 	public function on_post_state_change( int $post_id ) {
 		if ( ! $this->settings->has_any_active( [

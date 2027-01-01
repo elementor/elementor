@@ -38,7 +38,6 @@ abstract class Skin_Base extends Sub_Controls_Stack {
 	 *
 	 * @since 1.0.0
 	 * @access public
-	 * @param Widget_Base $element_parent
 	 */
 	public function __construct( Widget_Base $element_parent ) {
 		parent::__construct( $element_parent );

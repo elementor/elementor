@@ -78,8 +78,6 @@ class Duplicate_Post extends Endpoint {
 	/**
 	 * Duplicate post
 	 *
-	 * @param $post
-	 *
 	 * @return int|\WP_Error
 	 */
 	private function duplicate_post( $post, $post_title ) {
@@ -108,9 +106,6 @@ class Duplicate_Post extends Endpoint {
 
 	/**
 	 * Duplicate the associated post meta to the new post ID.
-	 *
-	 * @param int $post_id
-	 * @param int $new_post_id
 	 */
 	private function duplicate_post_meta( int $post_id, int $new_post_id ) {
 		$post_meta = get_post_meta( $post_id );

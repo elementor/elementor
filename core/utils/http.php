@@ -30,8 +30,6 @@ class Http extends \WP_Http {
 	}
 
 	/**
-	 * @param $response
-	 *
 	 * @return bool
 	 */
 	private function is_successful_response( $response ) {

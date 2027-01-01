@@ -776,7 +776,6 @@ class Controls_Manager {
 	 *
 	 * Removes the stack of a passed instance from the Controls Manager's stacks cache.
 	 *
-	 * @param Controls_Stack $controls_stack
 	 * @return void
 	 */
 	public function delete_stack( Controls_Stack $controls_stack ) {
@@ -1170,7 +1169,6 @@ class Controls_Manager {
 	/**
 	 * Get Responsive Control Device Suffix
 	 *
-	 * @param array $control
 	 * @return string $device suffix
 	 */
 	public static function get_responsive_control_device_suffix( array $control ): string {
