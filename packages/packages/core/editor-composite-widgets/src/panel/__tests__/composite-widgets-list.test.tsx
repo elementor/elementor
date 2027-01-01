@@ -38,7 +38,7 @@ describe( 'CompositeWidgetsList', () => {
 		expect( screen.queryByText( 'Icon button' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'should hide in-progress site widgets until they are published', () => {
+	it( 'should list in-progress site widgets as drafts apart from the published ones', () => {
 		// Arrange.
 		const store = setupStore( [
 			createDefinition( buildCompositeWidgetId( 'draft', 'site' ), { title: 'Draft', stage: 'in_progress' } ),
@@ -49,7 +49,8 @@ describe( 'CompositeWidgetsList', () => {
 		renderWithStore( <CompositeWidgetsList />, store );
 
 		// Assert.
-		expect( screen.queryByText( 'Draft' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'In progress' ) ).toBeInTheDocument();
+		expect( screen.getAllByText( 'Draft' ) ).toHaveLength( 1 );
 		expect( screen.getByText( 'Live' ) ).toBeInTheDocument();
 	} );
 

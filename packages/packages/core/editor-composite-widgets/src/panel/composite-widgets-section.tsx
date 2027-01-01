@@ -6,12 +6,13 @@ import { hasProInstalled } from '@elementor/utils';
 import { CompositeWidgetsList } from './composite-widgets-list';
 import { CompositeWidgetsPromo } from './composite-widgets-promo';
 import { filterCompositeWidgets } from './filter-composite-widgets';
-import { useListedCompositeWidgets } from './use-listed-composite-widgets';
+import { useDraftCompositeWidgets, useListedCompositeWidgets } from './use-listed-composite-widgets';
 
 export function CompositeWidgetsSection( { searchQuery = '', onClearSearch, onStatusChange }: MyWidgetsSectionProps ) {
 	const definitions = useListedCompositeWidgets();
-	const status = getStatus( hasProInstalled(), definitions.length > 0 );
-	const resultsCount = filterCompositeWidgets( definitions, searchQuery ).length;
+	const drafts = useDraftCompositeWidgets();
+	const status = getStatus( hasProInstalled(), definitions.length + drafts.length > 0 );
+	const resultsCount = filterCompositeWidgets( [ ...definitions, ...drafts ], searchQuery ).length;
 
 	useEffect( () => {
 		onStatusChange?.( status, resultsCount );

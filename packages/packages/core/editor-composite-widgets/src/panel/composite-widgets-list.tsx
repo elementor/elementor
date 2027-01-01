@@ -1,13 +1,15 @@
 import * as React from 'react';
 import { endDragElementFromPanel, startDragElementFromPanel } from '@elementor/editor-canvas';
 import { NoSearchResults } from '@elementor/editor-ui';
-import { Box } from '@elementor/ui';
+import { Box, Typography } from '@elementor/ui';
+import { __ } from '@wordpress/i18n';
 
 import { type CompositeWidgetDefinition } from '../types';
 import { buildCompositeDropModel } from './build-composite-drop-model';
 import { CompositeWidgetItem } from './composite-widget-item';
 import { filterCompositeWidgets } from './filter-composite-widgets';
-import { useListedCompositeWidgets } from './use-listed-composite-widgets';
+import { placeDraftWidget } from './place-draft-widget';
+import { useDraftCompositeWidgets, useListedCompositeWidgets } from './use-listed-composite-widgets';
 
 export type RenderCompositeWidgetItem = ( definition: CompositeWidgetDefinition ) => React.ReactNode;
 
@@ -53,33 +55,62 @@ const renderDefaultItem = ( definition: CompositeWidgetDefinition, fromSearch = 
 	);
 };
 
+const renderDraftItem = ( definition: CompositeWidgetDefinition ) => (
+	<CompositeWidgetItem
+		definition={ definition }
+		disabled={ definition.insertable === false }
+		onClick={ () => placeDraftWidget( definition ) }
+	/>
+);
+
+const renderGrid = ( items: CompositeWidgetDefinition[], renderItem: RenderCompositeWidgetItem ) => (
+	<Box
+		role="list"
+		sx={ {
+			display: 'grid',
+			gridTemplateColumns: `repeat(auto-fill, minmax(min(${ TILE_MIN_WIDTH }px, ${ MAX_TILE_SHARE }), 1fr))`,
+			gap: `${ GAP }px`,
+		} }
+	>
+		{ items.map( ( definition ) => (
+			<Box key={ definition.id } role="listitem" sx={ { minWidth: 0 } }>
+				{ renderItem( definition ) }
+			</Box>
+		) ) }
+	</Box>
+);
+
 export function CompositeWidgetsList( { renderItem, searchQuery = '', onClearSearch }: CompositeWidgetsListProps ) {
 	const definitions = useListedCompositeWidgets();
+	const drafts = useDraftCompositeWidgets();
 
-	if ( ! definitions.length ) {
+	if ( ! definitions.length && ! drafts.length ) {
 		return null;
 	}
 
 	const matches = filterCompositeWidgets( definitions, searchQuery );
+	const draftMatches = filterCompositeWidgets( drafts, searchQuery );
 
-	if ( ! matches.length ) {
+	if ( ! matches.length && ! draftMatches.length ) {
 		return onClearSearch ? <NoSearchResults searchValue={ searchQuery.trim() } onClear={ onClearSearch } /> : null;
 	}
 
 	return (
-		<Box
-			role="list"
-			sx={ {
-				display: 'grid',
-				gridTemplateColumns: `repeat(auto-fill, minmax(min(${ TILE_MIN_WIDTH }px, ${ MAX_TILE_SHARE }), 1fr))`,
-				gap: `${ GAP }px`,
-			} }
-		>
-			{ matches.map( ( definition ) => (
-				<Box key={ definition.id } role="listitem" sx={ { minWidth: 0 } }>
-					{ renderItem?.( definition ) ?? renderDefaultItem( definition, !! searchQuery.trim() ) }
+		<>
+			{ !! matches.length &&
+				renderGrid(
+					matches,
+					( definition ) =>
+						renderItem?.( definition ) ?? renderDefaultItem( definition, !! searchQuery.trim() )
+				) }
+			{ !! draftMatches.length && (
+				<Box sx={ { mt: matches.length ? 2 : 0 } }>
+					<Typography variant="caption" color="text.secondary" sx={ { display: 'block', mb: 1 } }>
+						{ __( 'In progress', 'elementor' ) }
+					</Typography>
+					{ renderGrid( draftMatches, renderDraftItem ) }
 				</Box>
-			) ) }
-		</Box>
+			) }
+		</>
 	);
 }
