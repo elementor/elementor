@@ -1,6 +1,6 @@
 import { getAngieState } from '@elementor/editor-angie';
 
-export type AngiePanelStep = 'consent' | 'connect' | 'ready' | 'admin-needed';
+export type AngiePanelStep = 'consent' | 'connect' | 'ready' | 'admin-needed' | 'error';
 
 type EditorAngieConfig = {
 	canSaveSiteConsent?: boolean;

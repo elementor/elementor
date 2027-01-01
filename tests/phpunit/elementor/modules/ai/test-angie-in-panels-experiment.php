@@ -372,7 +372,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 	}
 
 	public function angie_plugin_active_provider(): array {
-		$connect_flags = '"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$connect_flags = '"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect","iframeOrigin":null';
 		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":false,"isDebug":true,' . $connect_flags;
 
 		return [
@@ -402,7 +402,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":false,"isBlockedBySite":true,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":false,"isBlockedBySite":true,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect","iframeOrigin":null';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
@@ -430,7 +430,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect","iframeOrigin":null';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":true,' . $shared_flags . '};' ],
@@ -459,7 +459,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect","iframeOrigin":null';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
@@ -486,7 +486,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":true,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":true,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect","iframeOrigin":null';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":true,"showEntryPoints":false,' . $shared_flags . '};' ],
@@ -513,7 +513,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect","iframeOrigin":null';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
@@ -541,7 +541,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect","iframeOrigin":null';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
@@ -696,6 +696,30 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 			],
 			$config
 		);
+	}
+
+	public function test_get_angie_iframe_origin_returns_stg_url_when_dev_tools_points_to_stg() {
+		// Arrange
+		update_option( Module::DEV_TOOLS_ENV_OPTION, Module::DEV_TOOLS_STG_ENV );
+
+		// Act
+		$origin = Module::get_angie_iframe_origin();
+
+		// Assert
+		$this->assertSame( Module::ANGIE_STG_IFRAME_ORIGIN, $origin );
+		delete_option( Module::DEV_TOOLS_ENV_OPTION );
+	}
+
+	public function test_get_angie_iframe_origin_returns_null_when_dev_tools_not_pointing_to_stg() {
+		// Arrange
+		update_option( Module::DEV_TOOLS_ENV_OPTION, 'elementor.com' );
+
+		// Act
+		$origin = Module::get_angie_iframe_origin();
+
+		// Assert
+		$this->assertNull( $origin );
+		delete_option( Module::DEV_TOOLS_ENV_OPTION );
 	}
 
 	private function mock_ai_connect_app( bool $is_connected, string $connect_url ): void {

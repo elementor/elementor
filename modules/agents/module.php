@@ -447,6 +447,7 @@ class Module extends BaseModule {
 				'canSaveSiteConsent' => current_user_can( 'manage_options' ),
 				'isConnected'        => $angie_connect_config['isConnected'],
 				'connectUrl'         => $angie_connect_config['connectUrl'],
+				'iframeOrigin'       => Ai_Module::get_angie_iframe_origin(),
 			]
 		);
 

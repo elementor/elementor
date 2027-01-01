@@ -6,6 +6,7 @@ declare global {
 			canSaveSiteConsent?: boolean;
 			connectUrl?: string;
 			hasConsent?: boolean;
+			iframeOrigin?: string | null;
 			isAngiePluginActive?: boolean;
 			isBlockedBySite?: boolean;
 			isDebug?: boolean;

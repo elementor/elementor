@@ -53,11 +53,17 @@ describe( 'angie session token', () => {
 		await expect( result ).rejects.toThrow( 'Request failed' );
 	} );
 
-	it( 'should pass getSessionToken to the sidebar', () => {
+	it( 'should pass getSessionToken to the sidebar', async () => {
+		// Arrange.
+		const post = jest.fn().mockResolvedValue( { data: { token: 'session-token', expiresAt: 'later' } } );
+		mockedHttpService.mockReturnValue( { post } as never );
+
 		// Act.
 		const options = getLoadSidebarOptions();
+		const token = await options.callbacks?.getSessionToken?.();
 
 		// Assert.
-		expect( options.callbacks?.getSessionToken ).toBe( fetchSessionToken );
+		expect( token ).toBe( 'session-token' );
+		expect( post ).toHaveBeenCalledWith( 'elementor/v1/angie/session-token', { app_id: 'elementor-editor-core' } );
 	} );
 } );

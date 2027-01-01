@@ -24,8 +24,6 @@ const hasQuotaUsage = (
 			typeof credits.quota === 'number'
 	);
 
-const isQuotaExhausted = ( used: number, quota: number ) => quota > 0 && used >= quota;
-
 export const getUsagePercent = ( used: number, quota: number ) => {
 	if ( quota <= 0 ) {
 		return 0;
@@ -36,15 +34,10 @@ export const getUsagePercent = ( used: number, quota: number ) => {
 
 const formatPlan = ( plan: string ) => plan.charAt( 0 ).toUpperCase() + plan.slice( 1 );
 
-const formatUsageLabel = ( used: number, quota: number ) => {
-	const percent = getUsagePercent( used, quota );
+const formatUsageCounts = ( used: number, quota: number ) =>
+	`${ used.toLocaleString( 'en-US' ) } / ${ quota.toLocaleString( 'en-US' ) }`;
 
-	if ( percent > 0 && percent < 1 ) {
-		return `${ used.toLocaleString( 'en-US' ) } / ${ quota.toLocaleString( 'en-US' ) }`;
-	}
-
-	return `${ Math.round( percent ) }%`;
-};
+const formatUsageLabel = ( used: number, quota: number ) => `${ Math.round( getUsagePercent( used, quota ) ) }%`;
 
 const renderCtaLink = ( href: string, label: string, variant: 'upgrade' | 'topup' ) =>
 	`<a class="cta cta--${ variant }" href="${ escapeHtml(
@@ -85,7 +78,11 @@ body { margin: 0; font-family: Roboto, Helvetica, Arial, sans-serif; color: rgba
 .identity { display: flex; align-items: center; gap: 8px; padding: 0; }
 .email { font-size: 14px; line-height: 20px; color: #9ba1a8; overflow: hidden; text-overflow: ellipsis; }
 .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 16px; background: #ececec; font-size: 13px; line-height: 18px; white-space: nowrap; }
-.title { margin-top: 4px; font-size: 14px; font-weight: 500; line-height: 22px; }
+.title { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 500; line-height: 22px; }
+.info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0; border: 1px solid rgba(0, 0, 0, 0.3); border-radius: 50%; background: transparent; color: rgba(0, 0, 0, 0.6); font-size: 11px; font-weight: 600; line-height: 1; cursor: pointer; }
+.info:hover, .info:focus-visible { border-color: rgba(0, 0, 0, 0.6); color: rgba(0, 0, 0, 0.87); outline: none; }
+.tooltip { display: none; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); padding: 4px 8px; border-radius: 4px; background: #1e1e1e; color: #ffffff; font-size: 11px; font-weight: 400; line-height: 16px; white-space: nowrap; pointer-events: none; z-index: 10; }
+.info:hover .tooltip, .info:focus-visible .tooltip { display: block; }
 .usage { display: flex; align-items: center; gap: 24px; margin-top: 2px; }
 .bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.12); overflow: hidden; }
 .bar > i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #0c0d0e 0%, #6a296b 45%, #c945c9 100%); }
@@ -107,17 +104,17 @@ export const buildProfileMenuHtml = ( { user, credits }: AngieSessionInfo ) => {
 	const email = user?.email ? `<span class="email">${ escapeHtml( user.email ) }</span>` : '';
 	const plan = credits?.plan ? `<span class="chip">${ escapeHtml( formatPlan( credits.plan ) ) }</span>` : '';
 	const identity = email || plan ? `<div class="identity">${ email }${ plan }</div>` : '';
+	const usageCounts = showUsage ? formatUsageCounts( credits.used, credits.quota ) : '';
 	const usage = showUsage
-		? `<div class="title">Credits usage</div>
+		? `<div class="title"><span>Credits usage</span><button type="button" class="info" aria-label="${ usageCounts }">?<span class="tooltip" role="tooltip">${ usageCounts }</span></button></div>
 <div class="usage"><div class="bar"><i style="width:${ Math.max(
 				percent,
 				percent > 0 ? 1 : 0
 		  ) }%"></i></div><span class="percent">${ formatUsageLabel( credits.used, credits.quota ) }</span></div>`
 		: '';
-	const upgradeCta =
-		showUsage && isQuotaExhausted( credits.used, credits.quota ) && isSafeHttpUrl( credits.upgradeUrl )
-			? renderCtaLink( credits.upgradeUrl, 'Upgrade', 'upgrade' )
-			: '';
+	const upgradeCta = isSafeHttpUrl( credits?.upgradeUrl )
+		? renderCtaLink( credits.upgradeUrl, 'Upgrade', 'upgrade' )
+		: '';
 	const topupCta = isSafeHttpUrl( credits?.topupUrl )
 		? renderCtaLink( credits.topupUrl, 'Buy credits', 'topup' )
 		: '';

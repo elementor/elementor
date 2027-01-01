@@ -1,14 +1,16 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { AngieConnectPanel, AngieConsentPanel } from '@elementor/ai-consent';
+import { AngieConnectPanel, AngieConsentPanel, AngieErrorPanel } from '@elementor/ai-consent';
 import {
 	bootAngieSdk,
 	canUseAngiePluginSidebar,
 	clearPendingConsentRequest,
 	consumePendingConsentRequest,
 	EDITOR_ANGIE_CONTAINER_ID,
+	fetchSessionToken,
 	openAngie,
 	openAngieIframe,
+	registerAngieSessionErrorHandler,
 } from '@elementor/editor-angie';
 import { closeFloatingPanel, FloatingPanelBody, useFloatingPanelStatus } from '@elementor/editor-floating-panels';
 import { AngieIcon } from '@elementor/icons';
@@ -32,6 +34,7 @@ const getCanSaveSiteConsent = (): boolean => getEditorAngieConfig().canSaveSiteC
 const isSetupStep = ( step: AngiePanelStep ): boolean =>
 	step === 'consent' || step === 'connect' || step === 'admin-needed';
 
+// Admin pages mirror this setup/error sidebar flow in modules/agents/assets/js/admin/angie-consent-sidebar.js.
 export default function AngiePanel() {
 	const { isOpen } = useFloatingPanelStatus( ANGIE_PANEL_ID );
 	const hasRequestedBoot = useRef( false );
@@ -74,7 +77,18 @@ export default function AngiePanel() {
 	}, [ isOpen, step ] );
 
 	useEffect( () => {
-		if ( ! isOpen || isSetupStep( step ) ) {
+		registerAngieSessionErrorHandler( () => {
+			hasRequestedBoot.current = false;
+			setStep( 'error' );
+		} );
+
+		return () => {
+			registerAngieSessionErrorHandler( null );
+		};
+	}, [] );
+
+	useEffect( () => {
+		if ( ! isOpen || isSetupStep( step ) || step === 'error' ) {
 			return;
 		}
 
@@ -96,14 +110,26 @@ export default function AngiePanel() {
 
 		void boot.catch( ( error ) => {
 			hasRequestedBoot.current = false;
+			setStep( 'error' );
 			// eslint-disable-next-line no-console
 			console.error( 'Angie SDK boot failed:', error );
 		} );
 	}, [ isOpen, step ] );
 
-	const setupVisible = isSetupStep( step );
+	const overlayVisible = isSetupStep( step ) || step === 'error';
 	const connectUrl = getEditorAngieConfig().connectUrl ?? '';
 	const handleClosePanel = () => closeFloatingPanel( ANGIE_PANEL_ID );
+	const handleRetry = () => {
+		void fetchSessionToken()
+			.then( () => {
+				hasRequestedBoot.current = false;
+				setStep( 'ready' );
+			} )
+			.catch( ( error ) => {
+				// eslint-disable-next-line no-console
+				console.error( 'Angie session retry failed:', error );
+			} );
+	};
 
 	return (
 		<>
@@ -160,11 +186,12 @@ export default function AngiePanel() {
 						</Typography>
 					</Stack>
 				) }
+				{ step === 'error' && <AngieErrorPanel onClose={ handleClosePanel } onRetry={ handleRetry } /> }
 				<div
 					id={ EDITOR_ANGIE_CONTAINER_ID }
 					role="region"
 					aria-label={ __( 'AI', 'elementor' ) }
-					style={ { height: '100%', width: '100%', display: setupVisible ? 'none' : 'block' } }
+					style={ { height: '100%', width: '100%', display: overlayVisible ? 'none' : 'block' } }
 				/>
 			</FloatingPanelBody>
 		</>

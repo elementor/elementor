@@ -24,6 +24,7 @@ import {
 	fetchAdminSessionToken,
 	getAdminAngieSdkState,
 	getSharedAngieWidgetConfig,
+	registerAdminProfileMenuAbility,
 	SHARED_ANGIE_INSTANCE_ID,
 	SHARED_SDK_STATE_KEY,
 } from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
@@ -36,6 +37,12 @@ const ANGIE_ACTIVATION_RETURN_PARAM = 'open-angie';
 const ANGIE_READY_TIMEOUT_MS = 10000;
 const SIDEBAR_ACTIVE_CLASS = 'angie-sidebar-active';
 const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
+
+let adminSessionErrorHandler = null;
+
+export const registerAdminSessionErrorHandler = ( handler ) => {
+	adminSessionErrorHandler = handler;
+};
 
 const getSdkState = () => getAdminAngieSdkState();
 
@@ -61,6 +68,8 @@ const sendPromptToPlugin = ( prompt ) => {
 	window.location.hash = `${ PROMPT_HASH_KEY }=${ encodeURIComponent( prompt ) }`;
 };
 
+// Mirrored by `getLoadSidebarOptions` / `bootAngieSdk` in packages/packages/angie/editor-angie/src/boot-angie-sdk.ts (editor).
+// Keep loadSidebarV2 options (e.g. iframe origin, callbacks, widgetConfig) in sync between both hosts.
 const bootSdk = () => {
 	const state = getSdkState();
 
@@ -68,6 +77,7 @@ const bootSdk = () => {
 		injectEndSideStyles();
 
 		const sdk = ensureAdminAngieSdk();
+		const iframeOrigin = window.elementorAdminAngieToggleConfig?.iframeOrigin;
 
 		await sdk.loadSidebarV2( {
 			host: {
@@ -80,8 +90,16 @@ const bootSdk = () => {
 				persistOpenState: false,
 				resizable: false,
 			},
+			...( iframeOrigin ? { iframe: { origin: iframeOrigin } } : {} ),
 			callbacks: {
-				getSessionToken: fetchAdminSessionToken,
+				getSessionToken: async () => {
+					try {
+						return await fetchAdminSessionToken();
+					} catch ( error ) {
+						adminSessionErrorHandler?.( error );
+						throw error;
+					}
+				},
 				onClose: releaseReservedSidebarSpace,
 				onToggle: saveSidebarState,
 			},
@@ -95,6 +113,8 @@ const bootSdk = () => {
 
 		enableEndSideResize();
 		state.isBooted = true;
+
+		await registerAdminProfileMenuAbility( sdk ).catch( () => {} );
 
 		return sdk;
 	} )().catch( ( error ) => {
@@ -131,6 +151,7 @@ export const releaseReservedSidebarSpace = () => {
 };
 
 export const resetAngieSdkForTests = () => {
+	adminSessionErrorHandler = null;
 	delete window[ SHARED_SDK_STATE_KEY ];
 };
 
@@ -142,6 +163,17 @@ export const restoreSdkSidebar = () => {
 	reserveSidebarSpace();
 
 	return openSdkSidebar( true );
+};
+
+export const retryAdminSession = async () => {
+	await fetchAdminSessionToken();
+	await openSdkSidebar();
+};
+
+export const closeSdkSidebar = () => {
+	window.toggleAngieSidebar?.( false );
+	saveSidebarState( false );
+	releaseReservedSidebarSpace();
 };
 
 export const toggleSdkSidebar = () => {
