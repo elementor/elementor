@@ -1,5 +1,15 @@
-import { applyDimensionsSideOverrides, parseCssBorderShorthand, parseCssDimensions } from '../css-value-parsers';
+import {
+	applyDimensionsSideOverrides,
+	parseCssBorderShorthand,
+	parseCssDimensions,
+	parseCssSize,
+} from '../css-value-parsers';
 import { type V3ControlsMap, type V3StyleMap } from '../types';
+
+export const remainingStyleAfterClaims = ( style: V3StyleMap, claimedKeys: string[] ): V3StyleMap => {
+	const claimed = new Set( claimedKeys );
+	return Object.fromEntries( Object.entries( style ).filter( ( [ key ] ) => ! claimed.has( key ) ) );
+};
 
 export const applyBackgroundStyleMappings = (
 	style: V3StyleMap,
@@ -117,5 +127,45 @@ export const applyBorderStyleMappings = (
 				settings[ radiusKey ] = parsed;
 			}
 		}
+	}
+};
+
+export const mapSimpleColor = (
+	style: V3StyleMap,
+	cssKey: string,
+	controlKey: string,
+	controls: V3ControlsMap,
+	settings: Record< string, unknown >,
+	claimedKeys: string[]
+): void => {
+	if ( ! ( cssKey in style ) || ! ( controlKey in controls ) ) {
+		return;
+	}
+	claimedKeys.push( cssKey );
+	settings[ controlKey ] = null === style[ cssKey ] ? '' : style[ cssKey ];
+};
+
+export const mapSlider = (
+	style: V3StyleMap,
+	cssKey: string,
+	controlKey: string,
+	controls: V3ControlsMap,
+	settings: Record< string, unknown >,
+	claimedKeys: string[],
+	unit = 'px'
+): void => {
+	if ( ! ( cssKey in style ) || ! ( controlKey in controls ) ) {
+		return;
+	}
+	if ( null === style[ cssKey ] ) {
+		claimedKeys.push( cssKey );
+		settings[ controlKey ] = '';
+		return;
+	}
+	const raw = style[ cssKey ];
+	const parsed = 'string' === typeof raw ? parseCssSize( raw, unit ) : null;
+	if ( parsed ) {
+		claimedKeys.push( cssKey );
+		settings[ controlKey ] = { size: parsed.size, unit: parsed.unit || unit };
 	}
 };
