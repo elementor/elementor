@@ -3,6 +3,10 @@ import { act, renderHook } from '@testing-library/react';
 import { apiClient } from '../../../../api';
 import { getVariables } from '../../../../hooks/use-prop-variables';
 import { applyPlannedVariableChange, resetPendingVariableChanges } from '../../../../mcp/pending-variable-changes';
+import { colorVariablePropTypeUtil } from '../../../../prop-types/color-variable-prop-type';
+import { fontVariablePropTypeUtil } from '../../../../prop-types/font-variable-prop-type';
+import { sizeVariablePropTypeUtil } from '../../../../prop-types/size-variable-prop-type';
+import { registerVariableTypes } from '../../../../register-variable-types';
 import { service } from '../../../../service';
 import { STORAGE_UPDATED_EVENT } from '../../../../storage';
 import { useVariablesManagerState } from '../use-variables-manager-state';
@@ -221,5 +225,105 @@ describe( 'useVariablesManagerState', () => {
 
 		expect( result.current.isDirty ).toBe( false );
 		expect( result.current.deletedVariables ).toEqual( [] );
+	} );
+
+	describe( 'type filter', () => {
+		const variables = {
+			'color-1': { label: 'brand-color', value: '#ff0000', type: colorVariablePropTypeUtil.key },
+			'font-1': { label: 'brand-font', value: 'Roboto', type: fontVariablePropTypeUtil.key },
+			'font-2': { label: 'body-font', value: 'Arial', type: fontVariablePropTypeUtil.key },
+			'size-1': { label: 'brand-gap', value: '10px', type: sizeVariablePropTypeUtil.key },
+		};
+
+		beforeAll( () => {
+			registerVariableTypes();
+		} );
+
+		beforeEach( () => {
+			jest.mocked( getVariables ).mockReturnValue( variables );
+		} );
+
+		it( 'should show variables of any selected type that also match the search', () => {
+			// Arrange
+			const { result } = renderHook( () => useVariablesManagerState() );
+
+			// Act
+			act( () => {
+				result.current.setSelectedTypes( [ 'color', 'font' ] );
+			} );
+
+			// Assert
+			expect( Object.keys( result.current.variables ) ).toEqual( [ 'color-1', 'font-1', 'font-2' ] );
+
+			// Act
+			act( () => {
+				result.current.handleSearch( 'brand' );
+			} );
+
+			// Assert
+			expect( Object.keys( result.current.variables ) ).toEqual( [ 'color-1', 'font-1' ] );
+		} );
+
+		it( 'should keep exposing all non-deleted variables while filtered', () => {
+			// Arrange
+			const { result } = renderHook( () => useVariablesManagerState() );
+
+			// Act
+			act( () => {
+				result.current.setSelectedTypes( [ 'font' ] );
+				result.current.handleDeleteVariable( 'font-2' );
+			} );
+
+			// Assert
+			expect( Object.keys( result.current.variables ) ).toEqual( [ 'font-1' ] );
+			expect( Object.keys( result.current.allVariables ) ).toEqual( [ 'color-1', 'font-1', 'size-1' ] );
+		} );
+
+		it( 'should add the type of a created variable to an active filter', () => {
+			// Arrange
+			const { result } = renderHook( () => useVariablesManagerState() );
+			let newId = '';
+
+			// Act
+			act( () => {
+				result.current.setSelectedTypes( [ 'font' ] );
+			} );
+			act( () => {
+				newId = result.current.createVariable( colorVariablePropTypeUtil.key, 'color-1', '#ffffff' );
+			} );
+
+			// Assert
+			expect( result.current.selectedTypes ).toEqual( [ 'font', 'color' ] );
+			expect( result.current.variables ).toHaveProperty( newId );
+		} );
+
+		it( 'should not activate a filter when creating a variable while unfiltered', () => {
+			// Arrange
+			const { result } = renderHook( () => useVariablesManagerState() );
+
+			// Act
+			act( () => {
+				result.current.createVariable( colorVariablePropTypeUtil.key, 'color-1', '#ffffff' );
+			} );
+
+			// Assert
+			expect( result.current.selectedTypes ).toEqual( [] );
+		} );
+
+		it( 'should reveal a variable hidden by the active filter', () => {
+			// Arrange
+			const { result } = renderHook( () => useVariablesManagerState() );
+
+			// Act
+			act( () => {
+				result.current.setSelectedTypes( [ 'font' ] );
+			} );
+			act( () => {
+				result.current.revealVariable( 'size-1' );
+			} );
+
+			// Assert
+			expect( result.current.variables ).toHaveProperty( 'size-1' );
+		} );
 	} );
 } );

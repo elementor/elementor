@@ -59,6 +59,10 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
+		if ( Angie_Plugin_Compatibility::is_supported_core_version() ) {
+			( new Angie_Plugin_Compatibility() )->register();
+		}
+
 		if ( is_admin() ) {
 			( new Preferences() )->register();
 			add_action( 'elementor/import-export/import-kit/runner/after-run', [ $this, 'handle_kit_install' ] );
