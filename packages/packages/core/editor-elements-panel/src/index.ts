@@ -7,6 +7,12 @@ export {
 } from './element-tiles';
 export { injectTab } from './inject-tab';
 export { __resetInjectedTabs, getInjectedTabs, useInjectedTabs, type InjectedTab } from './injected-tabs';
+export {
+	ElementsTabActionsSlot,
+	injectIntoElementsTabActions,
+	injectIntoMyWidgetsTabActions,
+	MyWidgetsTabActionsSlot,
+} from './tab-actions-locations';
 export { getTab, registerTab } from './tabs';
 export {
 	getMyWidgetsSections,

@@ -7,9 +7,10 @@ import { service } from '../../../service';
 import { STORAGE_UPDATED_EVENT, type TVariablesList } from '../../../storage';
 import { generateDuplicateLabel } from '../../../utils/duplicate-label';
 import { filterBySearch } from '../../../utils/filter-by-search';
+import { filterByType } from '../../../utils/filter-by-type';
 import { isSameVariable, mergeUnsavedVariables } from '../../../utils/merge-unsaved-variables';
 import { applySelectionFilters, variablesToList } from '../../../utils/variables-to-list';
-import { getVariableTypes } from '../../../variables-registry/variable-type-registry';
+import { getVariableType, getVariableTypes } from '../../../variables-registry/variable-type-registry';
 
 export const useVariablesManagerState = () => {
 	const [ variables, setVariablesState ] = useState( () => getVariables( false ) );
@@ -18,6 +19,7 @@ export const useVariablesManagerState = () => {
 	const [ isDirty, setIsDirty ] = useState( hasPendingVariableChanges );
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ searchValue, setSearchValue ] = useState( '' );
+	const [ selectedTypes, setSelectedTypes ] = useState< string[] >( [] );
 
 	const storedVariablesRef = useRef( variables );
 	const variablesRef = useRef( variables );
@@ -63,6 +65,22 @@ export const useVariablesManagerState = () => {
 		[ variables, setVariables ]
 	);
 
+	const includeTypeInActiveFilter = useCallback( ( typeKey: string ) => {
+		const variableType = getVariableType( typeKey )?.variableType;
+
+		setSelectedTypes( ( prev ) => {
+			const isVisible = ! prev.length || prev.includes( variableType );
+
+			return isVisible || ! variableType ? prev : [ ...prev, variableType ];
+		} );
+	}, [] );
+
+	const revealVariable = ( id: string ) => {
+		if ( variables[ id ] ) {
+			includeTypeInActiveFilter( variables[ id ].type );
+		}
+	};
+
 	const createVariable = useCallback(
 		( type: string, defaultName: string, defaultValue: string ) => {
 			const newId = generateTempId();
@@ -74,11 +92,12 @@ export const useVariablesManagerState = () => {
 			};
 
 			setVariables( ( prev ) => ( { ...prev, [ newId ]: newVariable } ) );
+			includeTypeInActiveFilter( type );
 			setIsDirty( true );
 
 			return newId;
 		},
-		[ setVariables ]
+		[ setVariables, includeTypeInActiveFilter ]
 	);
 
 	const duplicateVariable = useCallback(
@@ -166,16 +185,20 @@ export const useVariablesManagerState = () => {
 		return { success: true };
 	}, [ variables, deletedVariables, resetToStoredVariables ] );
 
+	const allVariables = Object.fromEntries( Object.entries( variables ).filter( ( [ , { deleted } ] ) => ! deleted ) );
+
 	const filteredVariables = useCallback( () => {
 		const list = variablesToList( variables ).filter( ( v ) => ! v.deleted );
-		const typeFiltered = applySelectionFilters( list, getVariableTypes() );
+		const selectionFiltered = applySelectionFilters( list, getVariableTypes() );
+		const typeFiltered = filterByType( selectionFiltered, selectedTypes );
 		const searchFiltered = filterBySearch( typeFiltered, searchValue );
 
 		return Object.fromEntries( searchFiltered.map( ( { key, ...rest } ) => [ key, rest ] ) );
-	}, [ variables, searchValue ] );
+	}, [ variables, searchValue, selectedTypes ] );
 
 	return {
 		variables: filteredVariables(),
+		allVariables,
 		deletedVariables,
 		isDirty,
 		isSaveDisabled,
@@ -189,6 +212,9 @@ export const useVariablesManagerState = () => {
 		isSaving,
 		handleSearch,
 		searchValue,
+		selectedTypes,
+		setSelectedTypes,
+		revealVariable,
 		setIsSaving,
 		setIsSaveDisabled,
 	};
