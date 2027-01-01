@@ -1,8 +1,9 @@
 import { expect } from '@playwright/test';
-import { parallelTest as test } from '../../../parallelTest';
-import WpAdminPage from '../../../pages/wp-admin-page';
 import Breakpoints from '../../../assets/breakpoints';
+import { timeouts } from '../../../config/timeouts';
+import { parallelTest as test } from '../../../parallelTest';
 import EditorPage from '../../../pages/editor-page';
+import WpAdminPage from '../../../pages/wp-admin-page';
 import ImageCarousel from '../../../pages/widgets/image-carousel';
 import EditorSelectors from '../../../selectors/editor-selectors';
 
@@ -33,7 +34,13 @@ test.describe( 'Image carousel tests', () => {
 		await editor.setSwitcherControlValue( 'autoplay', false );
 
 		await test.step( 'Verify image population', async () => {
-			expect( await editor.getPreviewFrame().locator( 'div.elementor-image-carousel-wrapper.swiper.swiper-initialized' ).screenshot( {
+			const preview = editor.getPreviewFrame();
+			const carousel = preview.locator( 'div.elementor-image-carousel-wrapper.swiper.swiper-initialized' );
+			await expect( carousel ).toBeVisible( { timeout: timeouts.longAction } );
+			await expect( preview.locator( '.swiper-slide-active img' ).first() ).toBeVisible( { timeout: timeouts.longAction } );
+			await editor.isUiStable( carousel, 3, timeouts.short );
+
+			expect( await carousel.screenshot( {
 				type: 'jpeg',
 				quality: 90,
 			} ) ).toMatchSnapshot( 'carousel.jpeg' );
@@ -44,6 +51,7 @@ test.describe( 'Image carousel tests', () => {
 		 */
 		await test.step( 'Verify arrows position', async () => {
 		// Act
+			await editor.selectElement( widgetId );
 			await editor.openSection( 'section_image_carousel' );
 			await editor.setSelectControlValue( 'navigation', 'both' );
 			await editor.setSelectControlValue( 'image_stretch', 'yes' );
@@ -56,7 +64,15 @@ test.describe( 'Image carousel tests', () => {
 			await editor.setSelectControlValue( 'arrows_position', 'outside' );
 
 			// Assert
-			expect( await editor.getPreviewFrame().locator( '.elementor-widget-image-carousel' ).screenshot( {
+			const preview = editor.getPreviewFrame();
+			const widget = preview.locator( '.elementor-widget-image-carousel' );
+			await expect( widget ).toHaveClass( /elementor-arrows-position-outside/, { timeout: timeouts.longAction } );
+			await expect( widget.locator( '.swiper-image-stretch' ) ).toBeVisible( { timeout: timeouts.longAction } );
+			await expect( widget.locator( '.elementor-swiper-button-prev' ) ).toBeVisible( { timeout: timeouts.longAction } );
+			await expect( preview.locator( '.swiper-slide-active img' ).first() ).toBeVisible( { timeout: timeouts.longAction } );
+			await editor.isUiStable( widget, 3, timeouts.short );
+
+			expect( await widget.screenshot( {
 				type: 'jpeg',
 				quality: 100,
 			} ) ).toMatchSnapshot( 'carousel-arrows-position.jpeg' );
